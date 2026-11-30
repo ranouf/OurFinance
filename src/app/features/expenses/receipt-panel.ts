@@ -16,10 +16,23 @@ import { publishThenRefresh } from './publish-refresh';
       <div class="mt-3 flex flex-wrap items-center gap-2">
         @if (!readOnly) { <label class="flex min-h-11 cursor-pointer items-center rounded-xl border border-pop-primary px-4 py-2 font-bold text-pop-primary-dark focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pop-primary">
           {{ text('addReceipt') }}
-          <input class="sr-only" type="file" accept="image/png,image/jpeg" [disabled]="busy()" (change)="upload($event)" />
+          <input class="sr-only" type="file" accept="image/png,image/jpeg" [disabled]="busy()" (change)="selectFile($event)" />
+        </label> }
+        @if (!readOnly) { <label class="flex min-h-11 cursor-pointer items-center rounded-xl border border-pop-primary px-4 py-2 font-bold text-pop-primary-dark focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pop-primary">
+          {{ text('takeReceiptPhoto') }}
+          <input class="sr-only" type="file" accept="image/png,image/jpeg" capture="environment" [disabled]="busy()" (change)="selectFile($event)" />
         </label> }
         <app-ui-button variant="secondary"  type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button>
       </div>
+      @if (pendingUrl()) {
+        <div class="mt-3 rounded-xl border border-pop-border bg-pop-surface p-3" role="region" [attr.aria-label]="text('receiptPreview')">
+          <img class="max-h-64 max-w-full rounded-lg object-contain" [src]="pendingUrl()" [alt]="text('receiptPreview')" />
+          <div class="mt-3 flex flex-wrap gap-2">
+            <app-ui-button variant="primary" type="button" [disabled]="busy()" (click)="upload()">{{ busy() ? text('receiptUploading') : text('confirmReceipt') }}</app-ui-button>
+            <app-ui-button variant="secondary" type="button" [disabled]="busy()" (click)="clearPending()">{{ text('cancelReceipt') }}</app-ui-button>
+          </div>
+        </div>
+      }
       @if (receipts().length) {
         <ul class="mt-3 space-y-2">
           @for (receipt of receipts(); track receipt.id; let i = $index) {
@@ -53,16 +66,20 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
   readonly busy = signal(false);
   readonly message = signal('');
   readonly imageUrl = signal('');
+  readonly pendingUrl = signal('');
+  private pendingFile?: File;
   readonly text = expenseText;
   readonly displayMessage = expenseMessage;
   private service?: ReceiptService;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) this.service = new ReceiptService(this.firebaseApp, this.workerUrl);
-    if (changes['groupId'] || changes['expenseId']) { this.closeImage(); void this.refresh(); }
+    if (changes['readOnly'] && this.readOnly) { this.closeImage(); this.clearPending(); }
+    if (changes['groupId'] || changes['expenseId']) { this.closeImage(); this.clearPending(); void this.refresh(); }
   }
-  ngOnDestroy(): void { this.closeImage(); }
+  ngOnDestroy(): void { this.closeImage(); this.clearPending(); }
   closeImage(): void { if (this.imageUrl()) URL.revokeObjectURL(this.imageUrl()); this.imageUrl.set(''); }
+  clearPending(): void { if (this.pendingUrl()) URL.revokeObjectURL(this.pendingUrl()); this.pendingUrl.set(''); this.pendingFile = undefined; }
 
   async refresh(): Promise<void> {
     if (!this.service || !this.groupId || !this.expenseId) return;
@@ -72,10 +89,21 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
     finally { this.busy.set(false); }
   }
 
-  async upload(event: Event): Promise<void> {
+  selectFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
+    if (!file || this.readOnly) return;
+    this.clearPending();
+    if (!['image/png', 'image/jpeg'].includes(file.type)) { this.message.set('receiptInvalidType'); return; }
+    if (file.size > 2_000_000) { this.message.set('receiptTooLarge'); return; }
+    this.pendingFile = file;
+    this.pendingUrl.set(URL.createObjectURL(file));
+    this.message.set('');
+  }
+
+  async upload(): Promise<void> {
+    const file = this.pendingFile;
     if (!file || !this.service || !this.user || this.readOnly) return;
     this.busy.set(true);
     try {
@@ -85,6 +113,7 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
       );
       this.message.set(result.refreshed ? 'receiptAdded' : 'receiptAddedRefreshFailed');
       if (result.refreshed) this.receipts.set(result.value);
+      this.clearPending();
     }
     catch (error) { this.message.set(error instanceof TypeError ? 'receiptAddFailed' : error instanceof Error ? error.message : 'receiptAddFailed'); }
     finally { this.busy.set(false); }

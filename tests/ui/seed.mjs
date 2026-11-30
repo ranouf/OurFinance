@@ -2,7 +2,7 @@ export const email = 'camille@example.invalid';
 export const password = 'Only-in-local-emulators-123';
 export const projectId = 'ourfinance-test';
 const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-const documents = 'http://127.0.0.1:8080/v1/projects/' + projectId + '/databases/(default)/documents/';
+const documents = 'http://' + (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080') + '/v1/projects/' + projectId + '/databases/(default)/documents/';
 
 async function json(url, method, body) {
   const response = await fetch(url, {
