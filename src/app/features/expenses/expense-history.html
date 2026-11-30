@@ -8,10 +8,7 @@
           <app-ui-button variant="primary" type="button" [disabled]="busy()" (click)="refresh()">{{ text('search') }}</app-ui-button>
         </div>
       }
-      <div class="mt-3 grid grid-cols-2 gap-3" [class.hidden]="opened().size > 0">
-      @if (!readOnly) { <app-field class="block" controlId="history-group" [label]="text('group')">
-        <app-dropdown controlId="history-group" name="historyGroup" [options]="groupOptions()" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" />
-      </app-field> }
+      <div class="mt-3 grid gap-3" [class.hidden]="opened().size > 0">
       @if (selectedGroupId) { <app-field class="block" controlId="history-category" [label]="text('category')">
           <app-dropdown controlId="history-category" name="historyCategory" [options]="categoryDropdownOptions()" [(ngModel)]="selectedCategoryId" (ngModelChange)="refresh()" />
         </app-field> }
