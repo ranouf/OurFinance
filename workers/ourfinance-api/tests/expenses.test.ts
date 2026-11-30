@@ -156,7 +156,7 @@ test('expense transactions fail closed on absent group, member, category and con
       throw new Error(`Unexpected request ${url}`);
     }) as typeof fetch;
     await rejects(createExpense({ ...input, categoryId }, 'alice', 'g1', env, withBatchGet(transport)),
-      (error: unknown) => error instanceof ExpenseError && error.code === code);
+      (error: unknown) => error instanceof ExpenseError && error.code === code && (scenario !== 'commit-conflict' || error.status === 503));
     strictEqual(rollback, 1, scenario);
   }
 });

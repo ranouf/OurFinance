@@ -78,8 +78,9 @@
                   <div><dt class="text-pop-muted">{{ text('impactTotal') }}</dt><dd class="font-extrabold">{{ formatMinor(result.total, draft.currency, locale()) }}</dd></div>
                   <div><dt class="text-pop-muted">{{ text('impactPaid') }}</dt><dd class="font-extrabold">{{ formatMinor(result.paid, draft.currency, locale()) }}</dd></div>
                   <div><dt class="text-pop-muted">{{ text('impactShare') }}</dt><dd class="font-extrabold">{{ formatMinor(result.owed, draft.currency, locale()) }}</dd></div>
-                  <div><dt class="text-pop-muted">{{ text('impactNet') }}</dt><dd class="font-extrabold" [class.text-emerald-700]="result.net > 0" [class.text-rose-700]="result.net < 0">{{ formatMinor(result.net, draft.currency, locale()) }}</dd></div>
+                  <div><dt class="text-pop-muted">{{ text(result.net > 0 ? 'impactToReceive' : result.net < 0 ? 'impactToPay' : 'impactSettled') }}</dt><dd class="font-extrabold" [class.text-emerald-700]="result.net > 0" [class.text-rose-700]="result.net < 0">{{ formatMinor(result.net < 0 ? -result.net : result.net, draft.currency, locale()) }}</dd></div>
                 </dl>
+                @if (result.net !== 0) { <p class="mt-2 text-xs text-pop-muted">{{ text('impactPending') }}</p> }
               </section>
             }
             <app-ui-button variant="primary" [block]="true" class="w-full" type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('save') }}</app-ui-button>
