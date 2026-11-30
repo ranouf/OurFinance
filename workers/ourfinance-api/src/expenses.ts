@@ -66,7 +66,7 @@ function modeUsers(mode: SplitMode): string[] {
 }
 
 async function json(response: Response): Promise<Record<string, unknown>> {
-  if (!response.ok) throw new ExpenseError(response.status === 409 ? 409 : 503, response.status === 409 ? 'transaction_conflict' : unavailableCode(response, 'firestore_unavailable'));
+  if (!response.ok) throw new ExpenseError(503, response.status === 409 ? 'transaction_conflict' : unavailableCode(response, 'firestore_unavailable'));
   return await response.json() as Record<string, unknown>;
 }
 

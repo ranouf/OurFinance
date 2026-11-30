@@ -1,33 +1,42 @@
 import { test, expect, login } from './fixtures.mjs';
-import { exportPKCS8, generateKeyPair } from 'jose';
-import { createExpense, ExpenseError } from '../../workers/ourfinance-api/src/expenses';
+import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
+import { handleRequest } from '../../workers/ourfinance-api/src/index';
 
-test('D2 · le formulaire rejoint la transaction métier sur Firestore émulé', async ({ page }) => {
+test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé', async ({ page }) => {
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
-  const { privateKey } = await generateKeyPair('RS256', { extractable: true });
-  const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
+  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
+  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
+  const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
+    API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
+  const nativeFetch = globalThis.fetch;
   const transport = async (resource, init) => {
     const url = String(resource);
+    if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') return Response.json({ keys: [publicJwk] });
     if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'emulator-only' });
     if (!url.startsWith('https://firestore.googleapis.com/v1/')) throw new Error(`Unexpected provider: ${url}`);
-    return fetch(url.replace('https://firestore.googleapis.com/v1/', `http://${emulator}/v1/`), { ...init, headers: { ...init?.headers, Authorization: 'Bearer owner' } });
+    return nativeFetch(url.replace('https://firestore.googleapis.com/v1/', `http://${emulator}/v1/`), { ...init, headers: { ...init?.headers, Authorization: 'Bearer owner' } });
   };
-  // Local bridge exercises the production transaction function, not the deployed HTTP handler.
+  // The Auth emulator's unsigned browser token identifies the fixture user; the local bridge signs an equivalent test JWT for the real Worker HTTP handler.
   await page.route('https://worker.invalid/groups/*/expenses', async route => {
     const token = route.request().headers()['authorization']?.replace(/^Bearer /, '');
-    const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=demo', {
+    const auth = await nativeFetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=demo', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }),
     });
     const uid = (await auth.json()).users?.[0]?.localId;
     expect(uid).toBeTruthy();
+    const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
+      .setProtectedHeader({ alg: 'RS256', kid: 'ui-test-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+      .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
+    const request = new Request(route.request().url(), { method: 'POST', headers: {
+      Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
+    }, body: route.request().postData() });
+    globalThis.fetch = transport;
     try {
-      const expenseId = await createExpense(route.request().postDataJSON(), uid, 'famille', env, transport);
-      await route.fulfill({ status: 201, json: { expenseId } });
-    } catch (error) {
-      if (!(error instanceof ExpenseError)) throw error;
-      await route.fulfill({ status: error.status, json: { error: error.code } });
-    }
+      const response = await handleRequest(request, env);
+      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+    } finally { globalThis.fetch = nativeFetch; }
   });
   await login(page);
   await page.goto('/expenses?action=add');
@@ -35,6 +44,8 @@ test('D2 · le formulaire rejoint la transaction métier sur Firestore émulé',
   const description = `Repas intégré ${crypto.randomUUID().slice(0, 8)}`;
   await form.locator('[name=description]').fill(description);
   await form.locator('[name=amount]').fill('10.01');
+  await expect(form.getByText('À recevoir pour cette dépense')).toBeVisible();
+  await expect(form.getByText('Ce montant reste dû tant qu’un remboursement n’a pas été enregistré.')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(page.locator('app-expense-history').getByText(description)).toBeVisible();
 });
