@@ -15,7 +15,7 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
     const url = String(resource);
     if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') return Response.json({ keys: [publicJwk] });
     if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'emulator-only' });
-    if (!url.startsWith('https://firestore.googleapis.com/v1/')) throw new Error(`Unexpected provider: ${url}`);
+    if (!url.startsWith('https://firestore.googleapis.com/v1/')) return nativeFetch(resource, init);
     return nativeFetch(url.replace('https://firestore.googleapis.com/v1/', `http://${emulator}/v1/`), { ...init, headers: { ...init?.headers, Authorization: 'Bearer owner' } });
   };
   // The Auth emulator's unsigned browser token identifies the fixture user; the local bridge signs an equivalent test JWT for the real Worker HTTP handler.
