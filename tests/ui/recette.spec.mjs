@@ -217,6 +217,23 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
   await receipt.getByRole('button', { name: 'Annuler' }).click();
   await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
+  let uploadAttempts = 0;
+  await page.route('https://worker.invalid/groups/*/expenses/*/attachments', route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    uploadAttempts++;
+    return route.fulfill({ status: uploadAttempts === 1 ? 503 : 201, json: {} });
+  });
+  await receiptFile.setInputFiles({
+    name: 'recu-fictif.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64'),
+  });
+  await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
+  await expect(receipt.getByRole('alert')).toContainText('Reçus désactivés');
+  await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipt.getByText('Reçu ajouté.')).toBeVisible();
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
+  expect(uploadAttempts).toBe(2);
   await history.getByRole('button', { name: /Supprimer/ }).first().click();
   await history.getByRole('button', { name: /Annuler/ }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();
