@@ -82,6 +82,23 @@ test('D1 · un groupe vide n’est pas présenté comme une recherche sans résu
   await expect(history.getByText('Repas de recette')).toHaveCount(0);
 });
 
+test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire', async ({ page }) => {
+  await login(page);
+  for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
+    await page.goto(url);
+    const heading = page.getByRole('heading', { name: 'Les dépenses' });
+    const header = heading.locator('xpath=../..');
+    const target = page.locator(content);
+    await expect(target).toBeVisible();
+    const headerBox = await header.boundingBox();
+    const targetBox = await target.boundingBox();
+    expect(headerBox && targetBox).toBeTruthy();
+    const gap = targetBox.y - (headerBox.y + headerBox.height);
+    expect(gap).toBeGreaterThanOrEqual(12);
+    expect(gap).toBeLessThanOrEqual(28);
+  }
+});
+
 test('D3 · le détail distingue l’impact de l’opération du solde global', async ({ page }) => {
   await login(page);
   await page.goto('/expenses');
