@@ -63,6 +63,7 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
   await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toBeVisible();
   await expect(history.getByText('Repas de recette')).toHaveCount(0);
+  await expect(history.getByText('Aucune dépense correspondante.')).toBeVisible();
   await history.getByRole('button', { name: 'Retirer le filtre Rechercher' }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();
   await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('inexistant');
@@ -70,6 +71,15 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
   await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toHaveCount(0);
   await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
+test('D1 · un groupe vide n’est pas présenté comme une recherche sans résultat', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  await page.getByRole('combobox', { name: 'Choisir un groupe' }).selectOption('voyage');
+  const history = page.locator('app-expense-history');
+  await expect(history.getByText('Aucune dépense enregistrée dans ce groupe.')).toBeVisible();
+  await expect(history.getByText('Repas de recette')).toHaveCount(0);
 });
 
 test('D3 · le détail distingue l’impact de l’opération du solde global', async ({ page }) => {

@@ -13,7 +13,7 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Recherche par description et `?search=` depuis l'accueil | Partiel | Champ et recherche présents ; vérifier le passage du paramètre URL et sa conservation. |
 | Filtres période, catégorie, participant | Présent | Champs dans `expense-history.html` ; tests UI seulement pour recherche. |
 | Chips retirables et réinitialisation | Présent | Test UI D1 pour recherche ; dates, catégorie, participant à couvrir. |
-| Compteur de lignes examinées, suite de recherche, états vides distincts | Partiel | Compteur et `hasMore` présents ; les dates entrent désormais dans `hasFilter()` ; l'état vide ne distingue pas explicitement aucun enregistrement/aucun résultat. |
+| Compteur de lignes examinées, suite de recherche, états vides distincts | Partiel | Compteur et `hasMore` présents ; les dates entrent dans `hasFilter()` ; historique vide et recherche sans résultat ont désormais des messages distincts et un test UI à quatre largeurs. États de chargement et page suivante à compléter. |
 | « Actualiser » en cas d'écritures concurrentes | Corrigé localement | Commande explicite ajoutée à l'historique ; tester son comportement après pagination et mutation concurrente. |
 | Ligne : catégorie illustrée, date, montant/devise, payeurs, contexte personnel | Partiel | Icône/couleur, date, description, montant et payeur(s) présents ; information personnelle éventuelle absente de la ligne. |
 | Total journalier seulement si exact | Conforme par omission | Aucun total journalier affiché. |
