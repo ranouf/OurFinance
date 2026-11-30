@@ -99,7 +99,7 @@ test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique'
     return { background: css.backgroundColor, color: css.color, shadow: css.textShadow, stroke: css.webkitTextStrokeWidth };
   });
   expect(style.background).toBe('rgb(255, 128, 109)');
-  expect(style.color).toBe('rgb(48, 39, 82)');
+  expect(style.color).toBe('rgb(255, 255, 255)');
   expect(style.shadow).toBe('none');
   expect(style.stroke).toBe('0px');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
