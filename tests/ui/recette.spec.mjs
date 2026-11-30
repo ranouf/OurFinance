@@ -204,12 +204,19 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   await history.getByRole('option', { name: /Famille recette/ }).click();
   await history.getByText('Repas de recette', { exact: true }).click();
   const receipt = history.locator('app-receipt-panel');
-  const receiptFile = receipt.locator('input[type=file]');
+  const receiptFile = receipt.locator('input[type=file]').first();
   await expect(receiptFile).toBeEnabled();
   await receiptFile.setInputFiles({
     name: 'texte.txt', mimeType: 'text/plain', buffer: Buffer.from('texte'),
   });
   await expect(receipt.getByRole('alert')).toBeVisible();
+  await receiptFile.setInputFiles({
+    name: 'recu-fictif.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64'),
+  });
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
+  await receipt.getByRole('button', { name: 'Annuler' }).click();
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
   await history.getByRole('button', { name: /Supprimer/ }).first().click();
   await history.getByRole('button', { name: /Annuler/ }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();
