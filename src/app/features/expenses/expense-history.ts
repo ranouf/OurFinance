@@ -22,6 +22,7 @@ import { CommentPanel } from './comment-panel';
 import { matchesDescription } from './matches-description';
 import { ReceiptPanel } from './receipt-panel';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
+import { recordedExpenseImpact } from './expense-impact';
 
 @Component({
   selector: 'app-expense-history',
@@ -34,6 +35,7 @@ export class ExpenseHistory implements OnChanges {
   @Output() readonly editRequested = new EventEmitter<{ groupId: string; entry: ExpenseHistoryEntry }>();
   @Output() readonly deleted = new EventEmitter<void>();
   @Output() readonly groupChange = new EventEmitter<string>();
+  @Output() readonly detailChange = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
   @Input({ required: true }) firebaseApp?: FirebaseApp;
@@ -85,6 +87,7 @@ export class ExpenseHistory implements OnChanges {
   }
 
   amount(entry: ExpenseHistoryEntry): string { return this.format(entry.amountMinor, entry.currency); }
+  impact(entry: ExpenseHistoryEntry): ReturnType<typeof recordedExpenseImpact> { return recordedExpenseImpact(entry, this.user?.uid ?? ''); }
   format(amountMinor: number, currency: string): string { return formatMinor(amountMinor, currency, locale()); }
   displayDate(date: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)); }
   groupOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseGroup') }, ...this.groups.map(group => ({ value: group.id, label: group.name }))]; }
@@ -97,10 +100,12 @@ export class ExpenseHistory implements OnChanges {
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
   isReadOnly(): boolean { return this.readOnly || this.groups.find(group => group.id === this.selectedGroupId)?.status === 'archived'; }
   onToggle(expenseId: string, event: Event): void {
-    const next = new Set(this.opened());
-    if ((event.target as HTMLDetailsElement).open) next.add(expenseId); else next.delete(expenseId);
+    const next = (event.target as HTMLDetailsElement).open ? new Set([expenseId]) : new Set(this.opened());
+    if (!(event.target as HTMLDetailsElement).open) next.delete(expenseId);
     this.opened.set(next);
+    this.detailChange.emit(next.size > 0);
   }
+  closeDetail(): void { this.opened.set(new Set()); this.detailChange.emit(false); }
   categoryColorClass = categoryColorClass;
   async deleteExpense(entry: ExpenseHistoryEntry): Promise<void> {
     if (!this.service || !this.user || this.deleteBusy() || this.isReadOnly()) return;
@@ -135,6 +140,7 @@ export class ExpenseHistory implements OnChanges {
   categoryFilterLabel(): string { return this.categoryLabel(this.selectedCategoryId, this.language(), this.categoryOptions().find(item => item.id === this.selectedCategoryId)?.label ?? this.selectedCategoryId); }
   participantFilterLabel(): string { return this.memberLabel(this.selectedParticipantId); }
   onGroupChange(emit = true): void {
+    this.closeDetail();
     if (emit) this.groupChange.emit(this.selectedGroupId);
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';
@@ -166,6 +172,7 @@ export class ExpenseHistory implements OnChanges {
     this.searchTerm = this.search.trim();
     this.entries.set([]);
     this.opened.set(new Set());
+    this.detailChange.emit(false);
     this.scannedCount.set(0);
     this.last = undefined;
     this.hasMore.set(false);
@@ -206,7 +213,7 @@ export class ExpenseHistory implements OnChanges {
         });
         return [...entries, ...additions];
       });
-      if (matches.some(entry => entry.id === this.targetExpenseId)) this.opened.update(opened => new Set([...opened, this.targetExpenseId]));
+      if (matches.some(entry => entry.id === this.targetExpenseId)) { this.opened.set(new Set([this.targetExpenseId])); this.detailChange.emit(true); }
       this.scannedCount.update(count => count + scanned);
       this.last = cursor;
       this.hasMore.set(hasMore);

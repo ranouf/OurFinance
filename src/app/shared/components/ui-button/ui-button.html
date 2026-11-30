@@ -1,5 +1,5 @@
 <button
-  class="inline-flex items-center justify-center rounded-[10px] border font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+  class="inline-flex items-center justify-center gap-2 rounded-[10px] border font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
   [class.w-full]="block"
   [class.min-h-9]="size === 'sm'" [class.px-3]="size === 'sm'" [class.text-xs]="size === 'sm'"
   [class.min-h-11]="size === 'md'" [class.px-4]="size === 'md'" [class.text-sm]="size === 'md'"
@@ -24,4 +24,4 @@
   [type]="type"
   [disabled]="disabled || loading"
   [attr.aria-busy]="loading || null"
-><ng-content /></button>
+>@if (icon === 'plus') { <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg> }<ng-content /></button>

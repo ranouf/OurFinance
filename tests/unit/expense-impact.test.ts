@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expenseImpact } from '../../src/app/features/expenses/expense-impact';
+import { expenseImpact, recordedExpenseImpact } from '../../src/app/features/expenses/expense-impact';
 import type { ExpenseDraft } from '../../src/app/features/expenses/expense-draft';
 
 const members = new Set(['alex', 'camille']);
@@ -22,4 +22,10 @@ test('les payeurs multiples et une répartition invalide ne fabriquent aucun sol
   assert.equal(expenseImpact(shared, members, 'alex').net, 1000);
   assert.equal(expenseImpact(shared, members, 'camille').net, -1000);
   assert.throws(() => expenseImpact({ ...draft, rows: [{ ...draft.rows[0], value: '60' }, { ...draft.rows[1], value: '39' }] }, members, 'alex'));
+});
+
+test('le détail utilise les parts enregistrées, y compris avec plusieurs payeurs', () => {
+  const saved = { amountMinor: 10000, payments: [{ userId: 'alex', amountMinor: 7000 }, { userId: 'camille', amountMinor: 3000 }], allocations: [{ userId: 'alex', amountMinor: 6000 }, { userId: 'camille', amountMinor: 4000 }] };
+  assert.deepEqual(recordedExpenseImpact(saved, 'alex'), { total: 10000, paid: 7000, owed: 6000, net: 1000 });
+  assert.deepEqual(recordedExpenseImpact(saved, 'camille'), { total: 10000, paid: 3000, owed: 4000, net: -1000 });
 });
