@@ -1,4 +1,4 @@
-    <section class="mt-5 min-w-0 text-pop-text" [attr.aria-label]="text('history')">
+    <section class="min-w-0 text-pop-text" [attr.aria-label]="text('history')">
       @if (opened().size) { <app-ui-button variant="ghost" type="button" (click)="closeDetail()">← {{ text('history') }}</app-ui-button> }
       @if (selectedGroupId) {
         <div class="flex flex-wrap items-end gap-2" [class.hidden]="opened().size > 0">
