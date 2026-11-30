@@ -78,7 +78,7 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
       if (version !== this.contextVersion) return;
       this.message.set(result.refreshed ? 'receiptAdded' : 'receiptAddedRefreshFailed');
       if (result.refreshed) this.receipts.set(result.value);
-      if (result.refreshed) this.clearPending();
+      this.clearPending();
     }
     catch (error) { if (version === this.contextVersion) this.message.set(error instanceof TypeError ? 'receiptAddFailed' : error instanceof Error ? error.message : 'receiptAddFailed'); }
     finally { if (version === this.contextVersion) this.busy.set(false); }
