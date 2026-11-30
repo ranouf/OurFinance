@@ -41,6 +41,8 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
+  await expect(form.locator('#group')).toHaveCount(0);
+  await expect(form.getByText('Enregistrez ou abandonnez ce brouillon avant de changer de groupe.')).toHaveCount(0);
   const description = `Repas intégré ${crypto.randomUUID().slice(0, 8)}`;
   await form.locator('[name=description]').fill(description);
   await form.locator('[name=amount]').fill('10.01');

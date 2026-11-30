@@ -4,8 +4,6 @@
       @if (editing) { <p class="mt-1 text-sm text-pop-muted">{{ text('authorOnly') }}</p> }
       <p class="mt-2 text-sm leading-6 text-pop-muted">{{ text('splitHelp') }}</p>
       <form class="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" (input)="markDraft()" (ngSubmit)="save()">
-        <app-field class="block" controlId="group" [label]="text('group')"><app-dropdown controlId="group" [options]="groupDropdownOptions(groups, text('chooseGroup'), false)" name="group" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" [disabled]="!!editing || draftDirty()" required /></app-field>
-        @if (draftDirty() && !editing) { <div class="flex flex-wrap items-center gap-2 text-sm"><span>{{ text('draftGroupLocked') }}</span><app-ui-button variant="ghost" type="button" (click)="discardDraft()">{{ text('discardDraft') }}</app-ui-button></div> }
         @if (selectedGroupId) {
           <label class="block text-sm font-bold">{{ text('description') }}
             <input #descriptionInput appUiControl class="mt-2 w-full" name="description" [(ngModel)]="draft.description" (ngModelChange)="descriptionError.set(false)" [attr.aria-invalid]="descriptionError() ? 'true' : null" [attr.aria-describedby]="descriptionError() ? 'expense-description-error' : null" aria-required="true" maxlength="160" />

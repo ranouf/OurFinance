@@ -34,7 +34,6 @@ export class ExpenseHistory implements OnChanges {
   @Output() readonly commented = new EventEmitter<void>();
   @Output() readonly editRequested = new EventEmitter<{ groupId: string; entry: ExpenseHistoryEntry }>();
   @Output() readonly deleted = new EventEmitter<void>();
-  @Output() readonly groupChange = new EventEmitter<string>();
   @Output() readonly detailChange = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
@@ -80,7 +79,7 @@ export class ExpenseHistory implements OnChanges {
     }
     if (this.selectedGroupId !== this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) {
       this.selectedGroupId = this.preferredGroupId;
-      this.onGroupChange(false);
+      this.onGroupChange();
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
     if (changes['categoryRevision'] && !changes['categoryRevision'].firstChange && this.selectedGroupId) void this.loadFilters();
@@ -90,7 +89,6 @@ export class ExpenseHistory implements OnChanges {
   impact(entry: ExpenseHistoryEntry): ReturnType<typeof recordedExpenseImpact> { return recordedExpenseImpact(entry, this.user?.uid ?? ''); }
   format(amountMinor: number, currency: string): string { return formatMinor(amountMinor, currency, locale()); }
   displayDate(date: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)); }
-  groupOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseGroup') }, ...this.groups.map(group => ({ value: group.id, label: group.name }))]; }
   categoryDropdownOptions(): DropdownOption[] { return categoryDropdownOptions(this.categoryOptions(), category => categoryLabel(category.id, language(), category.label), this.text('allCategories')); }
   participantDropdownOptions(): DropdownOption[] { return [{ value: '', label: this.text('allParticipants') }, ...this.participantOptions().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   memberLabel(userId: string): string {
@@ -119,7 +117,7 @@ export class ExpenseHistory implements OnChanges {
     } catch (error) { this.message.set(error instanceof Error ? error.message : 'deleteFailed'); }
     finally { this.deleteBusy.set(false); }
   }
-  hasFilter(): boolean { return !!(this.searchTerm || this.selectedCategoryId || this.selectedParticipantId); }
+  hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId); }
   resetFilters(): void {
     this.search = '';
     this.searchTerm = '';
@@ -139,9 +137,8 @@ export class ExpenseHistory implements OnChanges {
   }
   categoryFilterLabel(): string { return this.categoryLabel(this.selectedCategoryId, this.language(), this.categoryOptions().find(item => item.id === this.selectedCategoryId)?.label ?? this.selectedCategoryId); }
   participantFilterLabel(): string { return this.memberLabel(this.selectedParticipantId); }
-  onGroupChange(emit = true): void {
+  onGroupChange(): void {
     this.closeDetail();
-    if (emit) this.groupChange.emit(this.selectedGroupId);
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';
     this.categoryOptions.set(categories);

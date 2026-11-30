@@ -1,0 +1,57 @@
+# PR #314 — vérification exhaustive du plan Dépenses
+
+Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSES.md` ; `PLAN_TECHNIQUE_V1.md` §7, §8, §11 ; `PAGES_SITE_DESIGN.md` §5–7. État examiné sur `ui/ux-v2-expenses` après retrait local du sélecteur de groupe du formulaire. « Présent » signifie que le code existe ; cela ne remplace pas une preuve de parcours intégré.
+
+| Exigence du plan | État | Preuve et reste à faire |
+|---|---|---|
+| Groupe actif et devise visibles | Présent | `expenses-page.html` affiche nom et devise ; vérifier les quatre largeurs. |
+| Groupe global unique dans le formulaire | Corrigé localement | Sélecteur et message de verrouillage retirés de `expense-form.html` ; test UI ajouté ; contrôle intégré à relancer. |
+| Groupe global unique dans l'historique | Corrigé localement | `history-group` retiré ; l'historique suit le groupe du shell. Contrôle intégré à relancer. |
+| Purge des données lors du changement de groupe/compte | Partiel | Génération `requestId` pour l'historique, `filterRequestId` pour les filtres et `contextVersion` pour les reçus ; contrôler tous les callbacks de commentaires, détail et mutations. |
+| Chronologie décroissante, date ISO et curseur Firestore | Présent | `expense-service.ts` emploie `orderBy('date','desc')`, `startAfter(snapshot)`, bornes inclusives ; test pagination réelle à compléter. |
+| Déduplication et recherche sur cinq pages | Présent | `expense-history.ts` filtre sur pages du groupe et déduplique les ID ; preuve UI de la cinquième page absente. |
+| Recherche par description et `?search=` depuis l'accueil | Partiel | Champ et recherche présents ; vérifier le passage du paramètre URL et sa conservation. |
+| Filtres période, catégorie, participant | Présent | Champs dans `expense-history.html` ; tests UI seulement pour recherche. |
+| Chips retirables et réinitialisation | Présent | Test UI D1 pour recherche ; dates, catégorie, participant à couvrir. |
+| Compteur de lignes examinées, suite de recherche, états vides distincts | Partiel | Compteur et `hasMore` présents ; les dates entrent désormais dans `hasFilter()` ; l'état vide ne distingue pas explicitement aucun enregistrement/aucun résultat. |
+| « Actualiser » en cas d'écritures concurrentes | À corriger | Pas de commande explicite d'actualisation de l'historique. |
+| Ligne : catégorie illustrée, date, montant/devise, payeurs, contexte personnel | Partiel | Icône/couleur, date, description, montant présents ; payeur et information personnelle absents de la ligne. |
+| Total journalier seulement si exact | Conforme par omission | Aucun total journalier affiché. |
+| Filtres, page, sélection et scroll préservés au retour | À corriger | `closeDetail()` conserve les lignes, mais `refresh()` efface sélection et pages ; pas de restauration explicite du défilement. |
+| Création rapide : description, montant, catégorie, date du jour, payeur courant | Présent | `expense-form.html` et `expense-form.ts` ; mesurer le temps indicatif de 15 s. |
+| Dernière répartition valide par utilisateur/groupe et valeur de chaque part visible | Présent | Chargement par groupe et résumé chiffré ; tests UI couvrent un seul exemple. |
+| Édition de la répartition sans perte du formulaire | Présent | Panneau `splitEditorOpen` ; test des cinq modes et du retour au résumé à compléter. |
+| Par défaut, égalitaire entre membres actifs | Présent | `loadGroup()` et `prepareExpense()` ; contrôler groupe personnel. |
+| Cinq modes : égalitaire, exact, pourcentage, parts, ajustement | Présent | `expense-draft.ts` ; preuves UI de chaque mode manquantes. |
+| Plusieurs payeurs, sélection/exclusion, valeurs et montants | Partiel | Saisie présente ; tests UI payeurs multiples et erreurs de somme manquants. |
+| Restant, écart et arrondi expliqués avant confirmation | À corriger | Prévisualisation et erreur de somme, mais aucune explication explicite du restant et de l'arrondi. |
+| Impact : total, payé, part, dette de cette opération | Présent | `expense-impact.ts` et résumé/détail ; tests unitaires et UI D2/D3. Vérifier libellé pour chaque sens. |
+| Édition depuis données enregistrées, droits auteur | Présent | `loadGroup()` recharge `splitMode`, paiements, allocations ; action visible pour auteur ; test intégré d'édition à faire. |
+| Suppression confirmée et restreinte | Présent | Confirmation et mutation ; tester auteur/tiers et restauration du focus. |
+| Double soumission et idempotence même corps/même clé | Partiel | `busy`, `pendingKey`, empreinte Worker ; test de réponse perdue et conflit à exécuter via parcours UI. |
+| Erreur réseau/session : brouillon en mémoire, reprise sans doublon | Partiel | Messages de reprise et `pendingBody` ; tests de coupure/session et changement de corps manquants. |
+| Brouillon protégé à la navigation/changement de groupe | Partiel | `expenseDraftActive` alimente le shell ; confirmer fermeture du formulaire mobile et changement de compte. |
+| Détail dédié mobile et panneau desktop | Présent | `detailOpen` masque la liste/éditeur ; tests D3 à plusieurs largeurs. |
+| Détail : catégorie, date, groupe/devise, total, payeurs, parts, impact | Partiel | Données et impact affichés ; groupe/devise seulement dans en-tête, pas explicitement dans le détail. |
+| Retour au détail sans perte des filtres, page, scroll et focus | À corriger | Bouton retour présent ; restauration complète non démontrée. |
+| Commentaires : lecture, ajout, auteur/date, pagination, reprise idempotente | Partiel | `comment-panel.ts` implémente ces actions ; aucune preuve UI intégrée dans PR #314. |
+| Commentaire : erreur conserve le texte, aucun bouton supprimer | Présent | Brouillon conservé et pas de suppression ; test d'erreur à faire. |
+| Reçu : JPEG/PNG/photo, aperçu, confirmation, accès privé | Présent | `receipt-panel.html`, Worker ; essai réel TEST membre/tiers/révoqué consigné dans PR #314. |
+| Reçu : réencodage sans EXIF et validation stricte Worker | Partiel | Contrat dans service/Worker ; les tests de fichier GPS synthétique via interface et API restent à prouver pour ce PR. |
+| Reçu : progression visible | À corriger | État « Téléversement… », aucune progression quantifiée. |
+| Reçu : réponse incertaine rapprochée avant nouvel envoi | À corriger | L'échec garde le fichier mais permet un nouvel upload sans comparaison explicite de la liste. |
+| Reçu : retrait par auteur/propriétaire, nettoyage reprenable | Présent | Bouton conditionnel et panneau de reprise ; tests intégrés droits/nettoyage à consigner. |
+| Reçu : Blob fermé/révoqué sur changement de contexte | Partiel | `contextVersion` et `revokeObjectURL` présents ; `view()` et `remove()` ignorent désormais les réponses tardives. Tester le changement de groupe pendant une lecture lente. |
+| Aucun groupe, groupe personnel, sans résultat, erreur, refus, hors ligne | Partiel | États présents en partie ; campagne UI par état non complète. |
+| Champs invalides : erreur liée et focus | Partiel | Montant/description/payeurs couverts ; contrôler modes de part, dates et clavier. |
+| FR, EN, JA | Présent | Dictionnaire `expense-text.ts` ; vérification visuelle et navigation dans les trois langues à faire. |
+| 320, 390, 768, 1280 px ; clavier et lecteur d'écran | Partiel | Tests UI ciblés sur quatre largeurs ; audit clavier/lecteur d'écran et CTA avec clavier virtuel encore requis. |
+| Composants partagés, Lucide, cibles tactiles et contraste | Partiel | `UiButton`, champs, dropdown, alertes ; inspecter les éléments natifs restants et vérifier contraste/44 px. |
+| Maquettes approuvées puis captures réelles et vidéos dans PR, hors dépôt | Partiel | Comparaisons et vidéos publiées pour l'ancien HEAD ; actualiser après corrections, puis validation propriétaire. |
+| Build, typecheck, lint, unitaires, intégration, Playwright, revue IA, CI HEAD | Partiel | Résultats verts au précédent SHA ; relancer au nouveau HEAD, revoir chaque commentaire et vérifier PR Validation. |
+| Essai intégré fictif dépense + reçu isolé, puis TEST après fusion | Partiel | D2 traverse Worker HTTP et Firestore émulé ; essai TEST réel du reçu consigné ; parcours dépense/édition/commentaire complet à terminer. |
+| Validation visuelle explicite et squash merge | En attente | Le propriétaire a demandé des ajustements ; ne pas fusionner #314 avant sa validation. |
+
+Priorité avant prochaine validation : (1) compléter lignes/états/retour et sûreté asynchrone, (2) couvrir cinq répartitions, erreurs, commentaires et reçus, (3) actualiser captures/vidéos, revue et CI au HEAD. Les points « présent » restent soumis aux tests de preuve ci-dessus.
+
+Contrôles locaux de cette passe : typecheck et lint réussis, compilation Angular réussie, 15 scénarios Playwright réussis et 1 ignoré à la largeur desktop (bouton fixe mobile). Ces contrôles couvrent le retrait du sélecteur du formulaire, mais ont été lancés avant les derniers ajustements du filtre de dates et des réponses tardives de reçus ; ces derniers doivent être retestés au HEAD final.

@@ -2,7 +2,6 @@ import { categoryDropdownOptions } from '../../shared/utils/category-dropdown-op
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
 import { DropdownComponent, type DropdownOption } from '../../shared/components/dropdown/dropdown.component';
-import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbox.directive';
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
@@ -30,7 +29,6 @@ import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-tex
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm implements OnChanges {
-  readonly groupDropdownOptions = groupDropdownOptions;
   expenseCategoryOptions(): DropdownOption[] { return categoryDropdownOptions(this.availableCategories(), category => categoryLabel(category.id, language(), category.label)); }
   payerOptions(): DropdownOption[] { return this.members().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) })); }
   splitModeOptions(): DropdownOption[] { return (['equal', 'exact', 'percentage', 'shares', 'adjustment'] as const).map(value => ({ value, label: this.text(value) })); }
@@ -41,7 +39,6 @@ export class ExpenseForm implements OnChanges {
   @ViewChildren('payerCheckbox') private payerCheckboxes?: QueryList<ElementRef<HTMLInputElement>>;
   @Output() readonly saved = new EventEmitter<void>();
   @Output() readonly editCancelled = new EventEmitter<void>();
-  @Output() readonly groupChange = new EventEmitter<string>();
   @Output() readonly draftChanged = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
@@ -78,7 +75,6 @@ export class ExpenseForm implements OnChanges {
   private pendingBody?: string;
   private pendingUncertain = false;
   markDraft(): void { this.draftDirty.set(true); this.draftChanged.emit(true); }
-  discardDraft(): void { void this.loadGroup(); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) {
@@ -113,11 +109,6 @@ export class ExpenseForm implements OnChanges {
     return `${amount < 0 ? '-' : ''}${Math.floor(absolute / scale)}${digits ? '.' + String(absolute % scale).padStart(digits, '0') : ''}`;
   }
   clearValues(): void { this.previewRows.set([]); this.draft.rows.forEach(row => row.value = ''); }
-  onGroupChange(): void {
-    const requestedGroupId = this.selectedGroupId;
-    this.selectedGroupId = this.preferredGroupId;
-    this.groupChange.emit(requestedGroupId);
-  }
   async loadGroup(): Promise<void> {
     this.draftDirty.set(false);
     this.draftChanged.emit(false);

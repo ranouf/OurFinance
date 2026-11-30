@@ -85,18 +85,28 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
   }
 
   async view(receipt: Receipt): Promise<void> {
-    if (!this.service || !this.user) return;
+    if (!this.service || !this.user || this.busy()) return;
+    const version = this.contextVersion;
+    const groupId = this.groupId;
+    const expenseId = this.expenseId;
+    const user = this.user;
+    const service = this.service;
     this.busy.set(true);
-    try { const image = await this.service.read(this.user, this.groupId, this.expenseId, receipt.id); this.closeImage(); this.imageUrl.set(URL.createObjectURL(image)); this.message.set(''); }
-    catch (error) { this.message.set(error instanceof TypeError ? 'receiptReadFailed' : error instanceof Error ? error.message : 'receiptReadFailed'); }
-    finally { this.busy.set(false); }
+    try { const image = await service.read(user, groupId, expenseId, receipt.id); if (version !== this.contextVersion) return; this.closeImage(); this.imageUrl.set(URL.createObjectURL(image)); this.message.set(''); }
+    catch (error) { if (version === this.contextVersion) this.message.set(error instanceof TypeError ? 'receiptReadFailed' : error instanceof Error ? error.message : 'receiptReadFailed'); }
+    finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 
   async remove(receipt: Receipt): Promise<void> {
-    if (!this.service || !this.user || this.readOnly) return;
+    if (!this.service || !this.user || this.readOnly || this.busy()) return;
+    const version = this.contextVersion;
+    const groupId = this.groupId;
+    const expenseId = this.expenseId;
+    const user = this.user;
+    const service = this.service;
     this.busy.set(true);
-    try { await this.service.remove(this.user, this.groupId, this.expenseId, receipt.id); this.closeImage(); this.receipts.set(this.receipts().filter(item => item.id !== receipt.id)); this.message.set('receiptRemoved'); }
-    catch (error) { this.message.set(error instanceof TypeError ? 'receiptRemoveFailed' : error instanceof Error ? error.message : 'receiptRemoveFailed'); }
-    finally { this.busy.set(false); }
+    try { await service.remove(user, groupId, expenseId, receipt.id); if (version !== this.contextVersion) return; this.closeImage(); this.receipts.set(this.receipts().filter(item => item.id !== receipt.id)); this.message.set('receiptRemoved'); }
+    catch (error) { if (version === this.contextVersion) this.message.set(error instanceof TypeError ? 'receiptRemoveFailed' : error instanceof Error ? error.message : 'receiptRemoveFailed'); }
+    finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 }
