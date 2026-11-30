@@ -22,7 +22,7 @@
       <div id="buttons" class="gallery-panel scroll-mt-4" [attr.aria-label]="('gallery.text.buttons' | translate)"><h3 class="text-sm">{{ ('gallery.text.buttons' | translate) }} — {{ ('gallery.kit.action' | translate) }}</h3>
         <div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
           <app-ui-button>{{ ('gallery.text.primary' | translate) }}</app-ui-button>
-          <app-ui-button variant="coral">+ {{ ('gallery.kit.action' | translate) }}</app-ui-button>
+          <app-ui-button variant="coral" icon="plus">{{ ('gallery.kit.action' | translate) }}</app-ui-button>
           <app-ui-button variant="secondary">{{ ('gallery.text.secondary' | translate) }}</app-ui-button>
           <app-ui-button variant="outline">{{ ('gallery.kit.outline' | translate) }}</app-ui-button>
           <app-ui-button variant="ghost">{{ ('gallery.kit.ghost' | translate) }}</app-ui-button>
@@ -84,7 +84,7 @@
       <app-field controlId="example-amount" [label]="('gallery.kit.amount' | translate)"><app-input controlId="example-amount" type="number" [step]="0.01" [formControl]="exampleAmount" /></app-field>
       <app-field controlId="example-payer" [label]="('gallery.demo.paidBy' | translate)"><app-input controlId="example-payer" [formControl]="examplePayer" /></app-field>
       <div class="sm:col-span-2"><h3 class="mb-1.5 text-xs font-black">{{ ('gallery.kit.split' | translate) }}</h3><app-ui-tabs [tabs]="[{ value: 'equal', label: ('gallery.form.equal' | translate) }, { value: 'percentage', label: ('gallery.demo.percentage' | translate) }, { value: 'exact', label: ('gallery.demo.exactAmount' | translate) }]" [active]="activeSplit" (activeChange)="activeSplit = $event" /></div>
-      <div class="flex items-end sm:col-span-2"><app-ui-button variant="coral" size="sm">+ {{ ('gallery.kit.addExpense' | translate) }}</app-ui-button></div>
+      <div class="flex items-end sm:col-span-2"><app-ui-button variant="coral" size="sm" icon="plus">{{ ('gallery.kit.addExpense' | translate) }}</app-ui-button></div>
     </div>
   </section>
 

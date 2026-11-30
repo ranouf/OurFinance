@@ -19,6 +19,7 @@ export class ExpensesPage implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly showEditor = signal(this.route.snapshot.queryParamMap.get('action') === 'add');
+  readonly detailOpen = signal(false);
   private lastAction = this.route.snapshot.queryParamMap.get('action');
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {

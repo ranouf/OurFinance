@@ -16,16 +16,18 @@
               <input #amountInput appUiControl class="mt-2 w-full" name="amount" [(ngModel)]="draft.amount" (ngModelChange)="previewRows.set([]); amountError.set('')" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'expense-amount-error' : null" aria-required="true" inputmode="decimal" placeholder="0,00" />
               @if (amountError()) { <app-control-errors errorId="expense-amount-error" [explicitMessage]="displayMessage(amountError())" /> }
             </label>
-            <div class="block text-sm font-bold">{{ text('fixedCurrency') }}
+            <div class="hidden text-sm font-bold sm:block">{{ text('fixedCurrency') }}
               <div class="mt-2 min-h-11 rounded-xl border border-pop-border bg-pop-lavender p-3 text-lg font-extrabold text-pop-primary-dark" [attr.aria-label]="text('fixedCurrency')">{{ draft.currency }}</div>
             </div>
           </div>
-          <label class="block text-sm font-bold">{{ text('date') }}
-            <input appUiControl class="mt-2 w-full" type="date" name="date" [(ngModel)]="draft.date" required />
-          </label>
-          <app-field class="block" controlId="expense-category" [label]="text('category')">
-            <app-dropdown controlId="expense-category" name="category" [options]="expenseCategoryOptions()" [(ngModel)]="draft.categoryId" (ngModelChange)="markDraft()" />
-          </app-field>
+          <div class="grid grid-cols-2 gap-3">
+            <app-field class="block min-w-0" controlId="expense-category" [label]="text('category')">
+              <app-dropdown controlId="expense-category" name="category" [options]="expenseCategoryOptions()" [(ngModel)]="draft.categoryId" (ngModelChange)="markDraft()" />
+            </app-field>
+            <label class="block min-w-0 text-sm font-bold">{{ text('date') }}
+              <input appUiControl class="mt-2 w-full min-w-0" type="date" name="date" [(ngModel)]="draft.date" required />
+            </label>
+          </div>
           @if (members().length) {
             @if (members().length > 1) { <label class="flex min-h-11 items-center gap-2 text-sm font-bold"><input appUiCheckbox class="size-5 accent-pop-primary focus-visible:outline-2 focus-visible:outline-pop-primary" type="checkbox" name="multiplePayers" [(ngModel)]="draft.multiplePayers" (ngModelChange)="markDraft()" />{{ text('multiplePayers') }}</label> }
             @if (!draft.multiplePayers) {

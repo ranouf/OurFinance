@@ -68,6 +68,23 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await expect(history.getByText('Repas de recette')).toBeVisible();
 });
 
+test('D3 · le détail distingue l’impact de l’opération du solde global', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByText('Repas de recette').click();
+  await expect(history.getByRole('button', { name: 'Historique des dépenses' })).toBeVisible();
+  await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeHidden();
+  if ((page.viewportSize()?.width ?? 0) < 1280) await expect(page.getByRole('button', { name: /Ajouter une dépense/ })).toHaveCount(0);
+  const impact = history.getByRole('region', { name: 'Impact de cette dépense' });
+  await expect(impact.getByText('Payé par moi')).toBeVisible();
+  await expect(impact.getByText('Ma part attribuée')).toBeVisible();
+  await expect(impact.getByText('À recevoir pour cette dépense')).toBeVisible();
+  await expect(impact.getByText('Effet de cette dépense avant remboursements. Le solde actuel du groupe peut différer.')).toBeVisible();
+  await history.getByRole('button', { name: 'Historique des dépenses' }).click();
+  await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeVisible();
+});
+
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
   await login(page);
@@ -76,6 +93,14 @@ test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique'
   const addButton = page.getByRole('button', { name: /Ajouter une dépense/ });
   await expect(lastExpense).toBeVisible();
   await expect(addButton).toBeVisible();
+  await expect(addButton.locator('svg')).toBeVisible();
+  const style = await addButton.evaluate(button => {
+    const css = getComputedStyle(button);
+    return { background: css.backgroundColor, shadow: css.textShadow, stroke: css.webkitTextStrokeWidth };
+  });
+  expect(style.background).toBe('rgb(255, 128, 109)');
+  expect(style.shadow).toBe('none');
+  expect(style.stroke).toBe('0px');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const expenseBounds = await lastExpense.boundingBox();
   const buttonBounds = await addButton.boundingBox();
