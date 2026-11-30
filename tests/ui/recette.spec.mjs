@@ -41,8 +41,6 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
-  await form.locator('#group').click();
-  await form.getByRole('option', { name: /Famille recette/ }).click();
   await form.locator('[name=description]').fill('Dîner fictif');
   await form.locator('[name=amount]').fill('10.01');
   await form.getByRole('button', { name: 'Modifier les parts' }).click();
@@ -110,8 +108,6 @@ test('D3 · période inversée puis journée inclusive dans l’historique', asy
   await login(page);
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
-  await history.locator('#history-group').click();
-  await history.getByRole('option', { name: /Famille recette/ }).click();
   await history.locator('details summary').first().click();
   const dates = history.locator('input[type=date]');
   await dates.first().fill('2026-11-20');
@@ -200,8 +196,6 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   await login(page);
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
-  await history.locator('#history-group').click();
-  await history.getByRole('option', { name: /Famille recette/ }).click();
   await history.getByText('Repas de recette', { exact: true }).click();
   const receipt = history.locator('app-receipt-panel');
   const receiptFile = receipt.locator('input[type=file]').first();

@@ -57,6 +57,8 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
   await expect(history.getByText('Repas de recette')).toBeVisible();
+  await expect(history.locator('#history-group')).toHaveCount(0);
+  await expect(history.locator('#expense-repas').getByText('Payé par : Moi')).toBeVisible();
   await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('inexistant');
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
   await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toBeVisible();

@@ -71,14 +71,18 @@ export class ExpenseHistory implements OnChanges {
   private last?: QueryDocumentSnapshot<DocumentData>;
   private requestId = 0;
   private filterRequestId = 0;
+  private contextUserId = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) {
       this.service = new ExpenseService(this.firebaseApp, this.workerUrl);
       this.categoryService = new CategoryService(this.firebaseApp, this.workerUrl);
     }
-    if (this.selectedGroupId !== this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) {
-      this.selectedGroupId = this.preferredGroupId;
+    const groupId = this.groups.some(group => group.id === this.preferredGroupId) ? this.preferredGroupId : '';
+    const userId = this.user?.uid ?? '';
+    if (this.selectedGroupId !== groupId || this.contextUserId !== userId) {
+      this.selectedGroupId = groupId;
+      this.contextUserId = userId;
       this.onGroupChange();
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
@@ -138,6 +142,7 @@ export class ExpenseHistory implements OnChanges {
   categoryFilterLabel(): string { return this.categoryLabel(this.selectedCategoryId, this.language(), this.categoryOptions().find(item => item.id === this.selectedCategoryId)?.label ?? this.selectedCategoryId); }
   participantFilterLabel(): string { return this.memberLabel(this.selectedParticipantId); }
   onGroupChange(): void {
+    this.filterRequestId++;
     this.closeDetail();
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';

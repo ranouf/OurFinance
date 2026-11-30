@@ -7,15 +7,15 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Groupe actif et devise visibles | Présent | `expenses-page.html` affiche nom et devise ; vérifier les quatre largeurs. |
 | Groupe global unique dans le formulaire | Corrigé localement | Sélecteur et message de verrouillage retirés de `expense-form.html` ; test UI ajouté ; contrôle intégré à relancer. |
 | Groupe global unique dans l'historique | Corrigé localement | `history-group` retiré ; l'historique suit le groupe du shell. Contrôle intégré à relancer. |
-| Purge des données lors du changement de groupe/compte | Partiel | Génération `requestId` pour l'historique, `filterRequestId` pour les filtres et `contextVersion` pour les reçus ; contrôler tous les callbacks de commentaires, détail et mutations. |
+| Purge des données lors du changement de groupe/compte | Partiel | `ngOnChanges` purge désormais l'historique si le groupe global disparaît ou si le compte change ; générations `requestId`, `filterRequestId` et `contextVersion` ; contrôler encore les callbacks de commentaires, détail et mutations. |
 | Chronologie décroissante, date ISO et curseur Firestore | Présent | `expense-service.ts` emploie `orderBy('date','desc')`, `startAfter(snapshot)`, bornes inclusives ; test pagination réelle à compléter. |
 | Déduplication et recherche sur cinq pages | Présent | `expense-history.ts` filtre sur pages du groupe et déduplique les ID ; preuve UI de la cinquième page absente. |
 | Recherche par description et `?search=` depuis l'accueil | Partiel | Champ et recherche présents ; vérifier le passage du paramètre URL et sa conservation. |
 | Filtres période, catégorie, participant | Présent | Champs dans `expense-history.html` ; tests UI seulement pour recherche. |
 | Chips retirables et réinitialisation | Présent | Test UI D1 pour recherche ; dates, catégorie, participant à couvrir. |
 | Compteur de lignes examinées, suite de recherche, états vides distincts | Partiel | Compteur et `hasMore` présents ; les dates entrent désormais dans `hasFilter()` ; l'état vide ne distingue pas explicitement aucun enregistrement/aucun résultat. |
-| « Actualiser » en cas d'écritures concurrentes | À corriger | Pas de commande explicite d'actualisation de l'historique. |
-| Ligne : catégorie illustrée, date, montant/devise, payeurs, contexte personnel | Partiel | Icône/couleur, date, description, montant présents ; payeur et information personnelle absents de la ligne. |
+| « Actualiser » en cas d'écritures concurrentes | Corrigé localement | Commande explicite ajoutée à l'historique ; tester son comportement après pagination et mutation concurrente. |
+| Ligne : catégorie illustrée, date, montant/devise, payeurs, contexte personnel | Partiel | Icône/couleur, date, description, montant et payeur(s) présents ; information personnelle éventuelle absente de la ligne. |
 | Total journalier seulement si exact | Conforme par omission | Aucun total journalier affiché. |
 | Filtres, page, sélection et scroll préservés au retour | À corriger | `closeDetail()` conserve les lignes, mais `refresh()` efface sélection et pages ; pas de restauration explicite du défilement. |
 | Création rapide : description, montant, catégorie, date du jour, payeur courant | Présent | `expense-form.html` et `expense-form.ts` ; mesurer le temps indicatif de 15 s. |
@@ -54,4 +54,6 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 
 Priorité avant prochaine validation : (1) compléter lignes/états/retour et sûreté asynchrone, (2) couvrir cinq répartitions, erreurs, commentaires et reçus, (3) actualiser captures/vidéos, revue et CI au HEAD. Les points « présent » restent soumis aux tests de preuve ci-dessus.
 
-Contrôles locaux de cette passe : typecheck et lint réussis, compilation Angular réussie, 15 scénarios Playwright réussis et 1 ignoré à la largeur desktop (bouton fixe mobile). Ces contrôles couvrent le retrait du sélecteur du formulaire, mais ont été lancés avant les derniers ajustements du filtre de dates et des réponses tardives de reçus ; ces derniers doivent être retestés au HEAD final.
+Contrôles locaux de cette passe : typecheck et lint réussis, compilation Angular réussie, 15 scénarios Playwright réussis et 1 ignoré à la largeur desktop (bouton fixe mobile). Ces contrôles couvrent le retrait du sélecteur du formulaire, le libellé des payeurs dans l'historique et la disparition du sélecteur d'historique. Les réponses tardives de reçus et les cinq modes restent à vérifier par des tests ciblés au HEAD final.
+
+La recette étendue (`recette.spec.mjs` + `ux-v2-expenses.spec.mjs`) a ensuite donné 83 succès, 4 échecs dus à l'ancien test qui cherchait le sélecteur de groupe retiré, et 1 scénario mobile ignoré sur desktop. Après mise à jour du test, les quatre cas D2 ont été relancés et réussis. Les réponses tardives de reçus n'ont toujours pas de test ciblé.
