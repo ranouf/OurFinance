@@ -258,6 +258,26 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
   await expect(split.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
 });
 
+test('D3 · enregistrer une édition conserve le groupe et les parts affichées', async ({ page }) => {
+  const requests = [];
+  await page.route('https://worker.invalid/groups/famille/expenses/repas', async route => {
+    requests.push({ method: route.request().method(), body: JSON.parse(route.request().postData()) });
+    await route.fulfill({ status: 204 });
+  });
+  await login(page);
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
+  const form = page.locator('app-expense-form');
+  await form.locator('[name=description]').fill('Repas de recette modifié');
+  await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+  expect(requests[0].method).toBe('PATCH');
+  expect(requests[0].body).toMatchObject({ description: 'Repas de recette modifié', currency: 'CAD', amountMinor: 1001 });
+  expect(requests[0].body.payments.reduce((total, row) => total + row.amountMinor, 0)).toBe(1001);
+});
+
 test('D3 · un membre non auteur ne voit pas les actions de modification', async ({ page }) => {
   await login(page, 'alex@example.invalid');
   await page.goto('/expenses');
