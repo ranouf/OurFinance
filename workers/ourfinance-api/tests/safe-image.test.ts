@@ -33,6 +33,11 @@ test('rejects PNG metadata, trailing bytes and corrupted CRC', () => {
   const broken = Uint8Array.from(validPng); broken[29] ^= 1;
   throws(() => validateSafeImage(broken, 'png'));
   throws(() => validateSafeImage(validPng.subarray(0, validPng.length - 12), 'png'));
+  const zeroWidthHeader = Uint8Array.from(validPng.subarray(16, 29));
+  zeroWidthHeader.fill(0, 0, 4);
+  const badDimensions = Uint8Array.from([...validPng.subarray(0, 8), ...pngChunk('IHDR', zeroWidthHeader), ...validPng.subarray(33)]);
+  throws(() => validateSafeImage(badDimensions, 'png'));
+  throws(() => validateSafeImage(validPng.subarray(0, 7), 'png'));
 });
 
 test('rejects JPEG EXIF, comments, malformed segments and trailing bytes', () => {
@@ -43,4 +48,8 @@ test('rejects JPEG EXIF, comments, malformed segments and trailing bytes', () =>
   const broken = Uint8Array.from(validJpeg); broken[3] = 0xff;
   throws(() => validateSafeImage(broken, 'jpg'));
   throws(() => validateSafeImage(validJpeg.subarray(0, validJpeg.length - 2), 'jpg'));
+  const badJfif = Uint8Array.from(validJpeg); badJfif[6] = 0;
+  throws(() => validateSafeImage(badJfif, 'jpg'));
+  const noFrame = Uint8Array.from([...validJpeg.subarray(0, 20), 0xff, 0xd9]);
+  throws(() => validateSafeImage(noFrame, 'jpg'));
 });
