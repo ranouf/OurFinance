@@ -4,7 +4,8 @@ test('D2 · les cinq répartitions respectent les centimes de l’oracle', async
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
-  await expect(form.locator('#group')).toContainText('Famille recette');
+  await expect(form.locator('#group')).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Choisir un groupe' })).toContainText('Famille recette');
   await form.locator('[name=amount]').fill('10.01');
   await form.locator('[name=description]').fill('Repas à partager');
   await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Moi');

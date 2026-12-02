@@ -22,8 +22,8 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Dernière répartition valide par utilisateur/groupe et valeur de chaque part visible | Présent | Chargement par groupe et résumé chiffré ; tests UI couvrent un seul exemple. |
 | Édition de la répartition sans perte du formulaire | Présent | Panneau `splitEditorOpen` ; test des cinq modes et du retour au résumé à compléter. |
 | Par défaut, égalitaire entre membres actifs | Présent | `loadGroup()` et `prepareExpense()` ; contrôler groupe personnel. |
-| Cinq modes : égalitaire, exact, pourcentage, parts, ajustement | Présent | `expense-draft.ts` ; preuves UI de chaque mode manquantes. |
-| Plusieurs payeurs, sélection/exclusion, valeurs et montants | Partiel | Saisie présente ; tests UI payeurs multiples et erreurs de somme manquants. |
+| Cinq modes : égalitaire, exact, pourcentage, parts, ajustement | Vérifié localement | `expense-draft.ts` ; le scénario Playwright D2 parcourt les cinq modes et vérifie les centimes calculés aux quatre largeurs. Sauvegarde/restauration à compléter. |
+| Plusieurs payeurs, sélection/exclusion, valeurs et montants | Partiel | Le scénario Playwright D2 vérifie deux payeurs, le refus d’une somme inexacte puis le calcul exact aux quatre largeurs. La sauvegarde et l’exclusion restent à prouver. |
 | Restant, écart et arrondi expliqués avant confirmation | À corriger | Prévisualisation et erreur de somme, mais aucune explication explicite du restant et de l'arrondi. |
 | Impact : total, payé, part, dette de cette opération | Présent | `expense-impact.ts` et résumé/détail ; tests unitaires et UI D2/D3. Vérifier libellé pour chaque sens. |
 | Édition depuis données enregistrées, droits auteur | Présent | `loadGroup()` recharge `splitMode`, paiements, allocations ; action visible pour auteur ; test intégré d'édition à faire. |
@@ -57,3 +57,5 @@ Priorité avant prochaine validation : (1) compléter lignes/états/retour et s�
 Contrôles locaux de cette passe : typecheck et lint réussis, compilation Angular réussie, 15 scénarios Playwright réussis et 1 ignoré à la largeur desktop (bouton fixe mobile). Ces contrôles couvrent le retrait du sélecteur du formulaire, le libellé des payeurs dans l'historique et la disparition du sélecteur d'historique. Les réponses tardives de reçus et les cinq modes restent à vérifier par des tests ciblés au HEAD final.
 
 La recette étendue (`recette.spec.mjs` + `ux-v2-expenses.spec.mjs`) a ensuite donné 83 succès, 4 échecs dus à l'ancien test qui cherchait le sélecteur de groupe retiré, et 1 scénario mobile ignoré sur desktop. Après mise à jour du test, les quatre cas D2 ont été relancés et réussis. Les réponses tardives de reçus n'ont toujours pas de test ciblé.
+
+Le 2 décembre, les deux autres tests historiques dépendant du sélecteur retiré ont été alignés sur le groupe global du shell. La suite Playwright complète avec Auth et Firestore émulés passe : **226 réussites, 10 ignorés, 0 échec** sur 320, 390, 768 et 1280 px. Le scénario des cinq répartitions et celui des deux payeurs font partie de cette passe. Les limites fonctionnelles ci-dessus restent ouvertes.

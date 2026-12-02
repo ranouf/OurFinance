@@ -98,11 +98,11 @@ test('D2 · fermer puis rouvrir dans la même tâche ignore l’ancien événeme
 test('D2c · le formulaire adopte le groupe choisi quand le brouillon est vide', async ({ page }) => {
   await login(page);
   await page.goto('/expenses?action=add');
-  const group = page.locator('app-expense-form #group');
-  await group.click();
-  await page.locator('app-expense-form [role="option"]', { hasText: 'Voyage recette' }).click();
-  await expect(page.locator('header select')).toHaveValue('voyage');
-  await expect(group).toContainText('Voyage recette');
+  const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
+  await expect(page.locator('app-expense-form #group')).toHaveCount(0);
+  await picker.selectOption('voyage');
+  await expect(picker).toHaveValue('voyage');
+  await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
   await expect(page.locator('app-expense-form')).toContainText('EUR');
 });
 

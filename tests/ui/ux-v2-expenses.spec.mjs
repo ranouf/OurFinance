@@ -99,6 +99,31 @@ test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire
   }
 });
 
+test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses?action=add');
+  const form = page.locator('app-expense-form');
+  await form.locator('[name=description]').fill('Dîner à deux payeurs');
+  await form.locator('[name=amount]').fill('10.01');
+  await form.getByRole('checkbox', { name: 'Plusieurs payeurs' }).check();
+  const payers = form.getByRole('group', { name: 'Payé par' });
+  await payers.getByRole('checkbox', { name: 'Moi' }).check();
+  await payers.getByRole('checkbox', { name: /Autre membre/ }).check();
+  const firstPayment = payers.getByRole('textbox', { name: 'Paiement de Moi' });
+  const secondPayment = payers.getByRole('textbox', { name: /Paiement de Autre membre/ });
+  await firstPayment.fill('4.00');
+  await secondPayment.fill('6.00');
+  await form.getByRole('button', { name: 'Modifier les parts' }).click();
+  await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
+  await expect(form.getByText('La somme des paiements doit égaler le montant.')).toBeVisible();
+  await expect(form.getByRole('list', { name: 'Parts calculées' })).toHaveCount(0);
+  await secondPayment.fill('6.01');
+  await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
+  await expect(form.getByText('La somme des paiements doit égaler le montant.')).toHaveCount(0);
+  await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
+  await expect(form.getByRole('region', { name: 'Impact de cette dépense' }).getByText('4,00 $')).toBeVisible();
+});
+
 test('D3 · le détail distingue l’impact de l’opération du solde global', async ({ page }) => {
   await login(page);
   await page.goto('/expenses');
