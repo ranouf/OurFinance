@@ -4,6 +4,7 @@ import { sha256Hex } from '../../src/app/features/import-export/backup-package';
 import { buildBackupPackageV2FromServerSnapshot, verifyBackupPackageV2, type BackupPackageV2 } from '../../src/app/features/import-export/backup-package-v2';
 import { encodeBackupZipV2 } from '../../src/app/features/import-export/backup-zip';
 import { decodeBackupZipV2 } from '../../src/app/features/import-export/backup-zip-read';
+import { archiveForGroup, decodeBackupBundle, encodeBackupBundle } from '../../src/app/features/import-export/backup-bundle';
 import { serializeGroupExportV2, type GroupExportV2 } from '../../src/app/features/import-export/export-v2';
 import { preflightBackupRestoreV2 } from '../../src/app/features/import-export/restore-preflight-v2';
 import { compareRestoreInventoryV2, restoreInventoryV2 } from '../../src/app/features/import-export/restore-inventory-v2';
@@ -62,6 +63,28 @@ test('V2 ZIP preserves member preference and private receipt bytes', async () =>
   strictEqual(JSON.parse(decoded.groupJson).preferences[0].modeJson, group.preferences[0].modeJson);
   strictEqual(JSON.parse(decoded.groupJson).comments[0].text, 'Commentaire fictif');
   deepStrictEqual(decoded.receipts[0].bytes, backup.receipts[0].bytes);
+});
+
+test('one bundle preserves two groups, receipt bytes and per-group restoration', async () => {
+  const first = await packageFixture();
+  const secondGroup: GroupExportV2 = { ...group, group: { ...group.group, id: 'h', name: 'Amis' },
+    expenses: [], expenseAuthors: [], comments: [], activity: [], receiptOwners: [], receiptAssets: [], receipts: [] };
+  const secondJson = serializeGroupExportV2(secondGroup);
+  const secondBytes = new TextEncoder().encode(secondJson);
+  const second: BackupPackageV2 = { groupJson: secondJson, receipts: [],
+    manifest: { ...first.manifest, groupId: 'h', groupJson: { filename: 'group.json', sha256: await sha256Hex(secondBytes), byteLength: secondBytes.byteLength }, receipts: [] } };
+  const bundleBytes = await encodeBackupBundle([first, second], true);
+  const bundle = await decodeBackupBundle(bundleBytes);
+  deepStrictEqual([...bundle.groups.keys()], ['g', 'h']);
+  const restored = await decodeBackupZipV2(await archiveForGroup(bundleBytes, 'g'));
+  deepStrictEqual(restored.receipts[0].bytes, first.receipts[0].bytes);
+  strictEqual((await decodeBackupZipV2(await archiveForGroup(bundleBytes, 'h'))).manifest.groupId, 'h');
+  await rejects(archiveForGroup(bundleBytes, 'absent'), /absent/);
+  await rejects(encodeBackupBundle([first, first], true), /invalides/);
+  await rejects(encodeBackupBundle([first], false), /inattendus/);
+  const tampered = bundleBytes.slice();
+  tampered[tampered.length - 30] ^= 1;
+  await rejects(decodeBackupBundle(tampered));
 });
 
 test('V2 refuses a modified preference, receipt or manifest scope', async () => {
@@ -141,6 +164,22 @@ test('server snapshot builder keeps its transactional provenance', async () => {
   const built = await buildBackupPackageV2FromServerSnapshot(reader, user, 'g', 'https://worker.example', transport as typeof fetch);
   strictEqual(JSON.parse(built.groupJson).snapshotMode, 'server_transaction');
   await verifyBackupPackageV2(built);
+});
+
+test('server snapshot without private receipts excludes their metadata and bytes', async () => {
+  const reader = { read: async (path: string) => path === 'groups/g/members/alice'
+    ? { id: 'alice', data: { status: 'active' } } : null, list: async () => [] };
+  const user = { uid: 'alice', emailVerified: true, getIdToken: async () => 'synthetic-token' };
+  let requests = 0;
+  const transport = (async () => { requests++; return new Response(serializeGroupExportV2(group)); }) as typeof fetch;
+  const built = await buildBackupPackageV2FromServerSnapshot(reader, user, 'g', 'https://worker.example', transport, false);
+  strictEqual(requests, 1);
+  deepStrictEqual(built.receipts, []);
+  deepStrictEqual(JSON.parse(built.groupJson).receipts, []);
+  deepStrictEqual(JSON.parse(built.groupJson).receiptAssets, []);
+  await verifyBackupPackageV2(built);
+  const bundle = await decodeBackupBundle(await encodeBackupBundle([built], false));
+  strictEqual(bundle.manifest.receiptsIncluded, false);
 });
 
 test('server snapshot builder refuses a receipt replaced after the JSON snapshot', async () => {

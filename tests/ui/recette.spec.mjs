@@ -26,7 +26,7 @@ test('H1/G1/D3/S1/P1 · session persistante et pages du groupe', async ({ page }
   await login(page);
   for (const [route, selector] of [
     ['groups', 'app-ui-group-card'], ['expenses', 'app-expense-history'],
-    ['statistics', 'app-statistics-summary'], ['account', 'app-profile-panel'],
+    ['statistics', 'app-statistics-summary'], ['account/profile', 'app-profile-panel'],
   ]) {
     await page.goto('/' + route);
     await expect(page.locator(selector).first()).toBeVisible();
@@ -183,9 +183,9 @@ for (const locale of ['en', 'ja']) {
     test.use({ locale });
     test('navigation traduite sur les cinq pages privées', async ({ page }) => {
       await login(page);
-      for (const path of ['dashboard', 'groups', 'expenses', 'statistics', 'account']) {
+      for (const path of ['dashboard', 'groups', 'expenses', 'statistics', 'account/profile']) {
         await page.goto('/' + path);
-        await expect(page.locator(({ dashboard: 'app-ui-group-card', groups: 'app-ui-group-card', expenses: 'app-expense-history', statistics: 'app-statistics-summary', account: 'app-profile-panel' })[path]).filter({ visible: true }).first()).toBeVisible();
+        await expect(page.locator(({ dashboard: 'app-ui-group-card', groups: 'app-ui-group-card', expenses: 'app-expense-history', statistics: 'app-statistics-summary', 'account/profile': 'app-profile-panel' })[path]).filter({ visible: true }).first()).toBeVisible();
         await expect(page).toHaveURL(new RegExp('/' + path + '$'));
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
       }

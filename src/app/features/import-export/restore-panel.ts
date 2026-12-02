@@ -11,6 +11,7 @@ import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { t } from '../../shared/utils/i18n';
 import { decodeBackupZipV2 } from './backup-zip-read';
+import { archiveForGroup } from './backup-bundle';
 import { FirebaseExportReader } from './export-collector';
 import { restoreFailure, type RestoreFailureMessage } from './restore-failure';
 import { RestoreAttemptStore } from './restore-attempt-store';
@@ -26,6 +27,7 @@ interface RestoreDiffCounts { readonly create: number; readonly replace: number;
     <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
       <h2 class="text-lg font-semibold">{{ t('restoreHeading') }}</h2>
       <p class="mt-2 text-sm text-slate-700">{{ t('restorePartial') }}</p>
+      <p class="mt-2 text-sm text-slate-700">{{ t('restoreBundleHelp') }}</p>
 @if (!ownedGroups().length && !outcomePending()) {
         <p class="mt-4 text-sm">{{ t('restoreOwnerOnly') }}</p>
       } @else {
@@ -167,8 +169,8 @@ export class RestorePanel implements OnChanges {
     this.busy.set(true);
     this.clearPreview();
     try {
-      if (file.size > 20_000_000) throw new Error('archive_too_large');
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (file.size > 60_000_000) throw new Error('archive_too_large');
+      const bytes = await archiveForGroup(new Uint8Array(await file.arrayBuffer()), group.id);
       const backup = await decodeBackupZipV2(bytes);
       const reader = new FirebaseExportReader(app);
       const [root, members] = await Promise.all([reader.read(`groups/${group.id}`), reader.list(`groups/${group.id}/members`)]);
