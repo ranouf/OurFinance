@@ -139,7 +139,7 @@ test('D1 · la période inclusive peut être retirée sans perdre la liste', asy
   const history = page.locator('app-expense-history');
   await history.getByText('Plus de filtres').click();
   await history.locator('[name=historyFrom]').fill('2026-11-20');
-  await expect(history.getByText('Aucune dépense correspondante.')).toBeVisible();
+  await expect(history.getByText(/Aucun résultat dans les pages parcourues|Aucune dépense correspondante/)).toBeVisible();
   await expect(history.getByRole('button', { name: 'Retirer le filtre Du' })).toBeVisible();
   await history.getByRole('button', { name: 'Retirer le filtre Du' }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();
@@ -176,11 +176,14 @@ test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ p
   const secondPayment = payers.getByRole('textbox', { name: /Paiement de Autre membre/ });
   await firstPayment.fill('4.00');
   await secondPayment.fill('6.00');
+  await expect(form.getByText(/Paiements restants\s*:\s*0,01/)).toBeVisible();
+  await expect(form.getByText(/fractions de centime/)).toBeVisible();
   await form.getByRole('button', { name: 'Modifier les parts' }).click();
   await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toBeVisible();
   await expect(form.getByRole('list', { name: 'Parts calculées' })).toHaveCount(0);
   await secondPayment.fill('6.01');
+  await expect(form.getByText('Paiements équilibrés')).toBeVisible();
   await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toHaveCount(0);
   await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
