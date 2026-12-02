@@ -8,7 +8,7 @@ async function capture(page, project, name) {
   await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-${name}-${project}.png`), fullPage: true });
 }
 
-test('A1 · Compte sépare profil, préférences, sécurité, activité et données', async ({ page }, testInfo) => {
+test('A1 · Compte sépare profil, préférences, sécurité et données', async ({ page }, testInfo) => {
   await login(page);
   await page.locator('header details summary').click();
   await capture(page, testInfo.project.name, 'profile-menu');
@@ -17,6 +17,7 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
   await page.goto('/account');
   const account = page.locator('main').last();
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
+  await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
   if (testInfo.project.name === 'mobile') await capture(page, testInfo.project.name, 'index');
   if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
@@ -35,10 +36,6 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
   await expect(account.getByRole('heading', { name: 'Méthodes de connexion' })).toBeVisible();
   await expect(account.getByRole('button', { name: 'Déconnexion' })).toBeVisible();
   await capture(page, testInfo.project.name, 'security');
-
-  await page.goto('/account/activity');
-  await expect(account.locator('app-activity-history')).toBeVisible();
-  await capture(page, testInfo.project.name, 'activity');
 
   await page.goto('/account/data');
   const dataNav = account.getByRole('navigation', { name: 'Données' });
@@ -63,7 +60,9 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
 test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({ page }) => {
   await login(page);
   await page.goto('/account#activity');
-  await expect(page).toHaveURL(/\/account\/activity$/);
+  await expect(page).toHaveURL(/\/groups$/);
+  if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[id^="group-card-"]').first().click();
+  await expect(page.locator('app-activity-history')).toBeVisible();
   await page.goto('/account#import-expenses');
   await expect(page).toHaveURL(/\/account\/data\?view=import$/);
   await page.goto('/account#export-history');
