@@ -13,11 +13,15 @@
   <p class="mt-1 text-sm text-pop-muted">{{ t('balanceIntro') }}</p>
   @if (selectedGroupId) {
     @if (transfers().length) {
-      <ul class="mt-5 space-y-2">
+      <ul class="balance-transfer-list mt-5">
         @for (transfer of transfers(); track transfer.fromUserId + transfer.toUserId) {
-          <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-pop-border p-3">
-            <span>{{ memberLabel(transfer.fromUserId) }} → {{ memberLabel(transfer.toUserId) }}</span>
-            <strong class="text-lg text-red-700">{{ transferAmount(transfer.amountMinor) }}</strong>
+          <li class="balance-transfer-row flex min-w-0 items-center gap-3 py-3">
+            <span class="balance-avatar flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-black text-pop-primary-dark" aria-hidden="true">{{ memberInitials(transferMemberId(transfer)) }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-bold">{{ transferLabel(transfer) }}</span>
+              <span class="block text-xs text-pop-muted">{{ text('remainingDebt') }}</span>
+            </span>
+            <strong class="shrink-0 text-base font-extrabold" [class.text-emerald-700]="transferIsReceivable(transfer)" [class.text-red-700]="transferIsPayable(transfer)">{{ transferAmount(transfer.amountMinor) }}</strong>
           </li>
         }
       </ul>

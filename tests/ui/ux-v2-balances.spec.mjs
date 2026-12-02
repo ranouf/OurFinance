@@ -17,10 +17,12 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   await expect(content.locator('#settlementHistoryGroup')).toHaveCount(0);
   await expect(content.locator('#settlementGroup')).toHaveCount(0);
   const summary = content.locator('app-balance-summary');
-  await expect(summary.locator('strong.text-emerald-700')).toContainText(/\d+,\d{2}/);
+  await expect(summary.locator('.balance-transfer-row strong.text-emerald-700').first()).toContainText(/\d+,\d{2}/);
   await expect(summary.locator('.balance-metrics dd.text-red-700')).toContainText(/\d+,\d{2}/);
   await expect(summary.locator('details strong.text-red-700')).toContainText(/-\d+,\d{2}/);
   await expect(summary.getByRole('heading', { name: 'Qui doit quoi ?' })).toBeVisible();
+  await expect(summary.locator('.balance-transfer-row').first()).toContainText(/vous doit|Vous devez à/);
+  await expect(summary.locator('.balance-transfer-row .balance-avatar').first()).toContainText(/\p{L}{1,2}/u);
   await expect(summary.getByRole('listitem').last()).toContainText(/\d+,\d{2}/);
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
