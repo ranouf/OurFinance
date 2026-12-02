@@ -49,6 +49,11 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
     if (view === 'backup') {
       await expect(account.getByRole('checkbox', { name: 'Inclure les reçus privés' })).toBeChecked();
       await expect(account.locator('#export-kind')).toHaveCount(0);
+      await expect(account.locator('app-export-panel')).toContainText('Famille recette · CAD');
+      await expect(account.locator('app-export-panel')).toContainText('Voyage recette · EUR');
+      await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).uncheck();
+      await expect(account.locator('app-export-panel')).toContainText('leurs pièces jointes ne seront pas restaurées');
+      await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).check();
     }
     if (view === 'backup' && (page.viewportSize()?.width ?? 0) <= 390) {
       const panelWidth = await account.locator(panel).evaluate(element => element.getBoundingClientRect().width);
