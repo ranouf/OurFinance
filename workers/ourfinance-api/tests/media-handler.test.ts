@@ -4,7 +4,7 @@ import { rejects, strictEqual } from 'node:assert';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { handleMedia, handleMediaCleanup, type MediaEnv } from '../src/media';
 import { ProviderQuotaError } from '../src/provider-quota';
-import { validPng } from './image-fixtures';
+import { validJpeg, validPng } from './image-fixtures';
 
 const headers = () => new Headers();
 const auth = async () => 'alice';
@@ -79,6 +79,19 @@ test('upload rejects absent, oversized and invalid image before journal creation
       method: 'POST', headers: { Authorization: 'Bearer fixture-token', 'Content-Type': 'image/png', ...extra }, body,
     });
     strictEqual((await handleMedia(upload, { groupId: 'g', expenseId: 'e' }, baseEnv, headers(), f.transport, auth)).status, expected);
+    strictEqual(f.calls.length, 2);
+  }
+});
+
+test('upload rejects synthetic EXIF GPS and a false MIME before Cloudinary', async () => {
+  const exif = Uint8Array.from([0xff, 0xe1, 0, 12, 69, 120, 105, 102, 0, 0, 71, 80, 83, 0]);
+  const withGps = Uint8Array.from([...validJpeg.subarray(0, 2), ...exif, ...validJpeg.subarray(2)]);
+  for (const [body, mime] of [[withGps, 'image/jpeg'], [validJpeg, 'image/png']] as const) {
+    const f = transportFixture();
+    const upload = new Request('https://worker.example/groups/g/expenses/e/attachments', {
+      method: 'POST', headers: { Authorization: 'Bearer fixture-token', 'Content-Type': mime }, body,
+    });
+    strictEqual((await handleMedia(upload, { groupId: 'g', expenseId: 'e' }, baseEnv, headers(), f.transport, auth)).status, 400);
     strictEqual(f.calls.length, 2);
   }
 });
