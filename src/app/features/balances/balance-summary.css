@@ -1,4 +1,5 @@
-.balance-debts { margin-top: 1.25rem; }
+:host { display: block; }
+.balance-left { display: grid; align-content: start; gap: 1.25rem; margin-top: 1.25rem; }
 .balance-transfer-row + .balance-transfer-row { border-top: 1px solid var(--color-pop-border); }
 .balance-transfer-row:nth-child(4n + 1) .balance-avatar { background: #ede8ff; }
 .balance-transfer-row:nth-child(4n + 2) .balance-avatar { background: #fff0e7; }
@@ -7,5 +8,5 @@
 @media (min-width: 1024px) {
   :host { display: contents; }
   .balance-metrics { grid-column: 1 / -1; grid-row: 1; }
-  .balance-debts { grid-column: 1; grid-row: 2; margin-top: 0; }
+  .balance-left { grid-column: 1; grid-row: 2; margin-top: 0; }
 }
