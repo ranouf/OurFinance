@@ -301,7 +301,7 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
   expect(source.ok).toBeTruthy();
   const original = await source.json();
   const fixture = await fetch(`${root}/expenses/${id}`, { method: 'PATCH', headers,
-    body: JSON.stringify({ fields: { ...original.fields, description: { stringValue: 'Édition fictive' } } }),
+    body: JSON.stringify({ fields: { ...original.fields, date: { stringValue: '2026-10-19' }, description: { stringValue: 'Édition fictive' } } }),
   });
   expect(fixture.ok).toBeTruthy();
   const { privateKey, publicKey } = await workerTestKeyPair;
@@ -378,7 +378,7 @@ test('D3 · la suppression exige confirmation puis actualise l’historique', as
   expect(source.ok).toBeTruthy();
   const original = await source.json();
   const fixture = await fetch(`${collection}${id}`, { method: 'PATCH', headers,
-    body: JSON.stringify({ fields: { ...original.fields, description: { stringValue: 'Suppression fictive' } } }),
+    body: JSON.stringify({ fields: { ...original.fields, date: { stringValue: '2026-10-19' }, description: { stringValue: 'Suppression fictive' } } }),
   });
   expect(fixture.ok).toBeTruthy();
   try {
