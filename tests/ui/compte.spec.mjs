@@ -25,11 +25,15 @@ test('A1/P1 · inscription, vérification du courriel local et préférences per
   const profile = page.locator('app-profile-panel');
   const name = profile.locator('[name=profileName]');
   await name.fill('Camille du test');
+  await profile.locator('button[type=submit]').click();
+  await expect(profile.getByRole('status').first()).toBeVisible();
+  await page.goto('/account/preferences');
   await profile.locator('#profile-language').click();
   await profile.getByRole('option', { name: '日本語' }).click();
   await profile.locator('button[type=submit]').click();
   await expect(profile.getByRole('status').first()).toBeVisible();
   await page.reload();
+  await page.goto('/account/profile');
   await expect(name).toHaveValue('Camille du test');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 });
