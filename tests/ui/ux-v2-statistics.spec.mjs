@@ -1,9 +1,9 @@
 import { test, expect, login } from './fixtures.mjs';
-import { email, password } from './seed.mjs';
+import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-test('S1 · la période confirmée survit à la navigation et le groupe reste celui du shell', async ({ page }) => {
+test('S1 · la période confirmée survit à la navigation et le groupe reste celui du shell', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/statistics');
   const statistics = page.locator('app-statistics-summary');
@@ -11,6 +11,11 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   const period = statistics.locator('app-ui-period-range');
   const trigger = period.getByRole('button', { name: /^Période :/ });
   const initial = await trigger.getAttribute('aria-label');
+  if (testInfo.project.name === 'desktop') {
+    const title = await statistics.getByRole('heading', { name: 'Statistiques' }).boundingBox();
+    const picker = await trigger.boundingBox();
+    expect(Math.abs(title.y - picker.y)).toBeLessThan(35);
+  }
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Choisir une période' });
   await dialog.getByRole('button', { name: 'Mois précédents' }).click();
@@ -40,11 +45,35 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).toContainText('Moi');
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).not.toContainText(localId.slice(0, 8));
+  await expect(summary.locator('dd.text-emerald-700')).toContainText('5,00');
   await expect(summary.getByRole('link', { name: /Équilibrer les comptes/ })).toHaveAttribute('href', '#settlement-form');
   if (process.env.PR5_CAPTURE_DIR) {
-    await mkdir(process.env.PR5_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}.png`), fullPage: true });
-    await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}-viewport.png`) });
+    const base = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/groups/famille/expenses/`;
+    const payments = amount => ({ arrayValue: { values: [{ mapValue: { fields: { userId: { stringValue: localId }, amountMinor: { integerValue: String(amount) } } } }] } });
+    const visualRows = [
+      ['epicerie-statistiques', 'groceries', 'Épicerie fictive', 24600, '2026-11-16'],
+      ['transport-statistiques', 'transport', 'Transport fictif', 15820, '2026-11-17'],
+      ['loyer-statistiques', 'rent', 'Loyer fictif', 32000, '2026-11-18'],
+    ];
+    try {
+      for (const [id, categoryId, description, amount, date] of visualRows) {
+        const response = await fetch(base + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {
+          createdBy: { stringValue: localId }, date: { stringValue: date }, description: { stringValue: description },
+          currency: { stringValue: 'CAD' }, amountMinor: { integerValue: String(amount) }, categoryId: { stringValue: categoryId },
+          payments: payments(amount), allocations: payments(amount),
+        } }) });
+        expect(response.ok).toBeTruthy();
+      }
+      await summary.getByRole('button', { name: 'Actualiser' }).click();
+      await expect(summary.getByRole('img', { name: /Répartition de.*734,21/ })).toBeVisible();
+      await mkdir(process.env.PR5_CAPTURE_DIR, { recursive: true });
+      await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}.png`), fullPage: true });
+      await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}-viewport.png`) });
+    } finally {
+      for (const [id] of visualRows) await fetch(base + id, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+      await summary.getByRole('button', { name: 'Actualiser' }).click();
+      await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
+    }
   }
   await summary.getByRole('button', { name: /Restaurant/ }).click();
   const history = summary.getByRole('link', { name: 'Voir les dépenses' });
@@ -53,4 +82,22 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   await expect(page).toHaveURL(/\/expenses\?.*category=restaurant/);
   await expect(page.locator('app-expense-history')).toContainText('Repas de recette');
   await expect(page.locator('app-expense-history').getByRole('button', { name: /Retirer.*Catégorie/ })).toBeVisible();
+});
+
+test('S1 · une dette personnelle apparaît en rouge et garde le même total du groupe', async ({ page }) => {
+  const address = 'alex@example.invalid';
+  const response = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: address, password, returnSecureToken: true }),
+  });
+  expect(response.ok).toBeTruthy();
+  const { localId } = await response.json();
+  await login(page, address);
+  await page.evaluate(uid => sessionStorage.setItem(`ourfinance.statistics.period.v1.${uid}.famille`, JSON.stringify({
+    start: '2026-11-01', end: '2026-11-30', unit: 'months',
+  })), localId);
+  await page.goto('/statistics');
+  const summary = page.locator('app-statistics-summary');
+  await expect(summary.getByText('10,01', { exact: false }).first()).toBeVisible();
+  await expect(summary.locator('dd.text-red-700')).toContainText('-5,00');
 });
