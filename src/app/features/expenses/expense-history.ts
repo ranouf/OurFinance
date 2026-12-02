@@ -22,101 +22,19 @@ import { CommentPanel } from './comment-panel';
 import { matchesDescription } from './matches-description';
 import { ReceiptPanel } from './receipt-panel';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
+import { recordedExpenseImpact } from './expense-impact';
 
 @Component({
   selector: 'app-expense-history',
   imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule, ReceiptPanel, CommentPanel],
-  template: `
-    <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="text('history')">
-      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
-      <h2 class="text-2xl font-extrabold tracking-tight">{{ text('history') }}</h2>
-      @if (!readOnly) { <app-field class="mt-5 block" controlId="history-group" [label]="text('group')">
-        <app-dropdown controlId="history-group" name="historyGroup" [options]="groupOptions()" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" />
-      </app-field> }
-      @if (selectedGroupId) {
-        <app-field class="mt-4 block" controlId="history-category" [label]="text('category')">
-          <app-dropdown controlId="history-category" name="historyCategory" [options]="categoryDropdownOptions()" [(ngModel)]="selectedCategoryId" (ngModelChange)="refresh()" />
-        </app-field>
-        <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-          <label class="block min-w-0 flex-1 text-sm font-bold">{{ text('searchAll') }}
-            <input appUiControl class="mt-2 w-full" type="search" name="historySearch" [(ngModel)]="search" [placeholder]="text('searchPlaceholder')" />
-          </label>
-          <app-ui-button variant="primary"  type="button" [disabled]="busy()" (click)="refresh()">{{ text('search') }}</app-ui-button>
-        </div>
-        <details class="mt-3 rounded-xl border border-pop-border px-4 py-3">
-          <summary class="cursor-pointer text-sm font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary">{{ text('moreFilters') }}</summary>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="block text-sm font-bold">{{ text('from') }}
-              <input appUiControl class="mt-2 w-full" type="date" name="historyFrom" [(ngModel)]="from" (ngModelChange)="refresh()" [attr.aria-invalid]="from && to && from > to ? 'true' : null" [attr.aria-describedby]="from && to && from > to ? 'history-date-error' : null" />
-            </label>
-            <label class="block text-sm font-bold">{{ text('to') }}
-              <input appUiControl class="mt-2 w-full" type="date" name="historyTo" [(ngModel)]="to" (ngModelChange)="refresh()" [attr.aria-invalid]="from && to && from > to ? 'true' : null" [attr.aria-describedby]="from && to && from > to ? 'history-date-error' : null" />
-            </label>
-          </div>
-          <app-field class="mt-3 block" controlId="history-participant" [label]="text('participant')">
-            <app-dropdown controlId="history-participant" name="historyParticipant" [options]="participantDropdownOptions()" [(ngModel)]="selectedParticipantId" (ngModelChange)="refresh()" />
-          </app-field>
-          @if (from && to && from > to) { <p id="history-date-error" role="alert" class="mt-2 text-sm text-rose-700">{{ text('invalidDates') }}</p> }
-        </details>
-        @if (hasFilter()) { <p class="mt-2 text-sm text-pop-muted">{{ scannedCount() }} {{ text(usesSingular(scannedCount()) ? 'scannedOne' : 'scanned') }}</p> }
-        @if (entries().length) {
-          <ul class="mt-5 space-y-3">
-            @for (entry of entries(); track entry.id) {
-              <li [id]="'expense-' + entry.id" class="rounded-2xl border border-pop-border bg-pop-surface px-4 shadow-sm">
-                <details [open]="opened().has(entry.id)" (toggle)="onToggle(entry.id, $event)">
-                  <summary class="flex min-h-16 cursor-pointer items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-pop-primary">
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl text-xl" [class]="categoryColorClass(entry.categoryColor)" aria-hidden="true">{{ entry.categoryIcon }}</span>
-                    <span class="min-w-0 flex-1"><span class="block break-words font-bold">{{ entry.description }}</span><span class="block text-sm text-pop-muted">{{ displayDate(entry.date) }} · {{ categoryLabel(entry.categoryId, language(), entry.categoryLabel) }}</span></span>
-                    <span class="shrink-0 text-right font-extrabold text-pop-primary-dark">{{ amount(entry) }}</span>
-                  </summary>
-                  <div class="grid gap-4 border-t border-pop-border pb-4 pt-4 text-sm">
-                    <p>{{ text('category') }} : {{ categoryLabel(entry.categoryId, language(), entry.categoryLabel) }}</p>
-                    @if (!isReadOnly() && entry.createdBy === user?.uid) {
-                      <div class="flex flex-wrap gap-2">
-                        @if (entry.splitMode) { <app-ui-button variant="outline"  type="button" (click)="editRequested.emit({ groupId: selectedGroupId, entry })">{{ text('edit') }}</app-ui-button> }
-                        <app-ui-button variant="outline"  type="button" (click)="deleteConfirmId.set(entry.id)">{{ text('remove') }}</app-ui-button>
-                      </div>
-                      @if (deleteConfirmId() === entry.id) {
-                        <div class="flex flex-wrap items-center gap-2 rounded-xl bg-pop-peach p-3">
-                          <span>{{ text('removePrompt') }}</span>
-                          <app-ui-button variant="coral"  type="button" [disabled]="deleteBusy()" (click)="deleteExpense(entry)">{{ text('confirm') }}</app-ui-button>
-                          <app-ui-button variant="secondary"  type="button" (click)="deleteConfirmId.set('')">{{ text('cancel') }}</app-ui-button>
-                        </div>
-                      }
-                    }
-                    <div>
-                      <h3 class="font-semibold">{{ text('payments') }}</h3>
-                      @for (payment of entry.payments; track payment.userId) {
-                        <p class="mt-1 flex justify-between gap-2"><span class="min-w-0 break-all">{{ memberLabel(payment.userId) }}</span><span class="shrink-0">{{ format(payment.amountMinor, entry.currency) }}</span></p>
-                      } @empty { <p class="mt-1 text-slate-600">{{ text('unavailable') }}</p> }
-                    </div>
-                    <div>
-                      <h3 class="font-semibold">{{ text('owed') }}</h3>
-                      @for (allocation of entry.allocations; track allocation.userId) {
-                        <p class="mt-1 flex justify-between gap-2"><span class="min-w-0 break-all">{{ memberLabel(allocation.userId) }}</span><span class="shrink-0">{{ format(allocation.amountMinor, entry.currency) }}</span></p>
-                      } @empty { <p class="mt-1 text-slate-600">{{ text('unavailable') }}</p> }
-                    </div>
-                    @if (opened().has(entry.id)) { <app-receipt-panel [firebaseApp]="firebaseApp" [workerUrl]="workerUrl" [user]="user" [groupId]="selectedGroupId" [expenseId]="entry.id" [groupOwnerId]="groupOwnerId()" [readOnly]="isReadOnly()" /> }
-                    @if (opened().has(entry.id)) { <app-comment-panel [firebaseApp]="firebaseApp" [workerUrl]="workerUrl" [user]="user" [groupId]="selectedGroupId" [expenseId]="entry.id" [memberNames]="memberNames()" [readOnly]="isReadOnly()" (changed)="commented.emit()" /> }
-                  </div>
-                </details>
-              </li>
-            }
-          </ul>
-        }
-        @if (hasMore()) { <app-ui-button variant="secondary" class="mt-4" type="button" [disabled]="busy()" (click)="loadMore()">{{ hasFilter() ? text('continueSearch') : text('loadMore') }}</app-ui-button> }
-        @if (!entries().length && !busy() && !message() && !(from && to && from > to)) { <p class="mt-5 rounded-2xl bg-pop-lavender p-5 text-center text-sm text-pop-muted">{{ hasMore() ? text('noPageResults') : text('noResults') }}</p> }
-      }
-      @if (message()) { <app-ui-alert [variant]="message() === 'deleted' ? 'success' : 'error'" class="mt-4">{{ displayMessage(message()) }}</app-ui-alert> }
-    </section>
-  `,
+  templateUrl: './expense-history.html',
 })
 export class ExpenseHistory implements OnChanges {
   @Input() readOnly = false;
   @Output() readonly commented = new EventEmitter<void>();
   @Output() readonly editRequested = new EventEmitter<{ groupId: string; entry: ExpenseHistoryEntry }>();
   @Output() readonly deleted = new EventEmitter<void>();
-  @Output() readonly groupChange = new EventEmitter<string>();
+  @Output() readonly detailChange = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
   @Input({ required: true }) firebaseApp?: FirebaseApp;
@@ -153,24 +71,30 @@ export class ExpenseHistory implements OnChanges {
   private last?: QueryDocumentSnapshot<DocumentData>;
   private requestId = 0;
   private filterRequestId = 0;
+  private contextUserId = '';
+  private detailScrollY = 0;
+  private detailTrigger?: HTMLElement;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) {
       this.service = new ExpenseService(this.firebaseApp, this.workerUrl);
       this.categoryService = new CategoryService(this.firebaseApp, this.workerUrl);
     }
-    if (this.selectedGroupId !== this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) {
-      this.selectedGroupId = this.preferredGroupId;
-      this.onGroupChange(false);
+    const groupId = this.groups.some(group => group.id === this.preferredGroupId) ? this.preferredGroupId : '';
+    const userId = this.user?.uid ?? '';
+    if (this.selectedGroupId !== groupId || this.contextUserId !== userId) {
+      this.selectedGroupId = groupId;
+      this.contextUserId = userId;
+      this.onGroupChange();
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
     if (changes['categoryRevision'] && !changes['categoryRevision'].firstChange && this.selectedGroupId) void this.loadFilters();
   }
 
   amount(entry: ExpenseHistoryEntry): string { return this.format(entry.amountMinor, entry.currency); }
+  impact(entry: ExpenseHistoryEntry): ReturnType<typeof recordedExpenseImpact> { return recordedExpenseImpact(entry, this.user?.uid ?? ''); }
   format(amountMinor: number, currency: string): string { return formatMinor(amountMinor, currency, locale()); }
   displayDate(date: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)); }
-  groupOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseGroup') }, ...this.groups.map(group => ({ value: group.id, label: group.name }))]; }
   categoryDropdownOptions(): DropdownOption[] { return categoryDropdownOptions(this.categoryOptions(), category => categoryLabel(category.id, language(), category.label), this.text('allCategories')); }
   participantDropdownOptions(): DropdownOption[] { return [{ value: '', label: this.text('allParticipants') }, ...this.participantOptions().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   memberLabel(userId: string): string {
@@ -178,11 +102,30 @@ export class ExpenseHistory implements OnChanges {
     return this.memberNames()[userId] || unnamedExpenseMember(userId, this.participantOptions());
   }
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
+  groupName(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.name ?? ''; }
   isReadOnly(): boolean { return this.readOnly || this.groups.find(group => group.id === this.selectedGroupId)?.status === 'archived'; }
   onToggle(expenseId: string, event: Event): void {
-    const next = new Set(this.opened());
-    if ((event.target as HTMLDetailsElement).open) next.add(expenseId); else next.delete(expenseId);
+    const details = event.target as HTMLDetailsElement;
+    if (details.open && !this.opened().has(expenseId)) {
+      this.detailScrollY = window.scrollY;
+      this.detailTrigger = details.querySelector('summary') ?? undefined;
+    }
+    const next = details.open ? new Set([expenseId]) : new Set(this.opened());
+    if (!details.open) next.delete(expenseId);
     this.opened.set(next);
+    this.detailChange.emit(next.size > 0);
+  }
+  closeDetail(restorePosition = true): void {
+    const trigger = restorePosition ? this.detailTrigger : undefined;
+    const scrollY = this.detailScrollY;
+    this.opened.set(new Set());
+    this.detailChange.emit(false);
+    this.detailTrigger = undefined;
+    if (trigger) requestAnimationFrame(() => {
+      if (!trigger.isConnected) return;
+      window.scrollTo(0, scrollY);
+      trigger.focus({ preventScroll: true });
+    });
   }
   categoryColorClass = categoryColorClass;
   async deleteExpense(entry: ExpenseHistoryEntry): Promise<void> {
@@ -191,15 +134,35 @@ export class ExpenseHistory implements OnChanges {
     try {
       await this.service.mutate(this.user, this.selectedGroupId, entry.id, 'DELETE', { expectedRevision: entry.revision });
       this.deleteConfirmId.set('');
+      this.deleted.emit();
       await this.refresh();
       this.message.set('deleted');
-      this.deleted.emit();
     } catch (error) { this.message.set(error instanceof Error ? error.message : 'deleteFailed'); }
     finally { this.deleteBusy.set(false); }
   }
-  hasFilter(): boolean { return !!(this.searchTerm || this.selectedCategoryId || this.selectedParticipantId); }
-  onGroupChange(emit = true): void {
-    if (emit) this.groupChange.emit(this.selectedGroupId);
+  hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId); }
+  resetFilters(): void {
+    this.search = '';
+    this.searchTerm = '';
+    this.from = '';
+    this.to = '';
+    this.selectedCategoryId = '';
+    this.selectedParticipantId = '';
+    void this.refresh();
+  }
+  removeFilter(filter: 'search' | 'from' | 'to' | 'category' | 'participant'): void {
+    if (filter === 'search') { this.search = ''; this.searchTerm = ''; }
+    else if (filter === 'from') this.from = '';
+    else if (filter === 'to') this.to = '';
+    else if (filter === 'category') this.selectedCategoryId = '';
+    else this.selectedParticipantId = '';
+    void this.refresh();
+  }
+  categoryFilterLabel(): string { return this.categoryLabel(this.selectedCategoryId, this.language(), this.categoryOptions().find(item => item.id === this.selectedCategoryId)?.label ?? this.selectedCategoryId); }
+  participantFilterLabel(): string { return this.memberLabel(this.selectedParticipantId); }
+  onGroupChange(): void {
+    this.filterRequestId++;
+    this.closeDetail(false);
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';
     this.categoryOptions.set(categories);
@@ -230,6 +193,8 @@ export class ExpenseHistory implements OnChanges {
     this.searchTerm = this.search.trim();
     this.entries.set([]);
     this.opened.set(new Set());
+    this.detailChange.emit(false);
+    this.detailTrigger = undefined;
     this.scannedCount.set(0);
     this.last = undefined;
     this.hasMore.set(false);
@@ -261,8 +226,16 @@ export class ExpenseHistory implements OnChanges {
         hasMore = page.hasMore;
         if (!hasMore) break;
       }
-      this.entries.update(entries => [...entries, ...matches]);
-      if (matches.some(entry => entry.id === this.targetExpenseId)) this.opened.update(opened => new Set([...opened, this.targetExpenseId]));
+      this.entries.update(entries => {
+        const seen = new Set(entries.map(entry => entry.id));
+        const additions = matches.filter(entry => {
+          if (seen.has(entry.id)) return false;
+          seen.add(entry.id);
+          return true;
+        });
+        return [...entries, ...additions];
+      });
+      if (matches.some(entry => entry.id === this.targetExpenseId)) { this.opened.set(new Set([this.targetExpenseId])); this.detailChange.emit(true); }
       this.scannedCount.update(count => count + scanned);
       this.last = cursor;
       this.hasMore.set(hasMore);

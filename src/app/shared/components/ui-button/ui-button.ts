@@ -12,4 +12,5 @@ export class UiButton {
   @Input() disabled = false;
   @Input() loading = false;
   @Input() block = false;
+  @Input() icon: 'plus' | undefined;
 }

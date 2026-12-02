@@ -81,7 +81,7 @@ test('receipts list only active metadata and keep bytes behind the authenticated
   const service = new ReceiptService(app, 'https://worker.example', repository, async (url, init) => {
     requests.push({ path: String(url), method: init?.method ?? 'GET', auth: new Headers(init?.headers).get('Authorization') });
     return new Response(init?.method === 'GET' ? 'private-bytes' : null, { status: init?.method === 'POST' ? 201 : 200 });
-  });
+  }, async file => file);
   deepStrictEqual(await service.list('group-a', 'expense-1'), [{ id: 'active', format: 'png', ownerId: 'alice' }]);
   await service.upload(user, 'group-a', 'expense-1', new File(['png'], 'receipt.png', { type: 'image/png' }));
   strictEqual(await (await service.read(user, 'group-a', 'expense-1', 'active')).text(), 'private-bytes');

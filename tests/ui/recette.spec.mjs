@@ -41,10 +41,9 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
-  await form.locator('#group').click();
-  await form.getByRole('option', { name: /Famille recette/ }).click();
   await form.locator('[name=description]').fill('Dîner fictif');
   await form.locator('[name=amount]').fill('10.01');
+  await form.getByRole('button', { name: 'Modifier les parts' }).click();
   await form.locator('#expense-split-mode').click();
   await form.getByRole('option', { name: /Pourcentages/ }).click();
   const participants = form.getByRole('checkbox', { name: /^(Moi|Autre membre)/ });
@@ -58,6 +57,8 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
   await expect(preview).toBeVisible();
   await weights.nth(1).fill('59');
   await expect(preview).toBeHidden();
+  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Les montants seront affichés');
+  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Montant à préciser');
   const writes = [];
   page.on('request', req => { if (req.url().endsWith('/expenses') && req.method() === 'POST') writes.push(req.url()); });
   await form.getByRole('button', { name: /Enregistrer la dépense/ }).click();
@@ -107,8 +108,6 @@ test('D3 · période inversée puis journée inclusive dans l’historique', asy
   await login(page);
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
-  await history.locator('#history-group').click();
-  await history.getByRole('option', { name: /Famille recette/ }).click();
   await history.locator('details summary').first().click();
   const dates = history.locator('input[type=date]');
   await dates.first().fill('2026-11-20');
@@ -197,16 +196,44 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   await login(page);
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
-  await history.locator('#history-group').click();
-  await history.getByRole('option', { name: /Famille recette/ }).click();
   await history.getByText('Repas de recette', { exact: true }).click();
   const receipt = history.locator('app-receipt-panel');
-  const receiptFile = receipt.locator('input[type=file]');
+  const receiptFile = receipt.locator('input[type=file]').first();
   await expect(receiptFile).toBeEnabled();
+  const pngBuffer = Buffer.from((await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 2;
+    canvas.getContext('2d').fillRect(0, 0, 2, 2);
+    return canvas.toDataURL('image/png');
+  })).split(',')[1], 'base64');
   await receiptFile.setInputFiles({
     name: 'texte.txt', mimeType: 'text/plain', buffer: Buffer.from('texte'),
   });
   await expect(receipt.getByRole('alert')).toBeVisible();
+  await receiptFile.setInputFiles({
+    name: 'recu-fictif.png', mimeType: 'image/png',
+    buffer: pngBuffer,
+  });
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
+  await receipt.getByRole('button', { name: 'Annuler' }).click();
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
+  let uploadAttempts = 0;
+  await page.route('https://worker.invalid/groups/*/expenses/*/attachments', route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    uploadAttempts++;
+    return route.fulfill({ status: uploadAttempts === 1 ? 503 : 201, json: {} });
+  });
+  await receiptFile.setInputFiles({
+    name: 'recu-fictif.png', mimeType: 'image/png',
+    buffer: pngBuffer,
+  });
+  await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
+  await expect(receipt.getByRole('alert')).toContainText('Reçus désactivés');
+  await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipt.getByText('Reçu ajouté.')).toBeVisible();
+  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
+  expect(uploadAttempts).toBe(2);
   await history.getByRole('button', { name: /Supprimer/ }).first().click();
   await history.getByRole('button', { name: /Annuler/ }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();

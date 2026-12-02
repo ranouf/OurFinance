@@ -1,0 +1,17 @@
+    <div class="mx-auto max-w-6xl pb-44 xl:pb-0">
+      <header class="mb-5 flex flex-wrap items-center justify-between gap-4" [class.max-xl:hidden]="detailOpen() && !showEditor()">
+        <div [class.max-xl:sr-only]="showEditor()"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-3xl font-black">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
+        @if (app.groups().length && app.workerUrl && app.firebaseApp && app.auth?.user() && !detailOpen()) { <a class="ui-button-coral hidden min-h-11 items-center gap-2 rounded-xl border border-pop-coral px-5 font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark xl:inline-flex" href="#expense-editor"><svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>{{ t('addExpenseAction') }}</a> }
+        @if (showEditor()) { <div class="flex w-full items-center justify-between gap-3 xl:hidden"><app-ui-button variant="ghost" type="button" (click)="closeEditor()">← {{ t('navExpenses') }}</app-ui-button><span class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</span></div> }
+      </header>
+      @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
+        @if (app.groups().length) {
+          @if (!showEditor() && !detailOpen()) { <app-ui-button variant="coral" size="lg" icon="plus" [block]="true" class="fixed inset-x-4 bottom-[calc(4.8rem+env(safe-area-inset-bottom))] z-20 block shadow-lg xl:hidden" type="button" (click)="showEditor.set(true)">{{ t('addExpenseAction') }}</app-ui-button> }
+          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start" [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
+            <app-expense-history class="min-w-0" [class.max-xl:hidden]="showEditor()" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [firebaseApp]="app.firebaseApp" [user]="user" [workerUrl]="app.workerUrl" [revision]="app.expenseRevision()" [categoryRevision]="app.categoryRevision()" (detailChange)="detailOpen.set($event)" (commented)="app.onCommentAdded()" (editRequested)="app.onExpenseEdit($event); showEditor.set(true)" (deleted)="app.onExpenseSaved()" />
+            @if (!detailOpen() || showEditor()) { <app-expense-form class="min-w-0" id="expense-editor" [class.max-xl:hidden]="!showEditor()" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [categoryRevision]="app.categoryRevision()" [editing]="app.editingExpense()" (draftChanged)="app.expenseDraftActive.set($event)" (saved)="app.onExpenseSaved(); closeEditor()" (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /> }
+          </div>
+
+        } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
+      }
+    </div>

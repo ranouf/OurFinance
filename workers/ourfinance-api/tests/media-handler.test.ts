@@ -4,6 +4,7 @@ import { rejects, strictEqual } from 'node:assert';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { handleMedia, handleMediaCleanup, type MediaEnv } from '../src/media';
 import { ProviderQuotaError } from '../src/provider-quota';
+import { validJpeg, validPng } from './image-fixtures';
 
 const headers = () => new Headers();
 const auth = async () => 'alice';
@@ -33,7 +34,7 @@ function transportFixture(options: { role?: string; memberStatus?: string; membe
     if (url.includes('/expenses/e')) return options.expenseHttp
       ? Response.json({}, { status: options.expenseHttp })
       : Response.json({ fields: { deleted: { booleanValue: options.deleted ?? false } } });
-    if (url.includes('api.cloudinary.com')) return new Response(new Uint8Array([137, 80, 78, 71]), { status: options.cloudinaryHttp ?? 200 });
+    if (url.includes('api.cloudinary.com')) return new Response(new Uint8Array(validPng).buffer, { status: options.cloudinaryHttp ?? 200 });
     throw new Error(`Unexpected request ${url}`);
   }) as typeof fetch;
   return { transport, calls };
@@ -82,6 +83,19 @@ test('upload rejects absent, oversized and invalid image before journal creation
   }
 });
 
+test('upload rejects synthetic EXIF GPS and a false MIME before Cloudinary', async () => {
+  const exif = Uint8Array.from([0xff, 0xe1, 0, 12, 69, 120, 105, 102, 0, 0, 71, 80, 83, 0]);
+  const withGps = Uint8Array.from([...validJpeg.subarray(0, 2), ...exif, ...validJpeg.subarray(2)]);
+  for (const [body, mime] of [[withGps, 'image/jpeg'], [validJpeg, 'image/png']] as const) {
+    const f = transportFixture();
+    const upload = new Request('https://worker.example/groups/g/expenses/e/attachments', {
+      method: 'POST', headers: { Authorization: 'Bearer fixture-token', 'Content-Type': mime }, body,
+    });
+    strictEqual((await handleMedia(upload, { groupId: 'g', expenseId: 'e' }, baseEnv, headers(), f.transport, auth)).status, 400);
+    strictEqual(f.calls.length, 2);
+  }
+});
+
 test('metadata, ownership and media format checks protect download and deletion', async () => {
   for (const options of [{ attachmentHttp: 404 }, { attachmentType: 'upload' }, { attachmentStatus: 'deleted' }]) {
     const f = transportFixture(options);
@@ -108,6 +122,19 @@ test('authenticated download streams PNG without exposing a signed URL', async (
   strictEqual((await handleMedia(request('GET'), ids, baseEnv, headers(), failed.transport, auth)).status, 502);
   const limited = transportFixture({ cloudinaryHttp: 429 });
   await rejects(handleMedia(request('GET'), ids, baseEnv, headers(), limited.transport, auth), ProviderQuotaError);
+});
+
+test('download rejects oversized or metadata-bearing upstream bytes', async () => {
+  for (const body of [new Uint8Array(2_000_001), Uint8Array.from([...validPng, 0])]) {
+    const f = transportFixture();
+    const transport = (async (resource: string | URL | Request, init?: RequestInit) =>
+      String(resource).includes('api.cloudinary.com')
+        ? new Response(new Uint8Array(body).buffer, { status: 200 })
+        : f.transport(resource, init)) as typeof fetch;
+    const response = await handleMedia(request('GET'), ids, baseEnv, headers(), transport, auth);
+    strictEqual(response.status, 502);
+    strictEqual(response.headers.get('Content-Type'), 'application/json');
+  }
 });
 
 test('cleanup route is owner only and returns empty result without journals', async () => {
@@ -160,7 +187,7 @@ test('valid PNG upload journals before Cloudinary and activates receipt atomical
     }
     throw new Error(`Unexpected ${url}`);
   }) as typeof fetch;
-  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const png = validPng;
   const upload = new Request('https://worker.example/groups/g/expenses/e/attachments', {
     method: 'POST', headers: { Authorization: 'Bearer fixture-token', 'Content-Type': 'image/png' }, body: png,
   });

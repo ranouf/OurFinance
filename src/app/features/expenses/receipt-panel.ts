@@ -9,37 +9,7 @@ import { publishThenRefresh } from './publish-refresh';
 
 @Component({
   selector: 'app-receipt-panel', imports: [UiButton, UiAlert],
-  template: `
-    <section class="rounded-2xl border border-pop-border bg-pop-lavender p-4" [attr.aria-label]="text('privateReceipts')">
-      <h3 class="font-extrabold text-pop-text">{{ text('privateReceipts') }}</h3>
-      <p class="mt-1 text-pop-muted">{{ text('receiptHelp') }}</p>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        @if (!readOnly) { <label class="flex min-h-11 cursor-pointer items-center rounded-xl border border-pop-primary px-4 py-2 font-bold text-pop-primary-dark focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pop-primary">
-          {{ text('addReceipt') }}
-          <input class="sr-only" type="file" accept="image/png,image/jpeg" [disabled]="busy()" (change)="upload($event)" />
-        </label> }
-        <app-ui-button variant="secondary"  type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button>
-      </div>
-      @if (receipts().length) {
-        <ul class="mt-3 space-y-2">
-          @for (receipt of receipts(); track receipt.id; let i = $index) {
-            <li class="flex flex-wrap items-center gap-2 rounded-xl bg-pop-surface p-3">
-              <span>{{ text('receipt') }} {{ i + 1 }}</span>
-              <app-ui-button variant="outline"  type="button" [disabled]="busy()" (click)="view(receipt)">{{ text('view') }}</app-ui-button>
-              @if (!readOnly && (receipt.ownerId === user?.uid || groupOwnerId === user?.uid)) { <app-ui-button variant="outline"  type="button" [disabled]="busy()" (click)="remove(receipt)">{{ text('remove') }}</app-ui-button> }
-            </li>
-          }
-        </ul>
-      } @else if (!busy()) { <p class="mt-2 text-pop-muted">{{ text('noReceipts') }}</p> }
-      @if (imageUrl()) {
-        <div class="mt-3">
-          <img class="max-h-96 max-w-full rounded-xl border border-pop-border object-contain" [src]="imageUrl()" [alt]="text('privateReceipts')" />
-          <app-ui-button variant="secondary" class="mt-2" type="button" (click)="closeImage()">{{ text('closeReceipt') }}</app-ui-button>
-        </div>
-      }
-      @if (message()) { <app-ui-alert [variant]="message() === 'receiptAdded' || message() === 'receiptRemoved' ? 'success' : message() === 'receiptAddedRefreshFailed' ? 'info' : 'error'" class="mt-2">{{ displayMessage(message()) }}</app-ui-alert> }
-    </section>
-  `,
+  templateUrl: './receipt-panel.html',
 })
 export class ReceiptPanel implements OnChanges, OnDestroy {
   @Input() readOnly = false;
@@ -51,58 +21,115 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
   @Input({ required: true }) groupOwnerId = '';
   readonly receipts = signal<Receipt[]>([]);
   readonly busy = signal(false);
+  readonly uploading = signal(false);
   readonly message = signal('');
   readonly imageUrl = signal('');
+  readonly pendingUrl = signal('');
+  private pendingFile?: File;
   readonly text = expenseText;
   readonly displayMessage = expenseMessage;
   private service?: ReceiptService;
+  private contextVersion = 0;
+  private pendingUploadBaseline?: Set<string>;
+  uploadCheckPending(): boolean { return this.pendingUploadBaseline !== undefined; }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) this.service = new ReceiptService(this.firebaseApp, this.workerUrl);
-    if (changes['groupId'] || changes['expenseId']) { this.closeImage(); void this.refresh(); }
+    if (changes['readOnly'] && this.readOnly) { this.contextVersion++; this.closeImage(); this.clearPending(); this.busy.set(false); this.uploading.set(false); }
+    if (changes['groupId'] || changes['expenseId'] || changes['user']) { this.contextVersion++; this.closeImage(); this.clearPending(); this.receipts.set([]); this.busy.set(false); this.uploading.set(false); void this.refresh(); }
   }
-  ngOnDestroy(): void { this.closeImage(); }
+  ngOnDestroy(): void { this.contextVersion++; this.closeImage(); this.clearPending(); }
   closeImage(): void { if (this.imageUrl()) URL.revokeObjectURL(this.imageUrl()); this.imageUrl.set(''); }
+  clearPending(): void { if (this.pendingUrl()) URL.revokeObjectURL(this.pendingUrl()); this.pendingUrl.set(''); this.pendingFile = undefined; this.pendingUploadBaseline = undefined; }
 
   async refresh(): Promise<void> {
     if (!this.service || !this.groupId || !this.expenseId) return;
+    const version = this.contextVersion;
     this.busy.set(true);
-    try { this.receipts.set(await this.service.list(this.groupId, this.expenseId)); this.message.set(''); }
-    catch { this.message.set('receiptsUnavailable'); }
-    finally { this.busy.set(false); }
+    try {
+      const receipts = await this.service.list(this.groupId, this.expenseId);
+      if (version !== this.contextVersion) return;
+      this.receipts.set(receipts);
+      if (this.pendingUploadBaseline) {
+        if (receipts.some(receipt => !this.pendingUploadBaseline?.has(receipt.id))) {
+          this.clearPending();
+          this.message.set('receiptPossiblyAdded');
+        } else {
+          this.pendingUploadBaseline = undefined;
+          this.message.set('receiptRetryAfterCheck');
+        }
+      } else this.message.set('');
+    } catch { if (version === this.contextVersion) this.message.set(this.pendingUploadBaseline ? 'receiptCheckUnavailable' : 'receiptsUnavailable'); }
+    finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 
-  async upload(event: Event): Promise<void> {
+  selectFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file || !this.service || !this.user || this.readOnly) return;
+    if (!file || this.readOnly || this.busy()) return;
+    this.clearPending();
+    if (!['image/png', 'image/jpeg'].includes(file.type)) { this.message.set('receiptInvalidType'); return; }
+    if (file.size > 2_000_000) { this.message.set('receiptTooLarge'); return; }
+    this.pendingFile = file;
+    this.pendingUrl.set(URL.createObjectURL(file));
+    this.message.set('');
+  }
+
+  async upload(): Promise<void> {
+    const file = this.pendingFile;
+    if (!file || !this.service || !this.user || this.readOnly || this.busy() || this.pendingUploadBaseline) return;
+    const version = this.contextVersion;
+    const groupId = this.groupId;
+    const expenseId = this.expenseId;
+    const user = this.user;
+    const service = this.service;
+    const knownIds = new Set(this.receipts().map(receipt => receipt.id));
     this.busy.set(true);
+    this.uploading.set(true);
     try {
       const result = await publishThenRefresh(
-        () => this.service!.upload(this.user!, this.groupId, this.expenseId, file),
-        () => this.service!.list(this.groupId, this.expenseId),
+        () => service.upload(user, groupId, expenseId, file),
+        () => service.list(groupId, expenseId),
       );
+      if (version !== this.contextVersion) return;
       this.message.set(result.refreshed ? 'receiptAdded' : 'receiptAddedRefreshFailed');
       if (result.refreshed) this.receipts.set(result.value);
+      this.clearPending();
     }
-    catch (error) { this.message.set(error instanceof TypeError ? 'receiptAddFailed' : error instanceof Error ? error.message : 'receiptAddFailed'); }
-    finally { this.busy.set(false); }
+    catch (error) {
+      if (version !== this.contextVersion) return;
+      if (error instanceof TypeError) {
+        this.pendingUploadBaseline = knownIds;
+        await this.refresh();
+      } else this.message.set(error instanceof Error ? error.message : 'receiptAddFailed');
+    }
+    finally { if (version === this.contextVersion) { this.busy.set(false); this.uploading.set(false); } }
   }
 
   async view(receipt: Receipt): Promise<void> {
-    if (!this.service || !this.user) return;
+    if (!this.service || !this.user || this.busy()) return;
+    const version = this.contextVersion;
+    const groupId = this.groupId;
+    const expenseId = this.expenseId;
+    const user = this.user;
+    const service = this.service;
     this.busy.set(true);
-    try { const image = await this.service.read(this.user, this.groupId, this.expenseId, receipt.id); this.closeImage(); this.imageUrl.set(URL.createObjectURL(image)); this.message.set(''); }
-    catch (error) { this.message.set(error instanceof TypeError ? 'receiptReadFailed' : error instanceof Error ? error.message : 'receiptReadFailed'); }
-    finally { this.busy.set(false); }
+    try { const image = await service.read(user, groupId, expenseId, receipt.id); if (version !== this.contextVersion) return; this.closeImage(); this.imageUrl.set(URL.createObjectURL(image)); this.message.set(''); }
+    catch (error) { if (version === this.contextVersion) this.message.set(error instanceof TypeError ? 'receiptReadFailed' : error instanceof Error ? error.message : 'receiptReadFailed'); }
+    finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 
   async remove(receipt: Receipt): Promise<void> {
-    if (!this.service || !this.user || this.readOnly) return;
+    if (!this.service || !this.user || this.readOnly || this.busy()) return;
+    const version = this.contextVersion;
+    const groupId = this.groupId;
+    const expenseId = this.expenseId;
+    const user = this.user;
+    const service = this.service;
     this.busy.set(true);
-    try { await this.service.remove(this.user, this.groupId, this.expenseId, receipt.id); this.closeImage(); this.receipts.set(this.receipts().filter(item => item.id !== receipt.id)); this.message.set('receiptRemoved'); }
-    catch (error) { this.message.set(error instanceof TypeError ? 'receiptRemoveFailed' : error instanceof Error ? error.message : 'receiptRemoveFailed'); }
-    finally { this.busy.set(false); }
+    try { await service.remove(user, groupId, expenseId, receipt.id); if (version !== this.contextVersion) return; this.closeImage(); this.receipts.set(this.receipts().filter(item => item.id !== receipt.id)); this.message.set('receiptRemoved'); }
+    catch (error) { if (version === this.contextVersion) this.message.set(error instanceof TypeError ? 'receiptRemoveFailed' : error instanceof Error ? error.message : 'receiptRemoveFailed'); }
+    finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 }
