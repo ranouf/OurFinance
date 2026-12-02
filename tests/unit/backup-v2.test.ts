@@ -80,6 +80,9 @@ test('one bundle preserves two groups, receipt bytes and per-group restoration',
   deepStrictEqual(restored.receipts[0].bytes, first.receipts[0].bytes);
   strictEqual((await decodeBackupZipV2(await archiveForGroup(bundleBytes, 'h'))).manifest.groupId, 'h');
   await rejects(archiveForGroup(bundleBytes, 'absent'), /absent/);
+  const legacySingle = await encodeBackupZipV2(first);
+  deepStrictEqual(await archiveForGroup(legacySingle, 'g'), legacySingle);
+  await rejects(archiveForGroup(legacySingle, 'h'), /autre groupe/);
   await rejects(encodeBackupBundle([first, first], true), /invalides/);
   await rejects(encodeBackupBundle([first], false), /inattendus/);
   const tampered = bundleBytes.slice();
