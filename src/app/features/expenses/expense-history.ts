@@ -102,6 +102,7 @@ export class ExpenseHistory implements OnChanges {
     return this.memberNames()[userId] || unnamedExpenseMember(userId, this.participantOptions());
   }
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
+  groupName(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.name ?? ''; }
   isReadOnly(): boolean { return this.readOnly || this.groups.find(group => group.id === this.selectedGroupId)?.status === 'archived'; }
   onToggle(expenseId: string, event: Event): void {
     const details = event.target as HTMLDetailsElement;

@@ -32,7 +32,7 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Erreur réseau/session : brouillon en mémoire, reprise sans doublon | Partiel | Messages de reprise et `pendingBody` ; tests de coupure/session et changement de corps manquants. |
 | Brouillon protégé à la navigation/changement de groupe | Partiel | `expenseDraftActive` alimente le shell ; confirmer fermeture du formulaire mobile et changement de compte. |
 | Détail dédié mobile et panneau desktop | Présent | `detailOpen` masque la liste/éditeur ; tests D3 à plusieurs largeurs. |
-| Détail : catégorie, date, groupe/devise, total, payeurs, parts, impact | Partiel | Données et impact affichés ; groupe/devise seulement dans en-tête, pas explicitement dans le détail. |
+| Détail : catégorie, date, groupe/devise, total, payeurs, parts, impact | Vérifié en local | Le détail affiche explicitement groupe, devise et date ainsi que les champs financiers. Le scénario Playwright D3 vérifie la ligne groupe/devise et l’impact. |
 | Retour depuis le détail sans perte des filtres, page, scroll et focus | Partiel | Le bouton retour rend le focus à la ligne sélectionnée dans un test Playwright mobile ; les filtres restent en mémoire. Vérifier encore la pagination et la position après plusieurs pages. |
 | Commentaires : lecture, ajout, auteur/date, pagination, reprise idempotente | Partiel | `comment-panel.ts` implémente ces actions ; test UI d'échec puis reprise avec la même clé aux quatre largeurs. Lecture paginée et affichage auteur/date à couvrir. |
 | Commentaire : erreur conserve le texte, aucun bouton supprimer | Présent | Test UI d'échec et reprise aux quatre largeurs ; texte conservé après refus, aucun bouton supprimer. |
