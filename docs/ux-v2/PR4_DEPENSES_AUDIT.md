@@ -37,7 +37,7 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Commentaires : lecture, ajout, auteur/date, pagination, reprise idempotente | Partiel | `comment-panel.ts` implémente ces actions ; test UI d'échec puis reprise avec la même clé aux quatre largeurs. Lecture paginée et affichage auteur/date à couvrir. |
 | Commentaire : erreur conserve le texte, aucun bouton supprimer | Présent | Test UI d'échec et reprise aux quatre largeurs ; texte conservé après refus, aucun bouton supprimer. |
 | Reçu : JPEG/PNG/photo, aperçu, confirmation, accès privé | Présent | `receipt-panel.html`, Worker ; essai réel TEST membre/tiers/révoqué consigné dans PR #314. |
-| Reçu : réencodage sans EXIF et validation stricte Worker | Partiel | Contrat dans service/Worker ; les tests de fichier GPS synthétique via interface et API restent à prouver pour ce PR. |
+| Reçu : réencodage sans EXIF et validation stricte Worker | Partiel | Le client réencode désormais avant envoi ; un PNG synthétique avec métadonnées GPS est vérifié par Playwright. Le Worker actuel ne vérifie que les octets magiques, pas encore les segments/chunks ni les octets après la fin ; compléter le parseur et le test API. |
 | Reçu : progression visible | À corriger | État « Téléversement… », aucune progression quantifiée. |
 | Reçu : réponse incertaine rapprochée avant nouvel envoi | À corriger | L'échec garde le fichier mais permet un nouvel upload sans comparaison explicite de la liste. |
 | Reçu : retrait par auteur/propriétaire, nettoyage reprenable | Présent | Bouton conditionnel et panneau de reprise ; tests intégrés droits/nettoyage à consigner. |
