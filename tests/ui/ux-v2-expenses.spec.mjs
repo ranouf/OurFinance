@@ -2,6 +2,9 @@ import { test, expect, login } from './fixtures.mjs';
 import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
 
+// The Worker caches the fetched public key across both HTTP scenarios in this process.
+const workerTestKeyPair = generateKeyPair('RS256', { extractable: true });
+
 function pngWithLocationMetadata(clean) {
   const data = Buffer.from('Comment\0GPS=45.5,-73.6');
   const type = Buffer.from('tEXt');
@@ -21,7 +24,7 @@ function pngWithLocationMetadata(clean) {
 test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé', async ({ page }) => {
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
-  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
+  const { privateKey, publicKey } = await workerTestKeyPair;
   const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -301,8 +304,8 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
     body: JSON.stringify({ fields: { ...original.fields, description: { stringValue: 'Édition fictive' } } }),
   });
   expect(fixture.ok).toBeTruthy();
-  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-edit-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await workerTestKeyPair;
+  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -324,7 +327,7 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
       const uid = (await auth.json()).users?.[0]?.localId;
       expect(uid).toBeTruthy();
       const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
-        .setProtectedHeader({ alg: 'RS256', kid: 'ui-edit-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+        .setProtectedHeader({ alg: 'RS256', kid: 'ui-test-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
         .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
       const request = new Request(route.request().url(), { method: 'PATCH', headers: {
         Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
