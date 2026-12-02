@@ -7,6 +7,7 @@ import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { selectedRange } from '../../shared/components/ui-period-range/ui-period-range-model';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
@@ -61,8 +62,9 @@ export class ExpenseHistory implements OnChanges {
   selectedGroupId = '';
   from = '';
   to = '';
-  search = inject(ActivatedRoute).snapshot.queryParamMap.get('search') ?? '';
-  private readonly targetExpenseId = inject(ActivatedRoute).snapshot.queryParamMap.get('expense') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  search = this.route.snapshot.queryParamMap.get('search') ?? '';
+  private readonly targetExpenseId = this.route.snapshot.queryParamMap.get('expense') ?? '';
   searchTerm = '';
   selectedCategoryId = '';
   selectedParticipantId = '';
@@ -163,7 +165,14 @@ export class ExpenseHistory implements OnChanges {
   onGroupChange(): void {
     this.filterRequestId++;
     this.closeDetail(false);
-    this.selectedCategoryId = '';
+    const params = this.route.snapshot.queryParamMap;
+    const matchingLink = params.get('group') === this.selectedGroupId;
+    const category = params.get('category') ?? '';
+    this.selectedCategoryId = matchingLink && /^[A-Za-z0-9_-]{1,128}$/.test(category) ? category : '';
+    const date = (value: string | null): string => value && selectedRange('days', value, value) ? value : '';
+    this.from = matchingLink ? date(params.get('from')) : '';
+    this.to = matchingLink ? date(params.get('to')) : '';
+    if (this.from && this.to && this.from > this.to) { this.from = ''; this.to = ''; }
     this.selectedParticipantId = '';
     this.categoryOptions.set(categories);
     this.participantOptions.set([]);

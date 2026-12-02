@@ -10,16 +10,17 @@
         @for (row of statistics(); track row.currency) {
           <div class="mt-5 border-t border-pop-border pt-5 text-sm">
             <h3 class="font-extrabold text-pop-primary-dark">{{ row.currency }}</h3>
-            <dl class="mt-3 grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 md:grid-cols-3">
+            <dl class="mt-3 grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 md:grid-cols-4">
               <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('spent') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.spentMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-peach p-4"><dt class="text-pop-muted">{{ text('paid') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myPaidMinor, row.currency) }}</dd></div>
-              <div class="col-span-2 rounded-2xl bg-pop-mint-soft p-4 max-[359px]:col-span-1 md:col-span-1"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
+              <div class="rounded-2xl bg-pop-mint-soft p-4"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
+              <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('owed') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myOwedMinor, row.currency) }}</dd></div>
             </dl>
-            @if (charts()[row.currency]; as chart) { <app-statistics-charts [data]="chart" [currency]="row.currency" [userId]="user?.uid ?? ''" [memberNames]="memberNames" /> }
+            @if (charts()[row.currency]; as chart) { <app-statistics-charts [data]="chart" [currency]="row.currency" [userId]="user?.uid ?? ''" [groupId]="selectedGroupId" [range]="range" [memberNames]="memberNames" /> }
+            @if (settlementAvailable) { <a class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" href="#settlement-form">{{ text('settleAccounts') }} →</a> }
             <details class="mt-3 rounded-xl border border-pop-border px-4 py-3"><summary class="cursor-pointer font-bold text-pop-primary-dark">{{ text('moreMeasures') }}</summary>
-              <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <dl class="mt-3 grid grid-cols-1 gap-3">
                 <div><dt class="text-pop-muted">{{ text('settled') }}</dt><dd class="font-extrabold">{{ amount(row.settledMinor, row.currency) }}</dd></div>
-                <div><dt class="text-pop-muted">{{ text('owed') }}</dt><dd class="font-extrabold">{{ amount(row.myOwedMinor, row.currency) }}</dd></div>
               </dl>
             </details>
           </div>

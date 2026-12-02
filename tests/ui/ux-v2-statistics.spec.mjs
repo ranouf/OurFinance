@@ -1,4 +1,5 @@
 import { test, expect, login } from './fixtures.mjs';
+import { email, password } from './seed.mjs';
 
 test('S1 · la période confirmée survit à la navigation et le groupe reste celui du shell', async ({ page }) => {
   await login(page);
@@ -18,4 +19,31 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   await page.goto('/groups');
   await page.goto('/statistics');
   await expect(statistics.getByRole('button', { name: chosen })).toBeVisible();
+});
+
+test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison', async ({ page }) => {
+  const response = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(response.ok).toBeTruthy();
+  const { localId } = await response.json();
+  await login(page);
+  await page.evaluate(uid => sessionStorage.setItem(`ourfinance.statistics.period.v1.${uid}.famille`, JSON.stringify({
+    start: '2026-11-01', end: '2026-11-30', unit: 'months',
+  })), localId);
+  await page.goto('/statistics');
+  const summary = page.locator('app-statistics-summary');
+  await expect(summary.getByText('10,01', { exact: false }).first()).toBeVisible();
+  await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
+  await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).toContainText('Moi');
+  await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).not.toContainText(localId.slice(0, 8));
+  await expect(summary.getByRole('link', { name: /Équilibrer les comptes/ })).toHaveAttribute('href', '#settlement-form');
+  await summary.getByRole('button', { name: /Restaurant/ }).click();
+  const history = summary.getByRole('link', { name: 'Voir les dépenses' });
+  await expect(history).toHaveAttribute('href', /category=restaurant.*from=2026-11-01.*to=2026-11-30/);
+  await history.click();
+  await expect(page).toHaveURL(/\/expenses\?.*category=restaurant/);
+  await expect(page.locator('app-expense-history')).toContainText('Repas de recette');
+  await expect(page.locator('app-expense-history').getByRole('button', { name: /Retirer.*Catégorie/ })).toBeVisible();
 });
