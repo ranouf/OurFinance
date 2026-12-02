@@ -32,6 +32,7 @@ test('rejects PNG metadata, trailing bytes and corrupted CRC', () => {
   throws(() => validateSafeImage(Uint8Array.from([...validPng, 0]), 'png'));
   const broken = Uint8Array.from(validPng); broken[29] ^= 1;
   throws(() => validateSafeImage(broken, 'png'));
+  throws(() => validateSafeImage(validPng.subarray(0, validPng.length - 12), 'png'));
 });
 
 test('rejects JPEG EXIF, comments, malformed segments and trailing bytes', () => {
@@ -41,4 +42,5 @@ test('rejects JPEG EXIF, comments, malformed segments and trailing bytes', () =>
   throws(() => validateSafeImage(Uint8Array.from([...validJpeg, 0]), 'jpg'));
   const broken = Uint8Array.from(validJpeg); broken[3] = 0xff;
   throws(() => validateSafeImage(broken, 'jpg'));
+  throws(() => validateSafeImage(validJpeg.subarray(0, validJpeg.length - 2), 'jpg'));
 });
