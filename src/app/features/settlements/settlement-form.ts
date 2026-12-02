@@ -130,6 +130,11 @@ export class SettlementForm implements OnChanges {
     try {
       await this.settlementService.create(this.user, this.selectedGroupId, { idempotencyKey, ...content } satisfies SettlementRequest);
       this.pendingKey = undefined; this.pendingBody = undefined;
+      this.suggested.update(rows => rows.flatMap(row => {
+        if (row.toUserId !== this.recipientId) return [row];
+        const remaining = row.amountMinor - BigInt(amountMinor);
+        return remaining > 0n ? [{ ...row, amountMinor: remaining }] : [];
+      }));
       this.amount = ''; this.messageVariant.set('success'); this.message.set('Remboursement enregistré.'); this.saved.emit();
     } catch (error) { this.message.set(error instanceof Error ? error.message : 'Enregistrement impossible'); }
     finally { this.busy.set(false); }
