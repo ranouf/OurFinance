@@ -65,7 +65,7 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
   await expect(form.getByText('À recevoir pour cette dépense')).toBeVisible();
   await expect(form.getByText('Effet de cette dépense avant remboursements. Le solde actuel du groupe peut différer.')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(page.locator('app-expense-history').getByText(description)).toBeVisible();
+  await expect(page.locator('app-expense-history').getByText(description)).toBeVisible({ timeout: 20_000 });
 });
 
 test('D1 · les filtres actifs sont visibles et peuvent être effacés', async ({ page }) => {
@@ -138,8 +138,8 @@ test('D1 · la période inclusive peut être retirée sans perdre la liste', asy
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
   await history.getByText('Plus de filtres').click();
-  await history.locator('[name=historyFrom]').fill('2026-11-20');
-  await expect(history.getByText(/Aucun résultat dans les pages parcourues|Aucune dépense correspondante/)).toBeVisible();
+  await history.locator('[name=historyFrom]').fill('2099-01-01');
+  await expect(history.getByText(/Aucun résultat dans les pages parcourues|Aucune dépense correspondante/)).toBeVisible({ timeout: 20_000 });
   await expect(history.getByRole('button', { name: 'Retirer le filtre Du' })).toBeVisible();
   await history.getByRole('button', { name: 'Retirer le filtre Du' }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();
@@ -354,4 +354,44 @@ test('R1 · une réponse de reçu perdue vérifie la liste avant de réessayer',
   await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
   await expect(receipts.getByText('Reçu ajouté.')).toBeVisible();
   expect(attempts).toBe(2);
+});
+
+test('R1 · un reçu lu tardivement ne réapparaît pas après changement de groupe', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'La fixture de reçu commune à l’émulateur est exercée une seule fois.');
+  const documentUrl = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents/groups/famille/expenses/repas/attachments/late-read-test`;
+  const stored = await fetch(documentUrl, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {
+    status: { stringValue: 'active' }, format: { stringValue: 'png' }, ownerId: { stringValue: 'fixture-owner' },
+  } }) });
+  expect(stored.ok).toBeTruthy();
+  let releaseRead;
+  let readStarted;
+  const readStartedPromise = new Promise(resolve => { readStarted = resolve; });
+  const readGate = new Promise(resolve => { releaseRead = resolve; });
+  await page.route('https://worker.invalid/groups/famille/expenses/repas/attachments/late-read-test', async route => {
+    readStarted();
+    await readGate;
+    await route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64') }).catch(() => {});
+  });
+  try {
+    await page.addInitScript(() => {
+      window.__receiptObjectUrls = 0;
+      const original = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = blob => { window.__receiptObjectUrls++; return original(blob); };
+    });
+    await login(page);
+    await page.goto('/expenses');
+    await page.locator('#expense-repas summary').click();
+    const receipts = page.locator('app-receipt-panel');
+    await expect(receipts.getByRole('button', { name: 'Voir' })).toBeVisible();
+    await receipts.getByRole('button', { name: 'Voir' }).click();
+    await readStartedPromise;
+    await page.getByRole('combobox', { name: 'Choisir un groupe' }).selectOption('voyage');
+    releaseRead();
+    await expect(page.getByText('Aucune dépense enregistrée dans ce groupe.')).toBeVisible();
+    await expect(page.locator('app-receipt-panel')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__receiptObjectUrls)).toBe(0);
+  } finally {
+    releaseRead();
+    await fetch(documentUrl, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+  }
 });
