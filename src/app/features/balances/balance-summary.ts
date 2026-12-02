@@ -7,7 +7,7 @@ import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group } from '../../core/firebase/group-model';
 import { formatMinorExact } from '../../shared/utils/currency';
 import type { LedgerTotal } from '../../shared/utils/ledger';
-import { suggestTransfers } from '../../shared/utils/suggested-transfers';
+import { suggestTransfers, type SuggestedTransfer } from '../../shared/utils/suggested-transfers';
 import { locale, t } from '../../shared/utils/i18n';
 import { balancesText } from './balances-text';
 
@@ -53,6 +53,15 @@ export class BalanceSummary implements OnChanges {
   amountOf(value: bigint): string { return formatMinorExact(value, this.currentCurrency(), locale()); }
   transfers() { return suggestTransfers(this.totals().filter(row => row.currency === this.currentCurrency())); }
   transferAmount(amountMinor: bigint): string { return this.amountOf(amountMinor); }
+  transferMemberId(transfer: SuggestedTransfer): string { return transfer.fromUserId === this.user?.uid ? transfer.toUserId : transfer.fromUserId; }
+  transferIsReceivable(transfer: SuggestedTransfer): boolean { return transfer.toUserId === this.user?.uid; }
+  transferIsPayable(transfer: SuggestedTransfer): boolean { return transfer.fromUserId === this.user?.uid; }
+  transferLabel(transfer: SuggestedTransfer): string {
+    if (this.transferIsReceivable(transfer)) return `${this.memberLabel(transfer.fromUserId)} ${this.text('owesYou')}`;
+    if (this.transferIsPayable(transfer)) return `${this.text('youOwe')} ${this.memberLabel(transfer.toUserId)}`;
+    return `${this.memberLabel(transfer.fromUserId)} ${this.text('owes')} ${this.memberLabel(transfer.toUserId)}`;
+  }
+  memberInitials(userId: string): string { return this.memberLabel(userId).trim().slice(0, 2).toLocaleUpperCase(locale()); }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return t('me');
     return this.memberNames[userId] || `${t('otherMember')} ${this.totals().filter(row => row.userId !== this.user?.uid).findIndex(row => row.userId === userId) + 1}`;
