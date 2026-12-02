@@ -1,6 +1,14 @@
 import { test, expect, login } from './fixtures.mjs';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
-test('A1 · Compte sépare profil, préférences, sécurité, activité et données', async ({ page }) => {
+async function capture(page, project, name) {
+  if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'mobile'].includes(project)) return;
+  await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
+  await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-${name}-${project}.png`), fullPage: true });
+}
+
+test('A1 · Compte sépare profil, préférences, sécurité, activité et données', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/account');
   const account = page.locator('main').last();
@@ -10,24 +18,31 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
   await expect(page).toHaveURL(/\/account\/profile$/);
   await expect(account.locator('[name=profileName]')).toBeVisible();
   await expect(account.locator('#profile-language')).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'profile');
 
   await page.goto('/account/preferences');
   await expect(account.locator('#profile-language')).toBeVisible();
   await expect(account.locator('#profile-zone')).toBeVisible();
   await expect(account.locator('[name=profileName]')).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'preferences');
 
   await page.goto('/account/security');
   await expect(account.getByRole('heading', { name: 'Méthodes de connexion' })).toBeVisible();
   await expect(account.getByRole('button', { name: 'Déconnexion' })).toBeVisible();
+  await capture(page, testInfo.project.name, 'security');
 
   await page.goto('/account/activity');
   await expect(account.locator('app-activity-history')).toBeVisible();
+  await capture(page, testInfo.project.name, 'activity');
 
   await page.goto('/account/data');
   for (const [view, panel] of [['import', 'app-import-panel'], ['export', 'app-export-panel'], ['backup', 'app-export-panel'], ['restore', 'app-restore-panel']]) {
     await account.getByRole('link', { name: { import: 'Importer', export: 'Exporter', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/account/data\\?view=${view}`));
     await expect(account.locator(panel)).toBeVisible();
+    if (view === 'export') await expect(account.locator('#export-kind')).toContainText('CSV de consultation');
+    if (view === 'backup') await expect(account.locator('#export-kind')).toContainText('Sauvegarde V2');
+    await capture(page, testInfo.project.name, view);
   }
 });
 

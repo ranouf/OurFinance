@@ -6,8 +6,8 @@ export default defineConfig({
   globalSetup: './tests/ui/seed.mjs',
   workers: 2,
   retries: 0,
-  ...((process.env.PR5_CAPTURE_DIR || process.env.PR6_CAPTURE_DIR) ? { outputDir: join(process.env.PR5_CAPTURE_DIR || process.env.PR6_CAPTURE_DIR!, 'videos') } : {}),
-  use: { actionTimeout: 10000, navigationTimeout: 15000, baseURL: 'http://127.0.0.1:4207', serviceWorkers: 'block', locale: 'fr-CA', video: (process.env.PR5_CAPTURE_DIR || process.env.PR6_CAPTURE_DIR) ? 'on' : 'off' },
+  ...((process.env.PR5_CAPTURE_DIR || process.env.PR6_CAPTURE_DIR || process.env.PR7_CAPTURE_DIR) ? { outputDir: join((process.env.PR5_CAPTURE_DIR || process.env.PR6_CAPTURE_DIR || process.env.PR7_CAPTURE_DIR)!, 'videos') } : {}),
+  use: { actionTimeout: 10000, navigationTimeout: 15000, baseURL: 'http://127.0.0.1:4207', serviceWorkers: 'block', locale: 'fr-CA', video: (process.env.PR5_CAPTURE_DIR || process.env.PR6_CAPTURE_DIR || process.env.PR7_CAPTURE_DIR) ? 'on' : 'off' },
   projects: [
     { name: 'petit-mobile', use: { viewport: { width: 320, height: 740 }, hasTouch: true } },
     { name: 'tablette', use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
