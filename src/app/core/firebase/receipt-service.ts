@@ -8,6 +8,28 @@ export interface ReceiptRepository {
   list(app: FirebaseApp, groupId: string, expenseId: string): Promise<QuerySnapshot<DocumentData>>;
 }
 
+/** Drawing decoded pixels to a fresh canvas removes EXIF, text chunks and other source metadata. */
+async function withoutImageMetadata(file: File): Promise<File> {
+  let image: ImageBitmap;
+  try { image = await createImageBitmap(file); }
+  catch { throw new Error('receiptInvalidImage'); }
+  try {
+    if (!image.width || !image.height || image.width > 8192 || image.height > 8192 || image.width * image.height > 24_000_000) {
+      throw new Error('receiptInvalidImage');
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('receiptInvalidImage');
+    context.drawImage(image, 0, 0);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, file.type, 0.92));
+    if (!blob || blob.type !== file.type) throw new Error('receiptInvalidImage');
+    if (blob.size > 2_000_000) throw new Error('receiptTooLarge');
+    return new File([blob], file.name, { type: file.type });
+  } finally { image.close(); }
+}
+
 const firestoreReceiptRepository: ReceiptRepository = {
   list: (app, groupId, expenseId) => getDocs(collection(getFirestore(app), 'groups', groupId, 'expenses', expenseId, 'attachments')),
 };
@@ -26,7 +48,7 @@ export class ReceiptService {
     if (!user.emailVerified) throw new Error('Adresse courriel non confirmée');
     if (!['image/png', 'image/jpeg'].includes(file.type)) throw new Error('Choisissez une image PNG ou JPEG.');
     if (file.size > 2_000_000) throw new Error('Image trop volumineuse (maximum 2 Mo).');
-    await this.request(user, groupId, expenseId, '', 'POST', file);
+    await this.request(user, groupId, expenseId, '', 'POST', await withoutImageMetadata(file));
   }
 
   async read(user: User, groupId: string, expenseId: string, receiptId: string): Promise<Blob> {

@@ -2,6 +2,22 @@ import { test, expect, login } from './fixtures.mjs';
 import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
 
+function pngWithLocationMetadata(clean) {
+  const data = Buffer.from('Comment\0GPS=45.5,-73.6');
+  const type = Buffer.from('tEXt');
+  const chunk = Buffer.alloc(12 + data.length);
+  chunk.writeUInt32BE(data.length, 0);
+  type.copy(chunk, 4);
+  data.copy(chunk, 8);
+  let crc = 0xffffffff;
+  for (const byte of Buffer.concat([type, data])) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  chunk.writeUInt32BE((crc ^ 0xffffffff) >>> 0, chunk.length - 4);
+  return Buffer.concat([clean.subarray(0, 33), chunk, clean.subarray(33)]);
+}
+
 test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé', async ({ page }) => {
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
@@ -189,4 +205,35 @@ test('D3 · un commentaire en échec garde le texte et reprend avec la même cl�
   await expect(draft).toHaveValue('');
   expect(attempts).toHaveLength(2);
   expect(attempts[0].idempotencyKey).toBe(attempts[1].idempotencyKey);
+});
+
+test('R1 · les métadonnées GPS d’une image ne sont pas envoyées au Worker', async ({ page }) => {
+  let uploaded;
+  await page.route('https://worker.invalid/groups/famille/expenses/repas/attachments', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    uploaded = route.request().postDataBuffer();
+    await route.fulfill({ status: 201, json: { attachmentId: 'recu-fictif' } });
+  });
+  await login(page);
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  const receipts = page.locator('app-receipt-panel');
+  const clean = Buffer.from((await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 2;
+    canvas.getContext('2d').fillRect(0, 0, 2, 2);
+    return canvas.toDataURL('image/png');
+  })).split(',')[1], 'base64');
+  const source = pngWithLocationMetadata(clean);
+  expect(source.toString('latin1')).toContain('GPS=45.5,-73.6');
+  const receiptInput = receipts.locator('input[type=file]').first();
+  await expect(receiptInput).toBeEnabled();
+  await receiptInput.setInputFiles({ name: 'recu-gps.png', mimeType: 'image/png', buffer: source });
+  await expect(receipts.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
+  await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipts.getByText('Reçu ajouté.')).toBeVisible();
+  expect(uploaded).toBeTruthy();
+  expect(uploaded.subarray(0, 8)).toEqual(source.subarray(0, 8));
+  expect(uploaded.toString('latin1')).not.toContain('GPS=45.5,-73.6');
+  expect(uploaded.toString('latin1')).not.toContain('tEXt');
 });

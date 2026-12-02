@@ -200,13 +200,19 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   const receipt = history.locator('app-receipt-panel');
   const receiptFile = receipt.locator('input[type=file]').first();
   await expect(receiptFile).toBeEnabled();
+  const pngBuffer = Buffer.from((await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 2;
+    canvas.getContext('2d').fillRect(0, 0, 2, 2);
+    return canvas.toDataURL('image/png');
+  })).split(',')[1], 'base64');
   await receiptFile.setInputFiles({
     name: 'texte.txt', mimeType: 'text/plain', buffer: Buffer.from('texte'),
   });
   await expect(receipt.getByRole('alert')).toBeVisible();
   await receiptFile.setInputFiles({
     name: 'recu-fictif.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64'),
+    buffer: pngBuffer,
   });
   await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
   await receipt.getByRole('button', { name: 'Annuler' }).click();
@@ -219,7 +225,7 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   });
   await receiptFile.setInputFiles({
     name: 'recu-fictif.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64'),
+    buffer: pngBuffer,
   });
   await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
   await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
