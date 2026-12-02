@@ -4,6 +4,7 @@ import { readDocumentInTransaction } from './firestore-transaction-read';
 import { serviceAccessToken } from './service-account';
 import { fetchCloudinaryPrivate, MediaDiagnosticError } from './media-diagnostic';
 import { authenticatedDownloadUrl, destroyAuthenticated, imageFormat, uploadAuthenticated, type CloudinaryEnv } from './cloudinary';
+import { validateSafeImage } from './safe-image';
 import { isProviderQuotaStatus, ProviderQuotaError } from './provider-quota';
 import { cleanupUploadJournals, createUploadJournal, recoverFailedUpload, uploadJournalPath } from './media-upload-journal';
 
@@ -97,7 +98,7 @@ export async function persistUploadedReceipt(groupId: string, expenseId: string,
   }
 }
 
-export async function readLimitedBody(request: Request, limit: number): Promise<Uint8Array> {
+export async function readLimitedBody(request: Request | Response, limit: number): Promise<Uint8Array> {
   if (!request.body) throw new Error('Corps absent');
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -150,7 +151,7 @@ export async function handleMedia(request: Request, ids: { groupId: string; expe
     try { bytes = await readLimitedBody(request, 2_000_000); }
     catch { return Response.json({ error: 'Image trop volumineuse ou absente' }, { status: 413, headers }); }
     let format: 'jpg' | 'png';
-    try { format = imageFormat(bytes, request.headers.get('Content-Type') ?? ''); }
+    try { format = imageFormat(bytes, request.headers.get('Content-Type') ?? ''); validateSafeImage(bytes, format); }
     catch { return Response.json({ error: 'Image invalide' }, { status: 400, headers }); }
     const id = crypto.randomUUID();
     const publicId = `${env.FIREBASE_PROJECT_ID}/${groupId}/${expenseId}/${id}`;
@@ -188,10 +189,16 @@ export async function handleMedia(request: Request, ids: { groupId: string; expe
     const upstream = await fetchCloudinaryPrivate(url, transport);
     if (isProviderQuotaStatus(upstream.status)) throw new ProviderQuotaError();
     if (!upstream.ok) return Response.json({ error: 'Image indisponible' }, { status: 502, headers });
+    let image: Uint8Array;
+    try {
+      image = await readLimitedBody(upstream, 2_000_000);
+      validateSafeImage(image, format);
+    } catch { return Response.json({ error: 'Image indisponible' }, { status: 502, headers }); }
     headers.set('Content-Type', format === 'jpg' ? 'image/jpeg' : 'image/png');
     headers.set('Content-Disposition', 'inline');
     headers.set('X-Content-Type-Options', 'nosniff');
-    try { return new Response(upstream.body, { status: 200, headers }); }
+    headers.set('Cache-Control', 'no-store');
+    try { return new Response(new Uint8Array(image).buffer, { status: 200, headers }); }
     catch { throw new MediaDiagnosticError('download_response'); }
   }
   return Response.json({ error: 'Méthode inconnue' }, { status: 405, headers });

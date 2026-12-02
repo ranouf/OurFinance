@@ -237,3 +237,28 @@ test('R1 · les métadonnées GPS d’une image ne sont pas envoyées au Worker'
   expect(uploaded.toString('latin1')).not.toContain('GPS=45.5,-73.6');
   expect(uploaded.toString('latin1')).not.toContain('tEXt');
 });
+
+test('R1 · un JPEG réencodé ne transmet aucun profil ICC au Worker', async ({ page }) => {
+  let uploaded;
+  await page.route('https://worker.invalid/groups/famille/expenses/repas/attachments', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    uploaded = route.request().postDataBuffer();
+    await route.fulfill({ status: 201, json: { attachmentId: 'recu-jpeg' } });
+  });
+  await login(page);
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  const receipts = page.locator('app-receipt-panel');
+  const source = Buffer.from((await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 2;
+    canvas.getContext('2d').fillRect(0, 0, 2, 2);
+    return canvas.toDataURL('image/jpeg');
+  })).split(',')[1], 'base64');
+  await receipts.locator('input[type=file]').first().setInputFiles({ name: 'recu.jpg', mimeType: 'image/jpeg', buffer: source });
+  await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipts.getByText('Reçu ajouté.')).toBeVisible();
+  expect(uploaded).toBeTruthy();
+  expect(uploaded.toString('latin1')).not.toContain('ICC_PROFILE');
+  expect(uploaded.toString('latin1')).not.toContain('Exif');
+});

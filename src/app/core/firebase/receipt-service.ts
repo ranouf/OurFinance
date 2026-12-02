@@ -8,6 +8,34 @@ export interface ReceiptRepository {
   list(app: FirebaseApp, groupId: string, expenseId: string): Promise<QuerySnapshot<DocumentData>>;
 }
 
+function stripJpegMetadata(encoded: Uint8Array): Uint8Array {
+  if (encoded[0] !== 0xff || encoded[1] !== 0xd8) throw new Error('receiptInvalidImage');
+  const segments: Uint8Array[] = [encoded.subarray(0, 2)];
+  let offset = 2;
+  while (offset < encoded.length) {
+    const start = offset;
+    if (encoded[offset++] !== 0xff) throw new Error('receiptInvalidImage');
+    while (encoded[offset] === 0xff) offset++;
+    const marker = encoded[offset++];
+    if (marker === 0xda) {
+      segments.push(encoded.subarray(start));
+      const result = new Uint8Array(segments.reduce((total, segment) => total + segment.length, 0));
+      let position = 0;
+      for (const segment of segments) { result.set(segment, position); position += segment.length; }
+      return result;
+    }
+    if (offset + 2 > encoded.length) throw new Error('receiptInvalidImage');
+    const length = encoded[offset] * 256 + encoded[offset + 1];
+    if (length < 2 || offset + length > encoded.length) throw new Error('receiptInvalidImage');
+    const end = offset + length;
+    const ancillary = marker >= 0xe1 && marker <= 0xef || marker === 0xfe;
+    const jfif = marker === 0xe0 && [74, 70, 73, 70, 0].every((byte, i) => encoded[offset + 2 + i] === byte);
+    if (!ancillary && (marker !== 0xe0 || jfif)) segments.push(encoded.subarray(start, end));
+    offset = end;
+  }
+  throw new Error('receiptInvalidImage');
+}
+
 /** Drawing decoded pixels to a fresh canvas removes EXIF, text chunks and other source metadata. */
 async function withoutImageMetadata(file: File): Promise<File> {
   let image: ImageBitmap;
@@ -25,8 +53,11 @@ async function withoutImageMetadata(file: File): Promise<File> {
     context.drawImage(image, 0, 0);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, file.type, 0.92));
     if (!blob || blob.type !== file.type) throw new Error('receiptInvalidImage');
-    if (blob.size > 2_000_000) throw new Error('receiptTooLarge');
-    return new File([blob], file.name, { type: file.type });
+    const safeBlob = file.type === 'image/jpeg'
+      ? new Blob([new Uint8Array(stripJpegMetadata(new Uint8Array(await blob.arrayBuffer()))).buffer], { type: file.type })
+      : blob;
+    if (safeBlob.size > 2_000_000) throw new Error('receiptTooLarge');
+    return new File([safeBlob], file.name, { type: file.type });
   } finally { image.close(); }
 }
 
