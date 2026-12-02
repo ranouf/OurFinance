@@ -5,7 +5,7 @@ import type { User } from 'firebase/auth';
 import { ReceiptService } from '../../src/app/core/firebase/receipt-service';
 
 const user = { emailVerified: true, getIdToken: async () => 'fictional-token' } as User;
-const service = new ReceiptService({} as FirebaseApp, 'https://example.test');
+const service = new ReceiptService({} as FirebaseApp, 'https://example.test', undefined, undefined, async file => file);
 
 test('refuse une image invalide ou trop volumineuse avant la requête', async () => {
   await assert.rejects(service.upload(user, 'group', 'expense', new File(['texte'], 'test.txt', { type: 'text/plain' })), /PNG ou JPEG/);
