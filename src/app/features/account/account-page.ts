@@ -42,7 +42,14 @@ export class AccountPage {
   constructor() {
     effect(() => {
       const old = this.fragment();
-      const destination: Record<string, string> = { activity: '/account/activity', 'import-expenses': '/account/data?view=import', 'export-history': '/account/data?view=export' };
+      if (old === 'export-history') {
+        void this.router.navigate(['/account/data'], {
+          queryParams: { view: 'export', exportGroup: this.query().get('exportGroup') },
+          replaceUrl: true,
+        });
+        return;
+      }
+      const destination: Record<string, string> = { activity: '/account/activity', 'import-expenses': '/account/data?view=import' };
       if (old && destination[old]) void this.router.navigateByUrl(destination[old], { replaceUrl: true });
     });
   }
