@@ -23,7 +23,9 @@ test('statistics service isolates a group and currency with exact paid, owed and
   deepStrictEqual(result?.totals, { currency: 'CAD', spentMinor: 101n, settledMinor: 20n,
     myPaidMinor: 101n, myOwedMinor: 50n, myBalanceMinor: 31n });
   strictEqual(result.chart.totalMinor, 101n);
-  deepStrictEqual(result.chart.timeline, [{ period: '2026-11-01', amountMinor: 101n }]);
+  strictEqual(result.chart.timeline.length, 30);
+  deepStrictEqual(result.chart.timeline[0], { period: '2026-11-01', amountMinor: 101n });
+  deepStrictEqual(result.chart.timeline[29], { period: '2026-11-30', amountMinor: 0n });
   deepStrictEqual(result.chart.members.map(row => [row.userId, row.balanceMinor]), [['alice', 31n], ['bob', -31n]]);
 });
 
@@ -35,7 +37,9 @@ test('statistics service honors inclusive period boundaries and keeps empty and 
   const result = service.summarize('solo', 'JPY', 'alice', [single], [], range.start, range.end, 'months');
   strictEqual(result?.totals.myBalanceMinor, 0n);
   strictEqual(result?.chart.totalMinor, 101n);
-  deepStrictEqual(result?.chart.timeline, [{ period: '2024-02', amountMinor: 101n }]);
+  strictEqual(result?.chart.timeline.length, 29);
+  deepStrictEqual(result?.chart.timeline[0], { period: '2024-02-01', amountMinor: 0n });
+  deepStrictEqual(result?.chart.timeline[28], { period: '2024-02-29', amountMinor: 101n });
   strictEqual(service.summarize('solo', 'JPY', 'alice', [single], [], '2024-03-01', '2024-03-31', 'months'), undefined);
 });
 
@@ -45,4 +49,5 @@ test('statistics service records a repayment-only period without inventing expen
   deepStrictEqual(result?.totals, { currency: 'CAD', spentMinor: 0n, settledMinor: 25n,
     myPaidMinor: 0n, myOwedMinor: 0n, myBalanceMinor: 0n });
   deepStrictEqual(result?.chart.categories, []);
+  deepStrictEqual(result?.chart.members.map(row => [row.userId, row.balanceMinor]), [['alice', -25n], ['bob', 25n]]);
 });

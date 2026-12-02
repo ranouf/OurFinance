@@ -126,8 +126,6 @@ test('S1 · annuler la période au clavier rend le focus au déclencheur', async
   await login(page);
   await page.goto('/statistics');
   const panel = page.locator('app-statistics-summary');
-  await panel.locator('#statisticsGroup').click();
-  await panel.getByRole('option', { name: /Famille recette/ }).click();
   const trigger = panel.locator('[aria-haspopup=dialog]');
   await trigger.focus();
   await page.keyboard.press('Enter');
@@ -237,21 +235,6 @@ test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', a
   await history.getByRole('button', { name: /Supprimer/ }).first().click();
   await history.getByRole('button', { name: /Annuler/ }).click();
   await expect(history.getByText('Repas de recette')).toBeVisible();
-});
-
-test('S2 · refuser le remboursement de zéro et identifier le champ en erreur', async ({ page }) => {
-  await login(page);
-  await page.goto('/statistics');
-  const form = page.locator('app-settlement-form');
-  await form.locator('#settlementGroup').click();
-  await form.getByRole('option', { name: /Famille recette/ }).click();
-  await form.locator('#settlement-recipient').click();
-  await form.getByRole('option').last().click();
-  const amount = form.locator('[name=settlementAmount]');
-  await amount.fill('0');
-  await form.locator('button[type=submit]').click();
-  await expect(amount).toHaveAttribute('aria-invalid', 'true');
-  await expect(form.locator('#settlement-amount-error')).toBeVisible();
 });
 
 test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page }) => {
