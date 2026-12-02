@@ -3,7 +3,7 @@ import { DropdownComponent, type DropdownOption } from '../../shared/components/
 import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { Component, Input, OnChanges, signal } from '@angular/core';
+import { Component, Input, OnChanges, type SimpleChanges, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -24,7 +24,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
   template: `
     <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="t('exportGroup')">
       <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
-      <h2 class="text-2xl font-extrabold tracking-tight">{{ t('exportGroup') }}</h2>
+      <h2 class="text-2xl font-extrabold tracking-tight">{{ title || t('exportGroup') }}</h2>
       <p class="mt-1 text-sm text-pop-muted">{{ t(kind === 'zip-v2' ? 'exportV2Partial' : 'exportPartial') }}</p>
       <div class="mt-5 space-y-4">
         <app-field class="block" controlId="exportGroup" [label]="t('group')"><app-dropdown controlId="exportGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="exportGroup" [(ngModel)]="groupId" /></app-field>
@@ -43,7 +43,10 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
   `,
 })
 export class ExportPanel implements OnChanges {
-  exportKindOptions(): DropdownOption[] { return [{ value: 'csv', label: this.t('exportCsv') }, { value: 'json', label: this.t('exportJson') }, { value: 'zip', label: this.t('exportZip') }, { value: 'zip-v2', label: this.t('exportZipV2') }]; }
+  exportKindOptions(): DropdownOption[] {
+    const options = [{ value: 'csv', label: this.t('exportCsv') }, { value: 'json', label: this.t('exportJson') }, { value: 'zip', label: this.t('exportZip') }, { value: 'zip-v2', label: this.t('exportZipV2') }];
+    return this.formatScope === 'all' ? options : options.filter(option => this.formatScope === 'backup' ? option.value === 'zip-v2' : option.value === 'csv' || option.value === 'json');
+  }
   readonly groupDropdownOptions = groupDropdownOptions;
   readonly t = t;
   @Input({ required: true }) groups: Group[] = [];
@@ -51,14 +54,18 @@ export class ExportPanel implements OnChanges {
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) workerUrl?: string;
   @Input() preferredGroupId = '';
+  @Input() preferredKind: ExportKind = 'csv';
+  @Input() formatScope: 'all' | 'consultation' | 'backup' = 'all';
+  @Input() title = '';
 
   readonly busy = signal(false);
   readonly message = signal<MessageKey | null>(null);
   groupId = '';
   kind: ExportKind = 'csv';
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
     if (this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) this.groupId = this.preferredGroupId;
+    if (changes['preferredKind']) this.kind = this.preferredKind;
   }
 
   isOwner(): boolean { return this.groups.some(group => group.id === this.groupId && group.ownerId === this.user?.uid); }
@@ -69,6 +76,7 @@ export class ExportPanel implements OnChanges {
     const groupId = this.groupId;
     const kind = this.kind;
     if (this.busy() || !user?.emailVerified || !app || !this.groups.some(group => group.id === groupId) ||
+        !this.exportKindOptions().some(option => option.value === kind) ||
         (kind === 'zip-v2' && !this.isOwner())) return;
     this.busy.set(true);
     this.message.set(null);
