@@ -68,7 +68,8 @@ const firestoreReceiptRepository: ReceiptRepository = {
 export class ReceiptService {
   constructor(private readonly app: FirebaseApp, private readonly workerUrl: string,
     private readonly repository: ReceiptRepository = firestoreReceiptRepository,
-    private readonly transport: typeof fetch = (...args) => fetch(...args)) {}
+    private readonly transport: typeof fetch = (...args) => fetch(...args),
+    private readonly sanitizeImage: (file: File) => Promise<File> = withoutImageMetadata) {}
 
   async list(groupId: string, expenseId: string): Promise<Receipt[]> {
     const snapshot = await this.repository.list(this.app, groupId, expenseId);
@@ -79,7 +80,7 @@ export class ReceiptService {
     if (!user.emailVerified) throw new Error('Adresse courriel non confirmée');
     if (!['image/png', 'image/jpeg'].includes(file.type)) throw new Error('Choisissez une image PNG ou JPEG.');
     if (file.size > 2_000_000) throw new Error('Image trop volumineuse (maximum 2 Mo).');
-    await this.request(user, groupId, expenseId, '', 'POST', await withoutImageMetadata(file));
+    await this.request(user, groupId, expenseId, '', 'POST', await this.sanitizeImage(file));
   }
 
   async read(user: User, groupId: string, expenseId: string, receiptId: string): Promise<Blob> {
