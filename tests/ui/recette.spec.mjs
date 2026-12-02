@@ -126,8 +126,6 @@ test('S1 · annuler la période au clavier rend le focus au déclencheur', async
   await login(page);
   await page.goto('/statistics');
   const panel = page.locator('app-statistics-summary');
-  await panel.locator('#statisticsGroup').click();
-  await panel.getByRole('option', { name: /Famille recette/ }).click();
   const trigger = panel.locator('[aria-haspopup=dialog]');
   await trigger.focus();
   await page.keyboard.press('Enter');
