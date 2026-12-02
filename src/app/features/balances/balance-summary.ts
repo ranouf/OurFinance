@@ -42,8 +42,6 @@ export class BalanceSummary implements OnChanges {
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
   }
-  currencies(): string[] { return [...new Set(this.totals().map(row => row.currency))].sort(); }
-  rowsFor(currency: string): LedgerTotal[] { return this.totals().filter(row => row.currency === currency); }
   private currentCurrency(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.currency ?? 'CAD'; }
   myBalance(): bigint { return this.totals().find(row => row.userId === this.user?.uid && row.currency === this.currentCurrency())?.balanceMinor ?? 0n; }
   myBalancePositive(): boolean { return this.myBalance() > 0n; }
@@ -66,10 +64,6 @@ export class BalanceSummary implements OnChanges {
     if (userId === this.user?.uid) return t('me');
     return this.memberNames[userId] || `${t('otherMember')} ${this.totals().filter(row => row.userId !== this.user?.uid).findIndex(row => row.userId === userId) + 1}`;
   }
-  amount(row: LedgerTotal): string { return formatMinorExact(row.balanceMinor, row.currency, locale()); }
-  isReceivable(row: LedgerTotal): boolean { return row.balanceMinor > 0n; }
-  isPayable(row: LedgerTotal): boolean { return row.balanceMinor < 0n; }
-  label(row: LedgerTotal): string { return row.balanceMinor > 0n ? t('receivable') : row.balanceMinor < 0n ? t('payable') : t('balanced'); }
   async refresh(): Promise<void> {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;
