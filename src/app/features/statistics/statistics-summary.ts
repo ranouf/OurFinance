@@ -52,7 +52,7 @@ export class StatisticsSummary implements OnChanges {
       void this.refresh();
     } else if (changes['user'] && this.selectedGroupId) {
       this.range = readStatisticsPeriod(this.user?.uid ?? '', this.selectedGroupId) ?? this.defaultRange();
-      this.recompute();
+      void this.refresh();
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
   }
