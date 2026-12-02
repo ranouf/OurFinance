@@ -26,10 +26,10 @@ const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const string = (stringValue: string) => ({ stringValue });
 const integer = (value: number) => ({ integerValue: String(value) });
 const amountEntries = (entries: readonly Allocation[]) => ({ arrayValue: { values: entries.map(item => ({ mapValue: { fields: { userId: string(item.userId), amountMinor: integer(item.amountMinor) } } })) } });
-export function parseExpense(value: unknown): ExpenseInput {
+export function parseExpense(value: unknown, existingId = false): ExpenseInput {
   if (!value || typeof value !== 'object') throw new ExpenseError(400, 'invalid_expense');
   const input = value as Record<string, unknown>;
-  if (typeof input['idempotencyKey'] !== 'string' || !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(input['idempotencyKey']) ||
+  if (typeof input['idempotencyKey'] !== 'string' || (existingId ? !idPattern.test(input['idempotencyKey']) : !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(input['idempotencyKey'])) ||
       typeof input['description'] !== 'string' || !input['description'].trim() || input['description'].length > 160 ||
       (input['categoryId'] !== undefined && (typeof input['categoryId'] !== 'string' || (!categories.some(category => category.id === input['categoryId']) && !isCustomCategoryId(input['categoryId'])))) ||
       typeof input['currency'] !== 'string' || !Intl.supportedValuesOf('currency').includes(input['currency']) ||
@@ -150,7 +150,7 @@ export async function mutateExpense(value: unknown, uid: string, groupId: string
   const body = value as Record<string, unknown>;
   const expectedRevision = body['expectedRevision'];
   if (!Number.isSafeInteger(expectedRevision) || (expectedRevision as number) < 0) throw new ExpenseError(400, 'invalid_revision');
-  const expense = method === 'PATCH' ? parseExpense({ ...body, idempotencyKey: expenseId }) : undefined;
+  const expense = method === 'PATCH' ? parseExpense({ ...body, idempotencyKey: expenseId }, true) : undefined;
   const allocations = expense ? splitAmount(expense.amountMinor, expense.splitMode) : [];
   const members = expense ? [...new Set([uid, ...expense.payments.map(item => item.userId), ...allocations.map(item => item.userId)])] : [uid];
   const root = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;

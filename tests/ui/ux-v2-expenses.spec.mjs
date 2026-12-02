@@ -278,6 +278,73 @@ test('D3 · enregistrer une édition conserve le groupe et les parts affichées'
   expect(requests[0].body.payments.reduce((total, row) => total + row.amountMinor, 0)).toBe(1001);
 });
 
+test('D3 · une édition passe par le Worker et persiste dans Firestore émulé', async ({ page }) => {
+  const emulator = process.env.FIRESTORE_EMULATOR_HOST;
+  expect(emulator).toBeTruthy();
+  const root = `http://${emulator}/v1/projects/ourfinance-test/databases/(default)/documents/groups/famille`;
+  const headers = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  const id = `edition-fictive-${crypto.randomUUID()}`;
+  const source = await fetch(`${root}/expenses/repas`, { headers });
+  expect(source.ok).toBeTruthy();
+  const original = await source.json();
+  const fixture = await fetch(`${root}/expenses/${id}`, { method: 'PATCH', headers,
+    body: JSON.stringify({ fields: { ...original.fields, description: { stringValue: 'Édition fictive' } } }),
+  });
+  expect(fixture.ok).toBeTruthy();
+  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
+  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-edit-key', alg: 'RS256', use: 'sig' };
+  const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
+    API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
+  const nativeFetch = globalThis.fetch;
+  const transport = async (resource, init) => {
+    const url = String(resource);
+    if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') return Response.json({ keys: [publicJwk] });
+    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'emulator-only' });
+    if (!url.startsWith('https://firestore.googleapis.com/v1/')) return nativeFetch(resource, init);
+    return nativeFetch(url.replace('https://firestore.googleapis.com/v1/', `http://${emulator}/v1/`), { ...init, headers: { ...init?.headers, Authorization: 'Bearer owner' } });
+  };
+  try {
+    await page.route(`https://worker.invalid/groups/famille/expenses/${id}`, async route => {
+      expect(route.request().method()).toBe('PATCH');
+      const token = route.request().headers()['authorization']?.replace(/^Bearer /, '');
+      const auth = await nativeFetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=demo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }),
+      });
+      const uid = (await auth.json()).users?.[0]?.localId;
+      expect(uid).toBeTruthy();
+      const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
+        .setProtectedHeader({ alg: 'RS256', kid: 'ui-edit-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+        .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
+      const request = new Request(route.request().url(), { method: 'PATCH', headers: {
+        Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
+      }, body: route.request().postData() });
+      globalThis.fetch = transport;
+      try {
+        const response = await handleRequest(request, env);
+        await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+      } finally { globalThis.fetch = nativeFetch; }
+    });
+    await login(page);
+    await page.goto('/expenses');
+    const row = page.locator(`#expense-${id}`);
+    await row.locator('summary').click();
+    await row.getByRole('button', { name: 'Modifier', exact: true }).click();
+    const form = page.locator('app-expense-form');
+    await form.locator('[name=description]').fill('Édition persistée');
+    const responsePromise = page.waitForResponse(response => response.url().endsWith(`/groups/famille/expenses/${id}`) && response.request().method() === 'PATCH');
+    await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(204);
+    await expect.poll(async () => (await fetch(`${root}/expenses/${id}`, { headers }).then(result => result.json())).fields.description.stringValue).toBe('Édition persistée');
+    const saved = await fetch(`${root}/expenses/${id}`, { headers }).then(result => result.json());
+    expect(Number(saved.fields.revision.integerValue)).toBe(1);
+  } finally {
+    await fetch(`${root}/expenses/${id}`, { method: 'DELETE', headers });
+    await fetch(`${root}/activity/${id}_edit_1`, { method: 'DELETE', headers });
+  }
+});
+
 test('D3 · un membre non auteur ne voit pas les actions de modification', async ({ page }) => {
   await login(page, 'alex@example.invalid');
   await page.goto('/expenses');

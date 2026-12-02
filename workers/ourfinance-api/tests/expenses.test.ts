@@ -15,6 +15,12 @@ test('expense parser rejects malformed and unbalanced inputs', () => {
   strictEqual(parseExpense({ ...input, categoryId: 'education' }).categoryId, 'education');
 });
 
+test('existing expense identifiers may be imported while creation keys remain UUID v4', () => {
+  throws(() => parseExpense({ ...input, idempotencyKey: 'splitwise_123' }), ExpenseError);
+  strictEqual(parseExpense({ ...input, idempotencyKey: 'splitwise_123' }, true).idempotencyKey, 'splitwise_123');
+  throws(() => parseExpense({ ...input, idempotencyKey: '../outside' }, true), ExpenseError);
+});
+
 test('expense parser rejects every malformed identifier, amount and payment boundary', () => {
   const invalid = [
     null, 'text', {},
