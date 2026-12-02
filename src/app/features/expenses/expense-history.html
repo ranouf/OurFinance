@@ -54,6 +54,7 @@
                     <span class="shrink-0 text-right font-extrabold text-pop-primary-dark">{{ amount(entry) }}</span>
                   </summary>
                   <div class="grid gap-4 border-t border-pop-border pb-4 pt-4 text-sm">
+                    <p>{{ text('group') }} : {{ groupName() }} · {{ entry.currency }} · {{ displayDate(entry.date) }}</p>
                     <p>{{ text('category') }} : {{ categoryLabel(entry.categoryId, language(), entry.categoryLabel) }}</p>
                     @if (!isReadOnly() && entry.createdBy === user?.uid) {
                       <div class="flex flex-wrap gap-2">

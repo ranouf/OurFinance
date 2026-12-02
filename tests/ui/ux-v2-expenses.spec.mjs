@@ -198,6 +198,7 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
   await history.getByText('Repas de recette').click();
   await expect(history.getByRole('button', { name: 'Historique des dépenses' })).toBeVisible();
+  await expect(history.getByText(/Groupe : Famille recette · CAD/)).toBeVisible();
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeHidden();
   if ((page.viewportSize()?.width ?? 0) < 1280) await expect(page.getByRole('button', { name: /Ajouter une dépense/ })).toHaveCount(0);
   const impact = history.getByRole('region', { name: 'Impact de cette dépense' });
