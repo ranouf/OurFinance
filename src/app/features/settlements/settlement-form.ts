@@ -55,6 +55,7 @@ export class SettlementForm implements OnChanges {
   private settlementService?: SettlementService;
   private pendingKey?: string;
   private pendingBody?: string;
+  private loadedContext = '';
 
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
 
@@ -92,22 +93,26 @@ export class SettlementForm implements OnChanges {
 
   async loadMembers(): Promise<void> {
     const groupId = this.selectedGroupId;
-    this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false);
-    this.pendingKey = undefined; this.pendingBody = undefined;
+    const context = `${groupId}:${this.user?.uid ?? ''}`;
+    if (context !== this.loadedContext) {
+      this.loadedContext = context;
+      this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false);
+      this.pendingKey = undefined; this.pendingBody = undefined;
+    }
     const group = this.groups.find(item => item.id === groupId);
     if (!group || !this.expenseService || !this.user) return;
     this.currency = group.currency;
     try {
       const members = await this.expenseService.members(groupId);
-      if (this.selectedGroupId !== groupId) return;
+      if (this.loadedContext !== context) return;
       this.recipients.set(members.filter(member => member.status === 'active' && member.userId !== this.user?.uid));
       if (this.balanceService) {
         const balances = await this.balanceService.load(groupId);
-        if (this.selectedGroupId !== groupId) return;
+        if (this.loadedContext !== context) return;
         this.suggested.set(suggestTransfers(balances.totals.filter(row => row.currency === this.currency)).filter(row => row.fromUserId === this.user?.uid));
       }
       this.changeDetector.markForCheck();
-    } catch { if (this.selectedGroupId === groupId) this.message.set('Membres indisponibles.'); }
+    } catch { if (this.loadedContext === context) this.message.set('Membres indisponibles.'); }
   }
 
   async save(): Promise<void> {

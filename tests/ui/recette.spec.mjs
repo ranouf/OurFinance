@@ -244,6 +244,7 @@ test('S2 · refuser le remboursement de zéro et identifier le champ en erreur',
   const form = page.locator('app-settlement-form');
   await expect(form.locator('#settlementGroup')).toHaveCount(0);
   await form.locator('#settlement-recipient').click();
+  await expect(form.getByRole('option')).toHaveCount(2);
   await form.getByRole('option').last().click();
   const amount = form.locator('[name=settlementAmount]');
   await amount.fill('0');
