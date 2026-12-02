@@ -27,6 +27,7 @@ export class StatisticsSummary implements OnChanges {
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
   @Input() memberNames: Readonly<Record<string, string>> = {};
+  @Input() settlementAvailable = false;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) user?: User;
   @Input() revision = 0;

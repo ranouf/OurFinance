@@ -1,6 +1,7 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiChip } from '../../shared/components/ui-chip/ui-chip';
 import { Component, Input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatMinorExact } from '../../shared/utils/currency';
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale } from '../../shared/utils/i18n';
@@ -13,13 +14,15 @@ const circumference = 2 * Math.PI * 40;
 
 @Component({
   selector: 'app-statistics-charts',
-  imports: [UiChip, UiAlert],
+imports: [UiChip, UiAlert, RouterLink],
   templateUrl: './statistics-charts.html',
 })
 export class StatisticsCharts {
   @Input({ required: true }) data!: ChartData;
   @Input({ required: true }) currency = '';
   @Input() userId = '';
+  @Input() groupId = '';
+  @Input() range: { readonly start: string; readonly end: string } = { start: '', end: '' };
   @Input() memberNames: Readonly<Record<string, string>> = {};
   selectedCategoryId = '';
   selectedPeriod = '';

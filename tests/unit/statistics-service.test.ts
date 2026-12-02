@@ -45,4 +45,5 @@ test('statistics service records a repayment-only period without inventing expen
   deepStrictEqual(result?.totals, { currency: 'CAD', spentMinor: 0n, settledMinor: 25n,
     myPaidMinor: 0n, myOwedMinor: 0n, myBalanceMinor: 0n });
   deepStrictEqual(result?.chart.categories, []);
+  deepStrictEqual(result?.chart.members.map(row => [row.userId, row.balanceMinor]), [['alice', -25n], ['bob', 25n]]);
 });
