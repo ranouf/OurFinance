@@ -24,9 +24,6 @@ import { InviteAcceptanceCard } from './features/groups/invite-acceptance-card';
 import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
 import { ReceiptCleanupPanel } from './features/expenses/receipt-cleanup-panel';
-import { SettlementForm } from './features/settlements/settlement-form';
-import { SettlementHistory } from './features/settlements/settlement-history';
-import { BalanceSummary } from './features/balances/balance-summary';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
 import { ActivityHistory } from './features/activity/activity-history';
 import { ExportPanel } from './features/import-export/export-panel';
@@ -272,15 +269,12 @@ export class GroupsPage {
 }
 
 @Component({
-  imports: [StatisticsSummary, BalanceSummary, SettlementForm, SettlementHistory],
+  imports: [StatisticsSummary],
   template: `
     <div class="mx-auto max-w-5xl">
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
           <app-statistics-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [groupLabel]="(app.selectedGroup()?.name ?? '') + ' · ' + (app.selectedGroup()?.currency ?? '')" [memberNames]="app.dashboardMemberNames()" [settlementAvailable]="!!app.workerUrl" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()" />
-          <app-balance-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()" (groupChange)="app.requestGroupSelection($event)" />
-          @if (app.workerUrl) { <app-settlement-form id="settlement-form" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (groupChange)="app.requestGroupSelection($event)" (saved)="app.onSettlementSaved()" />
-            <app-settlement-history [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.settlementRevision()" (groupChange)="app.requestGroupSelection($event)" /> }
         } @else { <h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1><p class="mt-3 rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
       }
     </div>
