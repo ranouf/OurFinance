@@ -274,7 +274,7 @@ export class GroupsPage {
 @Component({
   imports: [StatisticsSummary, BalanceSummary, SettlementForm, SettlementHistory],
   template: `
-    <div class="mx-auto max-w-5xl"><header class="mb-5"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1></header>
+    <div class="mx-auto max-w-5xl"><header class="mb-2"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1></header>
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
           <app-statistics-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [settlementAvailable]="!!app.workerUrl" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()" />

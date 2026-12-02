@@ -45,6 +45,7 @@ export class StatisticsCharts {
     return maximum ? Number(value * 100n / maximum) : 0;
   }
   chosenPeriod(): TimePoint | undefined { return this.data.timeline.find(point => point.period === this.selectedPeriod); }
+  hasPeriodAmount(point: TimePoint): boolean { return point.amountMinor > 0n; }
   pointX(index: number): number { return this.data.timeline.length === 1 ? 150 : 10 + 280 * index / (this.data.timeline.length - 1); }
   pointY(point: TimePoint): number {
     const maximum = this.data.timeline.reduce((max, item) => item.amountMinor > max ? item.amountMinor : max, 0n);

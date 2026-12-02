@@ -4,7 +4,7 @@
         <section class="min-w-0 flex-1 rounded-2xl border border-pop-border bg-pop-surface p-5" [attr.aria-label]="text('byCategory')">
           <h4 class="text-lg font-extrabold">{{ text('byCategory') }}</h4>
           <div class="mt-4 flex flex-col items-center gap-4 min-[360px]:flex-row">
-            <svg class="h-36 w-36 max-w-full shrink-0 sm:h-44 sm:w-44" viewBox="0 0 100 100" role="img" [attr.aria-label]="text('distribution') + ' ' + amount(data.totalMinor)">
+            <svg class="h-28 w-28 max-w-full shrink-0 sm:h-44 sm:w-44" viewBox="0 0 100 100" role="img" [attr.aria-label]="text('distribution') + ' ' + amount(data.totalMinor)">
               <circle cx="50" cy="50" r="40" fill="none" stroke="var(--color-pop-lavender)" stroke-width="16" />
               @for (slice of data.categories; track slice.id; let index = $index) {
                 <circle cx="50" cy="50" r="40" fill="none" [attr.stroke]="color(index)" stroke-width="16" [attr.stroke-dasharray]="dash(slice)" [attr.stroke-dashoffset]="offset(index)" transform="rotate(-90 50 50)" />
@@ -54,7 +54,7 @@
         <div class="flex justify-between gap-3 text-xs text-pop-muted"><span>{{ data.timeline[0].period }}</span><span>{{ data.timeline[data.timeline.length - 1].period }}</span></div>
         <div class="mt-3 flex flex-wrap gap-2" [attr.aria-label]="text('periodValues')">
           @for (point of data.timeline; track point.period) {
-            <app-ui-chip [selected]="selectedPeriod === point.period" (selectedChange)="selectedPeriod = point.period">{{ point.period }}</app-ui-chip>
+            @if (hasPeriodAmount(point)) { <app-ui-chip [selected]="selectedPeriod === point.period" (selectedChange)="selectedPeriod = point.period">{{ point.period }}</app-ui-chip> }
           }
         </div>
         @if (chosenPeriod(); as point) { <app-ui-alert variant="info" class="mt-3">{{ point.period }} : <strong>{{ amount(point.amountMinor) }}</strong></app-ui-alert> }
