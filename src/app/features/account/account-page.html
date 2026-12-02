@@ -30,9 +30,9 @@
           }
           @case ('data') {
             <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>
-            <nav class="mb-5 grid grid-cols-2 gap-2 sm:flex" [attr.aria-label]="text('data')">
+            <nav class="account-data-nav mb-5 flex gap-2 overflow-x-auto pb-1" [attr.aria-label]="text('data')">
               @for (key of dataViewKeys; track key) {
-                <a class="inline-flex min-h-11 items-center justify-center rounded-xl border border-pop-border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
+                <a class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-pop-border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
                   [class.bg-pop-primary]="view() === key" [class.text-white]="view() === key"
                   routerLink="/account/data" [queryParams]="{ view: key }" [attr.aria-current]="view() === key ? 'page' : null">{{ text(key) }}</a>
               }

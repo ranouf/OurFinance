@@ -3,3 +3,5 @@
   .account-section .account-navigation { display: none; }
   .account-index .account-back { display: none; }
 }
+.account-data-nav { scroll-snap-type: x proximity; scrollbar-width: thin; }
+.account-data-nav a { scroll-snap-align: start; }
