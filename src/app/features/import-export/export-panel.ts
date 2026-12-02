@@ -22,7 +22,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
   selector: 'app-export-panel',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
   template: `
-    <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="t('exportGroup')">
+    <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="title || t('exportGroup')">
       <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
       <h2 class="text-2xl font-extrabold tracking-tight">{{ title || t('exportGroup') }}</h2>
       <p class="mt-1 text-sm text-pop-muted">{{ t(kind === 'zip-v2' ? 'exportV2Partial' : 'exportPartial') }}</p>
@@ -35,7 +35,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
         @if (kind === 'zip-v2') { <p class="text-sm text-pop-muted">{{ t('exportV2Owner') }}</p> }
         <app-ui-button variant="primary"  type="button"
           [disabled]="busy() || !groupId || !user?.emailVerified || (kind === 'zip-v2' && !isOwner())" (click)="download()">
-          {{ busy() ? t('exportPreparing') : t('exportDownload') }}
+          {{ busy() ? t('exportPreparing') : actionLabel || t('exportDownload') }}
         </app-ui-button>
         @if (message(); as key) { <app-ui-alert [variant]="key === 'exportReady' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert> }
       </div>
@@ -57,6 +57,7 @@ export class ExportPanel implements OnChanges {
   @Input() preferredKind: ExportKind = 'csv';
   @Input() formatScope: 'all' | 'consultation' | 'backup' = 'all';
   @Input() title = '';
+  @Input() actionLabel = '';
 
   readonly busy = signal(false);
   readonly message = signal<MessageKey | null>(null);

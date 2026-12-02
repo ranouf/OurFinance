@@ -50,7 +50,7 @@
                 }
                 @case ('backup') {
                   <app-ui-alert variant="info" class="mb-4">{{ text('backupInfo') }}</app-ui-alert>
-                  <app-export-panel [groups]="app.groups()" [preferredGroupId]="exportGroupId()" preferredKind="zip-v2" formatScope="backup" [title]="text('backup')" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
+                  <app-export-panel [groups]="app.groups()" [preferredGroupId]="exportGroupId()" preferredKind="zip-v2" formatScope="backup" [title]="text('backup')" [actionLabel]="text('backupDownload')" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
                 }
                 @case ('restore') {
                   @if (app.workerUrl) {
