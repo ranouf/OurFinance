@@ -72,6 +72,8 @@ export class ExpenseHistory implements OnChanges {
   private requestId = 0;
   private filterRequestId = 0;
   private contextUserId = '';
+  private detailScrollY = 0;
+  private detailTrigger?: HTMLElement;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) {
@@ -102,12 +104,28 @@ export class ExpenseHistory implements OnChanges {
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
   isReadOnly(): boolean { return this.readOnly || this.groups.find(group => group.id === this.selectedGroupId)?.status === 'archived'; }
   onToggle(expenseId: string, event: Event): void {
-    const next = (event.target as HTMLDetailsElement).open ? new Set([expenseId]) : new Set(this.opened());
-    if (!(event.target as HTMLDetailsElement).open) next.delete(expenseId);
+    const details = event.target as HTMLDetailsElement;
+    if (details.open && !this.opened().has(expenseId)) {
+      this.detailScrollY = window.scrollY;
+      this.detailTrigger = details.querySelector('summary') ?? undefined;
+    }
+    const next = details.open ? new Set([expenseId]) : new Set(this.opened());
+    if (!details.open) next.delete(expenseId);
     this.opened.set(next);
     this.detailChange.emit(next.size > 0);
   }
-  closeDetail(): void { this.opened.set(new Set()); this.detailChange.emit(false); }
+  closeDetail(restorePosition = true): void {
+    const trigger = restorePosition ? this.detailTrigger : undefined;
+    const scrollY = this.detailScrollY;
+    this.opened.set(new Set());
+    this.detailChange.emit(false);
+    this.detailTrigger = undefined;
+    if (trigger) requestAnimationFrame(() => {
+      if (!trigger.isConnected) return;
+      window.scrollTo(0, scrollY);
+      trigger.focus({ preventScroll: true });
+    });
+  }
   categoryColorClass = categoryColorClass;
   async deleteExpense(entry: ExpenseHistoryEntry): Promise<void> {
     if (!this.service || !this.user || this.deleteBusy() || this.isReadOnly()) return;
@@ -143,7 +161,7 @@ export class ExpenseHistory implements OnChanges {
   participantFilterLabel(): string { return this.memberLabel(this.selectedParticipantId); }
   onGroupChange(): void {
     this.filterRequestId++;
-    this.closeDetail();
+    this.closeDetail(false);
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';
     this.categoryOptions.set(categories);
@@ -175,6 +193,7 @@ export class ExpenseHistory implements OnChanges {
     this.entries.set([]);
     this.opened.set(new Set());
     this.detailChange.emit(false);
+    this.detailTrigger = undefined;
     this.scannedCount.set(0);
     this.last = undefined;
     this.hasMore.set(false);
