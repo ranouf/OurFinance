@@ -198,7 +198,7 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
   await history.getByText('Repas de recette').click();
   await expect(history.getByRole('button', { name: 'Historique des dépenses' })).toBeVisible();
-  await expect(history.getByText(/Groupe : Famille recette · CAD/)).toBeVisible();
+  await expect(history.locator('#expense-repas').getByText(/Groupe : Famille recette · CAD/)).toBeVisible();
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeHidden();
   if ((page.viewportSize()?.width ?? 0) < 1280) await expect(page.getByRole('button', { name: /Ajouter une dépense/ })).toHaveCount(0);
   const impact = history.getByRole('region', { name: 'Impact de cette dépense' });
@@ -271,9 +271,12 @@ test('D3 · un commentaire en échec garde le texte et reprend avec la même cl�
 
 test('R1 · les métadonnées GPS d’une image ne sont pas envoyées au Worker', async ({ page }) => {
   let uploaded;
+  let releaseUpload;
+  const uploadGate = new Promise(resolve => { releaseUpload = resolve; });
   await page.route('https://worker.invalid/groups/famille/expenses/repas/attachments', async route => {
     if (route.request().method() !== 'POST') return route.continue();
     uploaded = route.request().postDataBuffer();
+    await uploadGate;
     await route.fulfill({ status: 201, json: { attachmentId: 'recu-fictif' } });
   });
   await login(page);
@@ -293,7 +296,10 @@ test('R1 · les métadonnées GPS d’une image ne sont pas envoyées au Worker'
   await receiptInput.setInputFiles({ name: 'recu-gps.png', mimeType: 'image/png', buffer: source });
   await expect(receipts.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
   await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  try { await expect(receipts.getByRole('progressbar', { name: 'Envoi en cours…' })).toBeVisible(); }
+  finally { releaseUpload(); }
   await expect(receipts.getByText('Reçu ajouté.')).toBeVisible();
+  await expect(receipts.getByRole('progressbar')).toHaveCount(0);
   expect(uploaded).toBeTruthy();
   expect(uploaded.subarray(0, 8)).toEqual(source.subarray(0, 8));
   expect(uploaded.toString('latin1')).not.toContain('GPS=45.5,-73.6');
