@@ -3,11 +3,11 @@ import { email, password, projectId } from './seed.mjs';
 
 export const test = base.extend({
   page: async ({ page }, use) => {
-    await page.addInitScript(() => {
+    await page.addInitScript(firestoreHost => {
       Object.assign(window, { __FIREBASE_DEFAULTS__: {
-        emulatorHosts: { auth: '127.0.0.1:9099', firestore: '127.0.0.1:8080' },
+        emulatorHosts: { auth: '127.0.0.1:9099', firestore: firestoreHost },
       } });
-    });
+    }, process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080');
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.hostname !== '127.0.0.1') return route.abort();
