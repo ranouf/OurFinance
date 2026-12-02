@@ -54,9 +54,9 @@ export async function decodeBackupBundle(bytes: Uint8Array): Promise<{ manifest:
 
 /** Legacy single-group ZIP V2 files remain accepted by the restoration flow. */
 export async function archiveForGroup(bytes: Uint8Array, groupId: string): Promise<Uint8Array> {
-  const files = readStoredBackupZip(bytes, true);
-  if (files.has('group.json')) {
-    const backup = await decodeBackupZipV2(bytes);
+  let backup: BackupPackageV2 | undefined;
+  try { backup = await decodeBackupZipV2(bytes); } catch { /* The archive may be a multi-group bundle. */ }
+  if (backup) {
     if (backup.manifest.groupId !== groupId) throw new Error('La sauvegarde appartient à un autre groupe');
     return bytes;
   }
