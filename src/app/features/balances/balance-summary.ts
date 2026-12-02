@@ -15,6 +15,7 @@ import { balancesText } from './balances-text';
   selector: 'app-balance-summary',
   imports: [UiAlert, UiButton],
   templateUrl: './balance-summary.html',
+  styleUrl: './balance-summary.css',
 })
 export class BalanceSummary implements OnChanges {
   @Input({ required: true }) groups: Group[] = [];
