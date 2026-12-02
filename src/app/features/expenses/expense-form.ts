@@ -192,6 +192,12 @@ export class ExpenseForm implements OnChanges {
     else if (mode.kind === 'percentage') mode.weightsBasisPoints.forEach(item => values.set(item.userId, String(item.value / 100)));
     else if (mode.kind === 'shares') mode.weights.forEach(item => values.set(item.userId, String(item.value)));
     else mode.adjustments.forEach(item => values.set(item.userId, this.decimal(item.amountMinor)));
+    const order = [...values.keys()];
+    this.draft.rows.sort((a, b) => {
+      const left = order.indexOf(a.userId);
+      const right = order.indexOf(b.userId);
+      return (left < 0 ? order.length : left) - (right < 0 ? order.length : right);
+    });
     this.draft.rows.forEach(row => { row.selected = values.has(row.userId); row.value = values.get(row.userId) ?? ''; });
   }
   preview(): void {

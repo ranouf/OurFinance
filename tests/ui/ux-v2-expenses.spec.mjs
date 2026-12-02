@@ -225,6 +225,24 @@ test('D3 · fermer le détail rend le focus à la dépense sélectionnée', asyn
   await expect(page.locator('#expense-repas details')).not.toHaveAttribute('open');
 });
 
+test('D3 · modifier recharge les montants et la répartition enregistrés', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
+  const form = page.locator('app-expense-form');
+  await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
+  await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
+  await expect(form.locator('[name=amount]')).toHaveValue('10.01');
+  await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
+  await expect(form.getByText('Répartition enregistrée')).toBeVisible();
+  await expect(form.getByRole('group', { name: 'Répartition' }).getByRole('checkbox', { name: 'Moi' })).toBeChecked();
+  await expect(form.getByRole('group', { name: 'Répartition' }).getByRole('checkbox', { name: /Autre membre/ })).toBeChecked();
+  const split = form.getByRole('region', { name: 'Répartition proposée' });
+  await expect(split.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
+  await expect(split.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
+});
+
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
   await login(page);
