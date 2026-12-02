@@ -1,0 +1,6 @@
+.balance-debts { margin-top: 1.25rem; }
+@media (min-width: 1024px) {
+  :host { display: contents; }
+  .balance-metrics { grid-column: 1 / -1; grid-row: 1; }
+  .balance-debts { grid-column: 1; grid-row: 2; margin-top: 0; }
+}

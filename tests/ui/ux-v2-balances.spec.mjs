@@ -6,6 +6,10 @@ import { join } from 'node:path';
 test('B1 · la page utilise le groupe courant et colore créances et dettes', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/balances');
+  await expect(page.locator('#global-expense-search')).toHaveCount(0);
+  if (testInfo.project.name === 'desktop') {
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Soldes' })).toHaveClass(/pop-nav-active/);
+  }
   const content = page.locator('main').last();
   await expect(content.getByRole('heading', { name: 'Équilibrer les comptes' })).toBeVisible();
   await expect(content).toContainText('Famille recette · CAD');
@@ -14,7 +18,8 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   await expect(content.locator('#settlementGroup')).toHaveCount(0);
   const summary = content.locator('app-balance-summary');
   await expect(summary.locator('strong.text-emerald-700')).toContainText(/\d+,\d{2}/);
-  await expect(summary.locator('strong.text-red-700').first()).toContainText(/-\d+,\d{2}/);
+  await expect(summary.locator('.balance-metrics dd.text-red-700')).toContainText(/\d+,\d{2}/);
+  await expect(summary.locator('details strong.text-red-700')).toContainText(/-\d+,\d{2}/);
   await expect(summary.getByRole('heading', { name: 'Qui doit quoi ?' })).toBeVisible();
   await expect(summary.getByRole('listitem').last()).toContainText(/\d+,\d{2}/);
   if (process.env.PR6_CAPTURE_DIR) {
@@ -133,7 +138,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
     expect(writes).toBe(1);
     if (testInfo.project.name !== 'desktop') await page.goto('/balances');
-    await expect(page.locator('app-balance-summary').locator('strong.text-red-700').first()).toContainText('-2,50');
+    await expect(page.locator('app-balance-summary').locator('.balance-metrics dd.text-red-700').last()).toContainText('2,50');
     await expect(page.locator('app-settlement-history')).toContainText('2,50');
     await page.goto('/dashboard');
     await expect(page.locator('main')).toContainText('2,50');
