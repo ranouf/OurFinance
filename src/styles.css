@@ -30,6 +30,13 @@ button:disabled { cursor: not-allowed; }
 .dashboard-action strong { min-width: 0; max-width: 13ch; font-size: clamp(1rem, 1.55vw, 1.35rem); font-weight: 900; line-height: 1.14; }
 .dashboard-action-coral { background: linear-gradient(145deg, #ffa07c 0%, #ff785e 43%, #f9544d 100%); color: white; }
 .ui-button-coral { background: var(--color-pop-coral); color: #fff; box-shadow: 0 4px 10px #ca52432b; }
+@media (max-width: 639px) {
+  .ui-form-action { display: flex; width: 100%; }
+  .ui-form-action > button { width: 100%; }
+  .ui-form-actions { display: flex; width: 100%; gap: .5rem; }
+  .ui-form-actions > app-ui-button { display: flex; min-width: 0; flex: 1 1 0; }
+  .ui-form-actions > app-ui-button > button { width: 100%; min-height: 2.75rem; white-space: normal; }
+}
 .dashboard-action-coral::before { content: ''; position: absolute; left: -1.2rem; top: -2rem; width: 9rem; height: 9rem; border-radius: 50%; background: radial-gradient(circle, #ffffff38 0%, #ffffff14 55%, transparent 72%); pointer-events: none; }
 .dashboard-action-coral::after { content: ''; position: absolute; left: 2.5rem; bottom: -2.9rem; width: 8rem; height: 8rem; transform: rotate(25deg); border-radius: 40%; background: #ffffff12; pointer-events: none; }
 .dashboard-action-lavender { background: linear-gradient(120deg, #f1e8ff 0%, #ded4ff 100%); color: #271252; }
