@@ -64,7 +64,7 @@ export class App implements OnInit, OnDestroy {
   readonly pageTitle = computed(() => {
     this.routeEvent();
     const path = this.router.url.split('?')[0];
-    return path === '/groups' ? t('navGroups') : path === '/expenses' ? t('navExpenses') : path === '/statistics' ? t('navStatistics') : path === '/account' ? t('navAccount') : t('navHome');
+    return path === '/groups' ? t('navGroups') : path === '/expenses' ? t('navExpenses') : path === '/statistics' ? t('navStatistics') : path === '/balances' ? t('settleAction') : path === '/account' ? t('navAccount') : t('navHome');
   });
   readonly isExpensesRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/expenses'; });
   readonly isGroupsRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/groups'; });
