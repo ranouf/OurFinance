@@ -22,12 +22,6 @@
             <app-profile-panel mode="security" [user]="user" [firebaseApp]="app.firebaseApp" />
             <app-ui-button variant="secondary" type="button" class="mt-5" (click)="app.logout()">{{ t('logout') }}</app-ui-button>
           }
-          @case ('activity') {
-            <p class="mb-4 text-pop-muted">{{ text('activityIntro') }}</p>
-            @if (app.groups().length) {
-              <app-activity-history [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" (groupChange)="app.requestGroupSelection($event)" />
-            } @else { <app-ui-alert variant="info">{{ text('noGroup') }}</app-ui-alert> }
-          }
           @case ('data') {
             <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>
             <nav class="account-data-nav mb-5 flex gap-2 overflow-x-auto pb-1" [attr.aria-label]="text('data')">

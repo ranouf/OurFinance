@@ -6,20 +6,19 @@ import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { t } from '../../shared/utils/i18n';
 import { ProfilePanel } from '../profile/profile-panel';
-import { ActivityHistory } from '../activity/activity-history';
 import { ExportPanel } from '../import-export/export-panel';
 import { ImportPanel } from '../import-export/import-panel';
 import { RestorePanel } from '../import-export/restore-panel';
 import { ReceiptCleanupPanel } from '../expenses/receipt-cleanup-panel';
 import { accountText } from './account-text';
 
-type AccountSection = 'profile' | 'preferences' | 'security' | 'activity' | 'data';
+type AccountSection = 'profile' | 'preferences' | 'security' | 'data';
 type DataView = 'import' | 'export' | 'backup' | 'restore';
-const sections: readonly AccountSection[] = ['profile', 'preferences', 'security', 'activity', 'data'];
+const sections: readonly AccountSection[] = ['profile', 'preferences', 'security', 'data'];
 const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore'];
 
 @Component({
-  imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ActivityHistory, ExportPanel, ImportPanel, RestorePanel, ReceiptCleanupPanel],
+  imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ExportPanel, ImportPanel, RestorePanel, ReceiptCleanupPanel],
   templateUrl: './account-page.html',
   styleUrl: './account-page.css',
 })
@@ -41,6 +40,10 @@ export class AccountPage {
 
   constructor() {
     effect(() => {
+      if (this.params().get('section') === 'activity') {
+        void this.router.navigateByUrl('/groups', { replaceUrl: true });
+        return;
+      }
       const old = this.fragment();
       if (old === 'export-history') {
         void this.router.navigate(['/account/data'], {
@@ -49,7 +52,7 @@ export class AccountPage {
         });
         return;
       }
-      const destination: Record<string, string> = { activity: '/account/activity', 'import-expenses': '/account/data?view=import' };
+      const destination: Record<string, string> = { activity: '/groups', 'import-expenses': '/account/data?view=import' };
       if (old && destination[old]) void this.router.navigateByUrl(destination[old], { replaceUrl: true });
     });
   }

@@ -14,6 +14,7 @@ import { groupMemberCountLabel, language, t } from './shared/utils/i18n';
 import { categoryById, categoryColorClass, categoryColors, categoryIcons } from './shared/utils/categories';
 import { categoryDropdownIcon } from './shared/utils/category-dropdown-options';
 import { GroupOverview } from './features/groups/group-overview';
+import { ActivityHistory } from './features/activity/activity-history';
 import { GroupCurrencyPanel } from './features/groups/group-currency-panel';
 import { GroupLifecyclePanel } from './features/groups/group-lifecycle-panel';
 import { GroupMetadataPanel } from './features/groups/group-metadata-panel';
@@ -171,7 +172,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, CategoryManager, ExpenseHistory],
+  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
