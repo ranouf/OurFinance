@@ -24,7 +24,7 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Par défaut, égalitaire entre membres actifs | Présent | `loadGroup()` et `prepareExpense()` ; contrôler groupe personnel. |
 | Cinq modes : égalitaire, exact, pourcentage, parts, ajustement | Vérifié localement | `expense-draft.ts` ; le scénario Playwright D2 parcourt les cinq modes et vérifie les centimes calculés aux quatre largeurs. Sauvegarde/restauration à compléter. |
 | Plusieurs payeurs, sélection/exclusion, valeurs et montants | Partiel | Le scénario Playwright D2 vérifie deux payeurs, le refus d’une somme inexacte puis le calcul exact aux quatre largeurs. La sauvegarde et l’exclusion restent à prouver. |
-| Restant, écart et arrondi expliqués avant confirmation | À corriger | Prévisualisation et erreur de somme, mais aucune explication explicite du restant et de l'arrondi. |
+| Restant, écart et arrondi expliqués avant confirmation | Vérifié en local | Le résumé montre les paiements, parts exactes et pourcentages manquants ou en trop ; l'arrondi par plus grands restes est expliqué. Trois tests unitaires et le scénario Playwright mobile à plusieurs payeurs passent. |
 | Impact : total, payé, part, dette de cette opération | Présent | `expense-impact.ts` et résumé/détail ; tests unitaires et UI D2/D3. Vérifier libellé pour chaque sens. |
 | Édition depuis données enregistrées, droits auteur | Présent | `loadGroup()` recharge `splitMode`, paiements, allocations ; action visible pour auteur ; test intégré d'édition à faire. |
 | Suppression confirmée et restreinte | Présent | Confirmation et mutation ; tester auteur/tiers et restauration du focus. |

@@ -15,11 +15,12 @@ import { ExpenseCreateConflictError, ExpenseCreateUncertainError, ExpenseService
 import type { ExpenseHistoryEntry } from '../../core/firebase/expense-service';
 import { CategoryService } from '../../core/firebase/category-service';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
-import { formatMinor, minorDigits } from '../../shared/utils/currency';
+import { formatMinor, formatMinorExact, minorDigits } from '../../shared/utils/currency';
 import { categories, type CustomCategory } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale } from '../../shared/utils/i18n';
 import { parseMinor, prepareExpense, type ExpenseDraft } from './expense-draft';
+import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback';
 import { expenseImpact } from './expense-impact';
 import type { SplitMode } from '../../shared/utils/split-engine';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
@@ -52,6 +53,9 @@ export class ExpenseForm implements OnChanges {
   readonly language = language;
   readonly locale = locale;
   readonly formatMinor = formatMinor;
+  readonly formatMinorExact = formatMinorExact;
+  readonly splitDraftFeedback = splitDraftFeedback;
+  readonly formatBasisPoints = formatBasisPoints;
   readonly text = expenseText;
   readonly displayMessage = expenseMessage;
   readonly members = signal<{ userId: string }[]>([]);
