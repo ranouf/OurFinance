@@ -3,8 +3,15 @@ import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+async function selectFixtureGroup(page) {
+  const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
+  await picker.selectOption('famille');
+  await expect(picker).toHaveValue('famille');
+}
+
 test('S1 · la période confirmée survit à la navigation et le groupe reste celui du shell', async ({ page }, testInfo) => {
   await login(page);
+  await selectFixtureGroup(page);
   await page.goto('/statistics');
   const statistics = page.locator('app-statistics-summary');
   await expect(statistics.locator('app-dropdown')).toHaveCount(0);
@@ -39,6 +46,7 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   expect(response.ok).toBeTruthy();
   const { localId } = await response.json();
   await login(page);
+  await selectFixtureGroup(page);
   await page.evaluate(uid => sessionStorage.setItem(`ourfinance.statistics.period.v1.${uid}.famille`, JSON.stringify({
     start: '2026-11-01', end: '2026-11-30', unit: 'months',
   })), localId);
@@ -96,6 +104,7 @@ test('S1 · une dette personnelle apparaît en rouge et garde le même total du 
   expect(response.ok).toBeTruthy();
   const { localId } = await response.json();
   await login(page, address);
+  await selectFixtureGroup(page);
   await page.evaluate(uid => sessionStorage.setItem(`ourfinance.statistics.period.v1.${uid}.famille`, JSON.stringify({
     start: '2026-11-01', end: '2026-11-30', unit: 'months',
   })), localId);
