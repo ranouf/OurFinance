@@ -29,6 +29,8 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
   readonly displayMessage = expenseMessage;
   private service?: ReceiptService;
   private contextVersion = 0;
+  private pendingUploadBaseline?: Set<string>;
+  uploadCheckPending(): boolean { return this.pendingUploadBaseline !== undefined; }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) this.service = new ReceiptService(this.firebaseApp, this.workerUrl);
@@ -37,14 +39,26 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
   }
   ngOnDestroy(): void { this.contextVersion++; this.closeImage(); this.clearPending(); }
   closeImage(): void { if (this.imageUrl()) URL.revokeObjectURL(this.imageUrl()); this.imageUrl.set(''); }
-  clearPending(): void { if (this.pendingUrl()) URL.revokeObjectURL(this.pendingUrl()); this.pendingUrl.set(''); this.pendingFile = undefined; }
+  clearPending(): void { if (this.pendingUrl()) URL.revokeObjectURL(this.pendingUrl()); this.pendingUrl.set(''); this.pendingFile = undefined; this.pendingUploadBaseline = undefined; }
 
   async refresh(): Promise<void> {
     if (!this.service || !this.groupId || !this.expenseId) return;
     const version = this.contextVersion;
     this.busy.set(true);
-    try { const receipts = await this.service.list(this.groupId, this.expenseId); if (version === this.contextVersion) { this.receipts.set(receipts); this.message.set(''); } }
-    catch { if (version === this.contextVersion) this.message.set('receiptsUnavailable'); }
+    try {
+      const receipts = await this.service.list(this.groupId, this.expenseId);
+      if (version !== this.contextVersion) return;
+      this.receipts.set(receipts);
+      if (this.pendingUploadBaseline) {
+        if (receipts.some(receipt => !this.pendingUploadBaseline?.has(receipt.id))) {
+          this.clearPending();
+          this.message.set('receiptPossiblyAdded');
+        } else {
+          this.pendingUploadBaseline = undefined;
+          this.message.set('receiptRetryAfterCheck');
+        }
+      } else this.message.set('');
+    } catch { if (version === this.contextVersion) this.message.set(this.pendingUploadBaseline ? 'receiptCheckUnavailable' : 'receiptsUnavailable'); }
     finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 
@@ -63,12 +77,13 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
 
   async upload(): Promise<void> {
     const file = this.pendingFile;
-    if (!file || !this.service || !this.user || this.readOnly || this.busy()) return;
+    if (!file || !this.service || !this.user || this.readOnly || this.busy() || this.pendingUploadBaseline) return;
     const version = this.contextVersion;
     const groupId = this.groupId;
     const expenseId = this.expenseId;
     const user = this.user;
     const service = this.service;
+    const knownIds = new Set(this.receipts().map(receipt => receipt.id));
     this.busy.set(true);
     try {
       const result = await publishThenRefresh(
@@ -80,7 +95,13 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
       if (result.refreshed) this.receipts.set(result.value);
       this.clearPending();
     }
-    catch (error) { if (version === this.contextVersion) this.message.set(error instanceof TypeError ? 'receiptAddFailed' : error instanceof Error ? error.message : 'receiptAddFailed'); }
+    catch (error) {
+      if (version !== this.contextVersion) return;
+      if (error instanceof TypeError) {
+        this.pendingUploadBaseline = knownIds;
+        await this.refresh();
+      } else this.message.set(error instanceof Error ? error.message : 'receiptAddFailed');
+    }
     finally { if (version === this.contextVersion) this.busy.set(false); }
   }
 

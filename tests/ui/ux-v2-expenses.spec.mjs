@@ -262,3 +262,29 @@ test('R1 · un JPEG réencodé ne transmet aucun profil ICC au Worker', async ({
   expect(uploaded.toString('latin1')).not.toContain('ICC_PROFILE');
   expect(uploaded.toString('latin1')).not.toContain('Exif');
 });
+
+test('R1 · une réponse de reçu perdue vérifie la liste avant de réessayer', async ({ page }) => {
+  let attempts = 0;
+  await page.route('https://worker.invalid/groups/famille/expenses/repas/attachments', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    attempts++;
+    if (attempts === 1) return route.abort('failed');
+    await route.fulfill({ status: 201, json: { attachmentId: 'recu-fictif' } });
+  });
+  await login(page);
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  const receipts = page.locator('app-receipt-panel');
+  const png = Buffer.from((await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 2;
+    canvas.getContext('2d').fillRect(0, 0, 2, 2);
+    return canvas.toDataURL('image/png');
+  })).split(',')[1], 'base64');
+  await receipts.locator('input[type=file]').first().setInputFiles({ name: 'recu.png', mimeType: 'image/png', buffer: png });
+  await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipts.getByText('Aucun nouveau reçu trouvé. Vous pouvez réessayer.')).toBeVisible();
+  await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
+  await expect(receipts.getByText('Reçu ajouté.')).toBeVisible();
+  expect(attempts).toBe(2);
+});
