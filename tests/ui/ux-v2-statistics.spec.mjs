@@ -1,5 +1,7 @@
 import { test, expect, login } from './fixtures.mjs';
 import { email, password } from './seed.mjs';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
 test('S1 · la période confirmée survit à la navigation et le groupe reste celui du shell', async ({ page }) => {
   await login(page);
@@ -21,7 +23,7 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   await expect(statistics.getByRole('button', { name: chosen })).toBeVisible();
 });
 
-test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison', async ({ page }) => {
+test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison', async ({ page }, testInfo) => {
   const response = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, returnSecureToken: true }),
@@ -39,6 +41,11 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).toContainText('Moi');
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).not.toContainText(localId.slice(0, 8));
   await expect(summary.getByRole('link', { name: /Équilibrer les comptes/ })).toHaveAttribute('href', '#settlement-form');
+  if (process.env.PR5_CAPTURE_DIR) {
+    await mkdir(process.env.PR5_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}.png`), fullPage: true });
+    await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}-viewport.png`) });
+  }
   await summary.getByRole('button', { name: /Restaurant/ }).click();
   const history = summary.getByRole('link', { name: 'Voir les dépenses' });
   await expect(history).toHaveAttribute('href', /category=restaurant.*from=2026-11-01.*to=2026-11-30/);

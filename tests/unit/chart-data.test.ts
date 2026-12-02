@@ -17,7 +17,7 @@ test('les graphiques gardent catégorie, période et devise sans confondre paiem
   const result = chartData(expenses, settlements, 'CAD', '2026-01-31', '2026-02-02', 'months');
   strictEqual(result.totalMinor, 301n);
   deepStrictEqual(result.categories.map(row => [row.label, row.amountMinor]), [['Loyer du groupe', 200n], ['Épicerie', 101n]]);
-  deepStrictEqual(result.timeline.map(row => [row.period, row.amountMinor]), [['2026-01', 101n], ['2026-02', 200n]]);
+  deepStrictEqual(result.timeline.map(row => [row.period, row.amountMinor]), [['2026-01-31', 101n], ['2026-02-01', 200n], ['2026-02-02', 0n]]);
   const a = result.members.find(row => row.userId === 'a')!;
   strictEqual(a.paidMinor, 101n);
   strictEqual(a.owedMinor, 151n);
@@ -26,17 +26,20 @@ test('les graphiques gardent catégorie, période et devise sans confondre paiem
   strictEqual(b.balanceMinor, 75n);
 });
 
-test('les périodes sans dépense ne créent aucun point et les remboursements gardent leur solde', () => {
+test('les périodes sans dépense gardent un point à zéro et les remboursements gardent leur solde', () => {
   const result = chartData(expenses, settlements, 'CAD', '2026-02-02', '2026-02-02', 'days');
   strictEqual(result.totalMinor, 0n);
-  deepStrictEqual(result.timeline, []);
+  deepStrictEqual(result.timeline, [{ period: '2026-02-02', amountMinor: 0n }]);
   strictEqual(result.members.find(row => row.userId === 'a')?.balanceMinor, -25n);
   strictEqual(result.members.find(row => row.userId === 'b')?.balanceMinor, 25n);
 });
 
-test('l’évolution suit l’unité jours ou années choisie sans inclure une date hors bornes', () => {
+test('la granularité du graphique dépend de la durée et non de l’unité du sélecteur', () => {
   deepStrictEqual(chartData(expenses, [], 'CAD', '2026-01-31', '2026-02-01', 'days').timeline.map(point => point.period), ['2026-01-31', '2026-02-01']);
-  deepStrictEqual(chartData(expenses, [], 'CAD', '2026-02-01', '2026-12-31', 'years').timeline.map(point => [point.period, point.amountMinor]), [['2026', 200n]]);
+  const year = chartData(expenses, [], 'CAD', '2026-02-01', '2026-12-31', 'years').timeline;
+  deepStrictEqual(year.map(point => point.period), ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  strictEqual(year[0].amountMinor, 200n);
+  strictEqual(year[1].amountMinor, 0n);
 });
 
 test('les catégories identiques fusionnent et les dates sont triées sans mélanger les remboursements exclus', () => {
@@ -45,6 +48,6 @@ test('les catégories identiques fusionnent et les dates sont triées sans méla
   const result = chartData(repeated, [...settlements, { ...settlements[0], deleted: true, amountMinor: 999 }],
     'CAD', '2026-01-01', '2026-12-31', 'days');
   strictEqual(result.categories.find(row => row.id === 'groceries')?.amountMinor, 151n);
-  deepStrictEqual(result.timeline.map(row => row.period), ['2026-01-31', '2026-02-01', '2026-02-04']);
+  deepStrictEqual(result.timeline.map(row => row.period), ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
   strictEqual(result.members.find(row => row.userId === 'a')?.settlementsReceivedMinor, 25n);
 });

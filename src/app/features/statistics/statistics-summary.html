@@ -1,16 +1,15 @@
-<section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="text('title')">
-      <div class="mb-5 hidden h-1.5 w-14 rounded-full bg-pop-sun sm:block" aria-hidden="true"></div>
-      <h2 class="sr-only text-2xl font-extrabold tracking-tight sm:not-sr-only">{{ text('title') }}</h2>
-      <p class="sr-only mt-1 text-sm text-pop-muted sm:not-sr-only">{{ text('intro') }}</p>
-      <div class="flex justify-start sm:justify-end">
-        @if (selectedGroupId) { <app-ui-period-range [range]="range" (rangeChange)="setRange($event)" /> }
+<section class="mt-2 min-w-0 text-pop-text" [attr.aria-label]="text('title')">
+      <h2 class="sr-only">{{ text('title') }}</h2>
+      <p class="sr-only">{{ text('intro') }}</p>
+      <div class="flex flex-wrap items-end gap-3 sm:justify-end">
+        @if (selectedGroupId) { <app-ui-period-range [range]="range" (rangeChange)="setRange($event)" />
+          <app-ui-button variant="ghost" type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button> }
       </div>
       @if (selectedGroupId) {
-        <app-ui-button variant="primary" class="mt-3" type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button>
         @for (row of statistics(); track row.currency) {
-          <div class="mt-5 border-t border-pop-border pt-5 text-sm">
-            <h3 class="font-extrabold text-pop-primary-dark">{{ row.currency }}</h3>
-            <dl class="mt-3 grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 md:grid-cols-4">
+          <div class="mt-4 text-sm">
+            <h3 class="sr-only">{{ row.currency }}</h3>
+            <dl class="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 md:grid-cols-4">
               <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('spent') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.spentMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-peach p-4"><dt class="text-pop-muted">{{ text('paid') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myPaidMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-mint-soft p-4"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
