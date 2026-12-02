@@ -13,6 +13,7 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
   await page.goto('/account');
   const account = page.locator('main').last();
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
+  if (testInfo.project.name === 'mobile') await capture(page, testInfo.project.name, 'index');
   if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
