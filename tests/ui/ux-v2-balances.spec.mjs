@@ -26,6 +26,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   await expect(summary.locator('.balance-transfer-row .balance-avatar').first()).toContainText(/\p{L}{1,2}/u);
   await expect(summary.getByRole('listitem').last()).toContainText(/\d+,\d{2}/);
   await expect(summary.locator('app-settlement-history')).toBeVisible();
+  await expect(summary.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-${testInfo.project.name}.png`), fullPage: true });
@@ -77,7 +78,6 @@ test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus 
 });
 
 test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’historique', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'Le parcours Firestore complet est indépendant de la largeur');
   const groupId = `repayment-${crypto.randomUUID()}`;
   const id = `ui-repayment-${crypto.randomUUID()}`;
   const root = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/`;
@@ -137,11 +137,19 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
     expect(writes).toBe(1);
+    if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Soldes' }).first().click();
+    await expect(page.locator('app-balance-summary').locator('.balance-metrics dd.text-red-700').last()).toContainText('2,50');
+    await expect(page.locator('app-settlement-history')).toContainText('2,50');
+    if (process.env.PR6_CAPTURE_DIR) {
+      await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
+      await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-after-repayment-${testInfo.project.name}.png`), fullPage: true });
+    }
+    if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Enregistrer un remboursement' }).click();
     await form.locator('[name=settlementAmount]').fill('4,00');
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
     expect(writes).toBe(1);
-    if (testInfo.project.name !== 'desktop') await page.goto('/balances');
+    if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Soldes' }).first().click();
     await expect(page.locator('app-balance-summary').locator('.balance-metrics dd.text-red-700').last()).toContainText('2,50');
     await expect(page.locator('app-settlement-history')).toContainText('2,50');
     await page.goto('/dashboard');
