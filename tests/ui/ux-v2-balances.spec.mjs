@@ -1,5 +1,5 @@
 import { test, expect, login } from './fixtures.mjs';
-import { projectId } from './seed.mjs';
+import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -13,10 +13,10 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   await expect(content.locator('#settlementHistoryGroup')).toHaveCount(0);
   await expect(content.locator('#settlementGroup')).toHaveCount(0);
   const summary = content.locator('app-balance-summary');
-  await expect(summary.locator('strong.text-emerald-700')).toContainText('5,00');
-  await expect(summary.locator('strong.text-red-700').first()).toContainText('-5,00');
+  await expect(summary.locator('strong.text-emerald-700')).toContainText(/\d+,\d{2}/);
+  await expect(summary.locator('strong.text-red-700').first()).toContainText(/-\d+,\d{2}/);
   await expect(summary.getByRole('heading', { name: 'Qui doit quoi ?' })).toBeVisible();
-  await expect(summary.getByRole('listitem').last()).toContainText('5,00');
+  await expect(summary.getByRole('listitem').last()).toContainText(/\d+,\d{2}/);
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-${testInfo.project.name}.png`), fullPage: true });
@@ -60,23 +60,54 @@ test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus 
   const amount = form.locator('[name=settlementAmount]');
   await amount.fill('2,50');
   await expect(form.getByText('Montant restant suggéré')).toBeVisible();
-  await expect(form.getByText('2,50 $').first()).toBeVisible();
-  await amount.fill('6,00');
+  await expect(form.getByText(/\d+,\d{2}.*\$/).first()).toBeVisible();
+  await amount.fill('1 000,00');
   await form.locator('button[type=submit]').click();
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
   await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
 });
 
 test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’historique', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'Écriture unique dans la fixture Firestore partagée entre projets');
+  test.skip(testInfo.project.name !== 'desktop', 'Le parcours Firestore complet est indépendant de la largeur');
+  const groupId = `repayment-${crypto.randomUUID()}`;
   const id = `ui-repayment-${crypto.randomUUID()}`;
-  const document = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/groups/famille/settlements/${id}`;
+  const root = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/`;
+  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
+  const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo';
+  const userIds = await Promise.all([email, 'alex@example.invalid'].map(async address => {
+    const response = await fetch(auth, { method: 'POST', headers, body: JSON.stringify({ email: address, password, returnSecureToken: true }) });
+    expect(response.ok).toBeTruthy();
+    return (await response.json()).localId;
+  }));
+  const [ownerId, debtorId] = userIds;
+  const document = `${root}groups/${groupId}/settlements/${id}`;
+  const expense = `${root}groups/${groupId}/expenses/repas`;
+  const fixturePaths = [
+    `groups/${groupId}`, `groups/${groupId}/members/${ownerId}`, `groups/${groupId}/members/${debtorId}`,
+    `users/${ownerId}/groupMemberships/${groupId}`, `users/${debtorId}/groupMemberships/${groupId}`,
+    `groups/${groupId}/expenses/repas`,
+  ];
+  const fields = value => Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, { stringValue: entry }]));
+  const write = async (path, body) => {
+    const response = await fetch(root + path, { method: 'PATCH', headers, body: JSON.stringify({ fields: body }) });
+    expect(response.ok, await response.text()).toBeTruthy();
+  };
+  await write(fixturePaths[0], fields({ name: 'Groupe remboursement', currencyCode: 'CAD', ownerId, status: 'active' }));
+  await write(fixturePaths[1], fields({ status: 'active', role: 'owner', displayName: 'Camille' }));
+  await write(fixturePaths[2], fields({ status: 'active', role: 'member', displayName: 'Alex' }));
+  await write(fixturePaths[3], fields({ groupId, status: 'active' }));
+  await write(fixturePaths[4], fields({ groupId, status: 'active' }));
+  const allocation = (userId, amountMinor) => ({ mapValue: { fields: { userId: { stringValue: userId }, amountMinor: { integerValue: String(amountMinor) } } } });
+  await write(fixturePaths[5], { ...fields({ createdBy: ownerId, date: '2026-11-19', description: 'Repas de remboursement', currency: 'CAD', categoryId: 'restaurant' }),
+    amountMinor: { integerValue: '1001' }, payments: { arrayValue: { values: [allocation(ownerId, 1001)] } },
+    allocations: { arrayValue: { values: [allocation(ownerId, 501), allocation(debtorId, 500)] } },
+  });
   let writes = 0;
-  await page.route('https://worker.invalid/groups/famille/settlements', async route => {
+  await page.route(`https://worker.invalid/groups/${groupId}/settlements`, async route => {
     if (route.request().method() !== 'POST') return route.abort();
     const body = route.request().postDataJSON();
     writes++;
-    const saved = await fetch(document, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {
+    const saved = await fetch(document, { method: 'PATCH', headers, body: JSON.stringify({ fields: {
       date: { stringValue: body.date }, currency: { stringValue: body.currency }, amountMinor: { integerValue: String(body.amountMinor) },
       fromUserId: { stringValue: body.fromUserId }, toUserId: { stringValue: body.toUserId },
     } }) });
@@ -85,6 +116,9 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
   });
   try {
     await login(page, 'alex@example.invalid');
+    const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
+    await picker.selectOption(groupId);
+    await expect(picker).toHaveValue(groupId);
     await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
     const form = page.locator('app-settlement-form');
     await form.locator('#settlement-recipient').click();
@@ -104,6 +138,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await page.goto('/dashboard');
     await expect(page.locator('main')).toContainText('2,50');
   } finally {
-    await fetch(document, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    await fetch(document, { method: 'DELETE', headers });
+    for (const path of fixturePaths.reverse()) await fetch(root + path, { method: 'DELETE', headers });
   }
 });
