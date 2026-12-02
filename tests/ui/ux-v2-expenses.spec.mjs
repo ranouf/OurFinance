@@ -243,6 +243,16 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
   await expect(split.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
 });
 
+test('D3 · un membre non auteur ne voit pas les actions de modification', async ({ page }) => {
+  await login(page, 'alex@example.invalid');
+  await page.goto('/expenses');
+  const row = page.locator('#expense-repas');
+  await row.locator('summary').click();
+  await expect(row.getByText('Repas de recette')).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Modifier', exact: true })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
+});
+
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
   await login(page);
