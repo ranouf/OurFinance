@@ -313,7 +313,10 @@ test('R1 · un JPEG réencodé ne transmet aucun profil ICC au Worker', async ({
     canvas.getContext('2d').fillRect(0, 0, 2, 2);
     return canvas.toDataURL('image/jpeg');
   })).split(',')[1], 'base64');
-  await receipts.locator('input[type=file]').first().setInputFiles({ name: 'recu.jpg', mimeType: 'image/jpeg', buffer: source });
+  const receiptInput = receipts.locator('input[type=file]').first();
+  await expect(receiptInput).toBeEnabled();
+  await receiptInput.setInputFiles({ name: 'recu.jpg', mimeType: 'image/jpeg', buffer: source });
+  await expect(receipts.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
   await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
   await expect(receipts.getByText('Reçu ajouté.')).toBeVisible();
   expect(uploaded).toBeTruthy();
@@ -339,7 +342,10 @@ test('R1 · une réponse de reçu perdue vérifie la liste avant de réessayer',
     canvas.getContext('2d').fillRect(0, 0, 2, 2);
     return canvas.toDataURL('image/png');
   })).split(',')[1], 'base64');
-  await receipts.locator('input[type=file]').first().setInputFiles({ name: 'recu.png', mimeType: 'image/png', buffer: png });
+  const receiptInput = receipts.locator('input[type=file]').first();
+  await expect(receiptInput).toBeEnabled();
+  await receiptInput.setInputFiles({ name: 'recu.png', mimeType: 'image/png', buffer: png });
+  await expect(receipts.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
   await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
   await expect(receipts.getByText('Aucun nouveau reçu trouvé. Vous pouvez réessayer.')).toBeVisible();
   await receipts.getByRole('button', { name: 'Envoyer ce reçu' }).click();
