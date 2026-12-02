@@ -61,7 +61,7 @@ test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus 
   await amount.fill('2,50');
   await expect(form.getByText('Montant restant suggéré')).toBeVisible();
   await expect(form.getByText(/\d+,\d{2}.*\$/).first()).toBeVisible();
-  await amount.fill('1 000,00');
+  await amount.fill('1000,00');
   await form.locator('button[type=submit]').click();
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
   await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
