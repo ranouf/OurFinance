@@ -141,8 +141,9 @@ export class ExportPanel implements OnChanges {
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       this.message.set('exportReady');
-    } catch {
-      this.message.set('exportFailed');
+    } catch (error) {
+      this.message.set(this.formatScope === 'backup' && error instanceof Error && /volumineux/.test(error.message)
+        ? (this.includeReceipts ? 'backupTooLarge' : 'backupTooLargeNoReceipts') : 'exportFailed');
     } finally { this.busy.set(false); }
   }
 }
