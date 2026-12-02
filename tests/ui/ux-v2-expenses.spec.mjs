@@ -253,6 +253,28 @@ test('D3 · un membre non auteur ne voit pas les actions de modification', async
   await expect(row.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
 });
 
+test('D2 · une réponse perdue conserve la saisie et réutilise la clé de création', async ({ page }) => {
+  const attempts = [];
+  await page.route('https://worker.invalid/groups/famille/expenses', async route => {
+    const body = JSON.parse(route.request().postData());
+    attempts.push(body);
+    if (attempts.length <= 2) return route.abort('failed');
+    return route.fulfill({ status: 201, json: { expenseId: body.idempotencyKey } });
+  });
+  await login(page);
+  await page.goto('/expenses?action=add');
+  const form = page.locator('app-expense-form');
+  await form.locator('[name=description]').fill('Dépense fictive à reprendre');
+  await form.locator('[name=amount]').fill('10.00');
+  await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
+  await expect(form.getByText(/La réponse a été perdue/)).toBeVisible();
+  await expect(form.locator('[name=description]')).toHaveValue('Dépense fictive à reprendre');
+  await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
+  await expect(form.locator('[name=description]')).toHaveValue('');
+  expect(attempts).toHaveLength(3);
+  expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
+});
+
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
   await login(page);
