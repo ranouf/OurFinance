@@ -163,6 +163,21 @@ test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire
   }
 });
 
+test('D2 · le formulaire montre la devise près du titre et le CTA corail à texte blanc', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses?action=add');
+  const form = page.locator('app-expense-form');
+  await expect(form.getByRole('heading', { name: 'Nouvelle dépense' })).toBeVisible();
+  await expect(form.getByLabel('Devise du groupe : CAD')).toBeVisible();
+  const submit = form.locator('button[type="submit"]');
+  await expect(submit).toBeVisible();
+  const colors = await submit.evaluate(button => {
+    const style = getComputedStyle(button);
+    return { background: style.backgroundColor, foreground: style.color };
+  });
+  expect(colors).toEqual({ background: 'rgb(255, 128, 109)', foreground: 'rgb(255, 255, 255)' });
+});
+
 test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ page }) => {
   await login(page);
   await page.goto('/expenses?action=add');

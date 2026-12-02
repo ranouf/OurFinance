@@ -1,22 +1,17 @@
     <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="editing ? text('editExpense') : text('newExpense')">
-      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-coral" aria-hidden="true"></div>
-      <h2 class="text-2xl font-extrabold tracking-tight">{{ editing ? text('editExpense') : text('newExpense') }}</h2>
+      <div class="flex items-center justify-between gap-3"><h2 class="text-2xl font-extrabold tracking-tight">{{ editing ? text('editExpense') : text('newExpense') }}</h2><span class="shrink-0 rounded-full bg-pop-lavender px-3 py-1 text-sm font-extrabold text-pop-primary-dark" [attr.aria-label]="text('fixedCurrency') + ' : ' + draft.currency">{{ draft.currency }}</span></div>
       @if (editing) { <p class="mt-1 text-sm text-pop-muted">{{ text('authorOnly') }}</p> }
-      <p class="mt-2 text-sm leading-6 text-pop-muted">{{ text('splitHelp') }}</p>
-      <form class="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" (input)="markDraft()" (ngSubmit)="save()">
+      <form class="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" (input)="markDraft()" (ngSubmit)="save()">
         @if (selectedGroupId) {
           <label class="block text-sm font-bold">{{ text('description') }}
             <input #descriptionInput appUiControl class="mt-2 w-full" name="description" [(ngModel)]="draft.description" (ngModelChange)="descriptionError.set(false)" [attr.aria-invalid]="descriptionError() ? 'true' : null" [attr.aria-describedby]="descriptionError() ? 'expense-description-error' : null" aria-required="true" maxlength="160" />
             @if (descriptionError()) { <app-control-errors errorId="expense-description-error" [explicitMessage]="text('descriptionRequired')" /> }
           </label>
-          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+          <div>
             <label class="block text-sm font-bold">{{ text('amount') }}
               <input #amountInput appUiControl class="mt-2 w-full" name="amount" [(ngModel)]="draft.amount" (ngModelChange)="previewRows.set([]); amountError.set('')" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'expense-amount-error' : null" aria-required="true" inputmode="decimal" placeholder="0,00" />
               @if (amountError()) { <app-control-errors errorId="expense-amount-error" [explicitMessage]="displayMessage(amountError())" /> }
             </label>
-            <div class="hidden text-sm font-bold sm:block">{{ text('fixedCurrency') }}
-              <div class="mt-2 min-h-11 rounded-xl border border-pop-border bg-pop-lavender p-3 text-lg font-extrabold text-pop-primary-dark" [attr.aria-label]="text('fixedCurrency')">{{ draft.currency }}</div>
-            </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <app-field class="block min-w-0" controlId="expense-category" [label]="text('category')">
@@ -91,7 +86,7 @@
                 @if (result.net !== 0) { <p class="mt-2 text-xs text-pop-muted">{{ text('impactPending') }}</p> }
               </section>
             }
-            <app-ui-button variant="primary" [block]="true" class="w-full" type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('save') }}</app-ui-button>
+            <app-ui-button variant="coral" [block]="true" class="w-full" type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('save') }}</app-ui-button>
             @if (editing) { <app-ui-button variant="secondary" [block]="true" class="w-full" type="button" (click)="editCancelled.emit()">{{ text('cancelEdit') }}</app-ui-button> }
           } @else { <p class="text-sm text-pop-muted">{{ text('noMembers') }}</p> }
         }
