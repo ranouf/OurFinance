@@ -253,6 +253,43 @@ test('D3 · un membre non auteur ne voit pas les actions de modification', async
   await expect(row.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
 });
 
+test('D3 · la suppression exige confirmation puis actualise l’historique', async ({ page }) => {
+  const emulator = process.env.FIRESTORE_EMULATOR_HOST;
+  expect(emulator).toBeTruthy();
+  const collection = `http://${emulator}/v1/projects/ourfinance-test/databases/(default)/documents/groups/famille/expenses/`;
+  const headers = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  const id = `suppression-fictive-${crypto.randomUUID()}`;
+  const source = await fetch(`${collection}repas`, { headers });
+  expect(source.ok).toBeTruthy();
+  const original = await source.json();
+  const fixture = await fetch(`${collection}${id}`, { method: 'PATCH', headers,
+    body: JSON.stringify({ fields: { ...original.fields, description: { stringValue: 'Suppression fictive' } } }),
+  });
+  expect(fixture.ok).toBeTruthy();
+  try {
+    await page.route(`https://worker.invalid/groups/famille/expenses/${id}`, async route => {
+      expect(route.request().method()).toBe('DELETE');
+      const response = await fetch(`${collection}${id}`, { method: 'DELETE', headers });
+      await route.fulfill({ status: response.status === 200 ? 204 : response.status });
+    });
+    await login(page);
+    await page.goto('/expenses');
+    const row = page.locator(`#expense-${id}`);
+    await expect(row.getByText('Suppression fictive')).toBeVisible();
+    await row.locator('summary').click();
+    await row.getByRole('button', { name: 'Supprimer', exact: true }).click();
+    await expect(row.getByText('Retirer cette dépense des soldes et de l’historique ?')).toBeVisible();
+    await row.getByRole('button', { name: 'Annuler' }).click();
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: 'Supprimer', exact: true }).click();
+    await row.getByRole('button', { name: 'Confirmer' }).click();
+    await expect(row).toHaveCount(0);
+    await expect(page.locator('app-expense-history').getByText('Dépense supprimée de l’historique.')).toBeVisible();
+  } finally {
+    await fetch(`${collection}${id}`, { method: 'DELETE', headers });
+  }
+});
+
 test('D2 · une réponse perdue conserve la saisie et réutilise la clé de création', async ({ page }) => {
   const attempts = [];
   await page.route('https://worker.invalid/groups/famille/expenses', async route => {
