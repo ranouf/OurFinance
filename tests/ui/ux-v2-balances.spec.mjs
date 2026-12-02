@@ -94,6 +94,10 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
     expect(writes).toBe(1);
+    await form.locator('[name=settlementAmount]').fill('4,00');
+    await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
+    await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
+    expect(writes).toBe(1);
     if (testInfo.project.name !== 'desktop') await page.goto('/balances');
     await expect(page.locator('app-balance-summary').locator('strong.text-red-700').first()).toContainText('-2,50');
     await expect(page.locator('app-settlement-history')).toContainText('2,50');
