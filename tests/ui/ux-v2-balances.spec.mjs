@@ -1,0 +1,105 @@
+import { test, expect, login } from './fixtures.mjs';
+import { projectId } from './seed.mjs';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+test('B1 · la page utilise le groupe courant et colore créances et dettes', async ({ page }, testInfo) => {
+  await login(page);
+  await page.goto('/balances');
+  const content = page.locator('main').last();
+  await expect(content.getByRole('heading', { name: 'Équilibrer les comptes' })).toBeVisible();
+  await expect(content).toContainText('Famille recette · CAD');
+  await expect(content.locator('#balanceGroup')).toHaveCount(0);
+  await expect(content.locator('#settlementHistoryGroup')).toHaveCount(0);
+  await expect(content.locator('#settlementGroup')).toHaveCount(0);
+  const summary = content.locator('app-balance-summary');
+  await expect(summary.locator('strong.text-emerald-700')).toContainText('5,00');
+  await expect(summary.locator('strong.text-red-700').first()).toContainText('-5,00');
+  await expect(summary.getByRole('heading', { name: 'Qui doit quoi ?' })).toBeVisible();
+  await expect(summary.getByRole('listitem').last()).toContainText('5,00');
+  if (process.env.PR6_CAPTURE_DIR) {
+    await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-${testInfo.project.name}.png`), fullPage: true });
+    await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-${testInfo.project.name}-viewport.png`) });
+  }
+});
+
+test('B2 · le remboursement mobile ouvre un écran dédié et prévisualise le paiement', async ({ page }, testInfo) => {
+  await login(page);
+  await page.goto('/balances');
+  const record = page.getByRole('link', { name: 'Enregistrer un remboursement' });
+  if (testInfo.project.name === 'desktop') {
+    await expect(record).toBeHidden();
+    await expect(page.locator('app-settlement-form')).toBeVisible();
+  } else {
+    await record.click();
+    await expect(page).toHaveURL(/\/balances\?view=form/);
+    await expect(page.locator('app-balance-summary')).toBeHidden();
+  }
+  const form = page.locator('app-settlement-form');
+  await expect(form.locator('#settlement-recipient')).toBeVisible();
+  await form.locator('#settlement-recipient').click();
+  await expect(form.getByRole('option')).toHaveCount(2);
+  await form.getByRole('option').last().click();
+  await form.locator('[name=settlementAmount]').fill('2,50');
+  await expect(form.getByText('Avant de confirmer')).toBeVisible();
+  await expect(form.getByText('Cet enregistrement ne transfère pas d’argent.')).toBeVisible();
+  if (process.env.PR6_CAPTURE_DIR) {
+    await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-${testInfo.project.name}.png`), fullPage: true });
+  }
+});
+
+test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus que la suggestion', async ({ page }, testInfo) => {
+  await login(page, 'alex@example.invalid');
+  await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
+  const form = page.locator('app-settlement-form');
+  await form.locator('#settlement-recipient').click();
+  await expect(form.getByRole('option')).toHaveCount(2);
+  await form.getByRole('option').last().click();
+  const amount = form.locator('[name=settlementAmount]');
+  await amount.fill('2,50');
+  await expect(form.getByText('Montant restant suggéré')).toBeVisible();
+  await expect(form.getByText('2,50 $').first()).toBeVisible();
+  await amount.fill('6,00');
+  await form.locator('button[type=submit]').click();
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
+});
+
+test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’historique', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Écriture unique dans la fixture Firestore partagée entre projets');
+  const id = `ui-repayment-${crypto.randomUUID()}`;
+  const document = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/groups/famille/settlements/${id}`;
+  let writes = 0;
+  await page.route('https://worker.invalid/groups/famille/settlements', async route => {
+    if (route.request().method() !== 'POST') return route.abort();
+    const body = route.request().postDataJSON();
+    writes++;
+    const saved = await fetch(document, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {
+      date: { stringValue: body.date }, currency: { stringValue: body.currency }, amountMinor: { integerValue: String(body.amountMinor) },
+      fromUserId: { stringValue: body.fromUserId }, toUserId: { stringValue: body.toUserId },
+    } }) });
+    expect(saved.ok).toBeTruthy();
+    await route.fulfill({ status: 201, json: { settlementId: id } });
+  });
+  try {
+    await login(page, 'alex@example.invalid');
+    await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
+    const form = page.locator('app-settlement-form');
+    await form.locator('#settlement-recipient').click();
+    await expect(form.getByRole('option')).toHaveCount(2);
+    await form.getByRole('option').last().click();
+    await form.locator('[name=settlementAmount]').fill('2,50');
+    await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
+    await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
+    expect(writes).toBe(1);
+    if (testInfo.project.name !== 'desktop') await page.goto('/balances');
+    await expect(page.locator('app-balance-summary').locator('strong.text-red-700').first()).toContainText('-2,50');
+    await expect(page.locator('app-settlement-history')).toContainText('2,50');
+    await page.goto('/dashboard');
+    await expect(page.locator('main')).toContainText('2,50');
+  } finally {
+    await fetch(document, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+  }
+});

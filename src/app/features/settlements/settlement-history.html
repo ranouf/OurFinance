@@ -1,0 +1,19 @@
+<section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="t('settlementHistory')">
+      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
+      <h2 class="text-2xl font-extrabold tracking-tight">{{ t('settlementHistory') }}</h2>
+      @if (selectedGroupId) {
+        <app-ui-button variant="primary" class="mt-3" type="button" [disabled]="busy()" (click)="refresh()">{{ t('refresh') }}</app-ui-button>
+        @if (entries().length) {
+          <ul class="mt-5 space-y-3">
+            @for (entry of entries(); track entry.id) {
+              <li class="rounded-2xl border border-pop-border bg-pop-surface p-4 text-sm shadow-sm">
+                <div class="flex items-center justify-between gap-3"><span class="min-w-0 break-all font-bold">{{ memberLabel(entry.fromUserId) }} → {{ memberLabel(entry.toUserId) }}</span><span class="shrink-0 font-extrabold text-pop-primary-dark">{{ amount(entry) }}</span></div>
+                <p class="mt-1 text-pop-muted">{{ displayDate(entry.date) }}</p>
+              </li>
+            }
+          </ul>
+          @if (hasMore()) { <app-ui-button variant="secondary" class="mt-3" type="button" [disabled]="busy()" (click)="loadMore()">{{ t('showMore') }}</app-ui-button> }
+        } @else if (!busy() && !message()) { <p class="mt-5 rounded-2xl bg-pop-lavender p-5 text-sm text-pop-muted">{{ t('noSettlement') }}</p> }
+      }
+      @if (message()) { <app-ui-alert variant="error" class="mt-4">{{ message() }}</app-ui-alert> }
+    </section>
