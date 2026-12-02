@@ -7,7 +7,7 @@ import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { App } from './app';
 import { LoginPage } from './login-page';
 import { groupMemberCountLabel, language, t } from './shared/utils/i18n';
@@ -23,13 +23,7 @@ import { QrInvitationPanel } from './features/groups/qr-invitation-panel';
 import { InviteAcceptanceCard } from './features/groups/invite-acceptance-card';
 import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
-import { ReceiptCleanupPanel } from './features/expenses/receipt-cleanup-panel';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
-import { ActivityHistory } from './features/activity/activity-history';
-import { ExportPanel } from './features/import-export/export-panel';
-import { ImportPanel } from './features/import-export/import-panel';
-import { RestorePanel } from './features/import-export/restore-panel';
-import { ProfilePanel } from './features/profile/profile-panel';
 import { validateInviteLink } from './core/firebase/pending-invite';
 
 @Component({
@@ -281,26 +275,6 @@ export class GroupsPage {
   `,
 })
 export class StatisticsPage { readonly app = inject(App); readonly t = t; }
-
-@Component({
-  imports: [UiButton, ProfilePanel, ActivityHistory, ExportPanel, ImportPanel, RestorePanel, ReceiptCleanupPanel],
-  template: `
-    <div class="mx-auto max-w-5xl space-y-5"><h1 class="text-3xl font-black">{{ t('navAccount') }}</h1>
-      @if (app.firebaseApp && app.auth?.user(); as user) {
-        <app-profile-panel [user]="user" [firebaseApp]="app.firebaseApp" />
-        @if (app.groups().length) {
-          <div id="activity"><app-activity-history [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" (groupChange)="app.requestGroupSelection($event)" /></div>
-          <app-export-panel id="export-history" [groups]="app.groups()" [preferredGroupId]="exportGroupId" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
-          @if (app.workerUrl) { <app-import-panel id="import-expenses" [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
-            <app-restore-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
-            <app-receipt-cleanup-panel [groups]="app.groups()" [user]="user" [workerUrl]="app.workerUrl" /> }
-        }
-      }
-      <app-ui-button variant="secondary"  type="button" (click)="app.logout()">{{ t('logout') }}</app-ui-button>
-    </div>
-  `,
-})
-export class AccountPage { readonly app = inject(App); readonly t = t; readonly exportGroupId = inject(ActivatedRoute).snapshot.queryParamMap.get('exportGroup') ?? ''; }
 
 @Component({
   imports: [InviteAcceptanceCard, LoginPage, UiButton, UiAlert],
