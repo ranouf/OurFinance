@@ -16,7 +16,7 @@
         <div class="mt-3 rounded-xl border border-pop-border bg-pop-surface p-3" role="region" [attr.aria-label]="text('receiptPreview')">
           <img class="max-h-64 max-w-full rounded-lg object-contain" [src]="pendingUrl()" [alt]="text('receiptPreview')" />
           <div class="mt-3 flex flex-wrap gap-2">
-            <app-ui-button variant="primary" type="button" [disabled]="busy()" (click)="upload()">{{ busy() ? text('receiptUploading') : text('confirmReceipt') }}</app-ui-button>
+            <app-ui-button variant="primary" type="button" [disabled]="busy() || uploadCheckPending()" (click)="upload()">{{ busy() ? text('receiptUploading') : text('confirmReceipt') }}</app-ui-button>
             <app-ui-button variant="secondary" type="button" [disabled]="busy()" (click)="clearPending()">{{ text('cancelReceipt') }}</app-ui-button>
           </div>
         </div>
