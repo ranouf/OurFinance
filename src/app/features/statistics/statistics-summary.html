@@ -1,10 +1,11 @@
-<section class="mt-2 min-w-0 text-pop-text" [attr.aria-label]="text('title')">
-      <h2 class="sr-only">{{ text('title') }}</h2>
-      <p class="sr-only">{{ text('intro') }}</p>
-      <div class="flex flex-wrap items-end gap-3 sm:justify-end">
+<section class="min-w-0 text-pop-text" [attr.aria-label]="text('title')">
+      <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1></div>
+        <div class="flex flex-wrap items-end gap-3">
         @if (selectedGroupId) { <app-ui-period-range [range]="range" (rangeChange)="setRange($event)" />
           <app-ui-button variant="ghost" type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button> }
-      </div>
+        </div>
+      </header>
       @if (selectedGroupId) {
         @for (row of statistics(); track row.currency) {
           <div class="mt-4 text-sm">
@@ -12,7 +13,7 @@
             <dl class="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 md:grid-cols-4">
               <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('spent') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.spentMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-peach p-4"><dt class="text-pop-muted">{{ text('paid') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myPaidMinor, row.currency) }}</dd></div>
-              <div class="rounded-2xl bg-pop-mint-soft p-4"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
+              <div class="rounded-2xl p-4" [class.bg-pop-mint-soft]="row.myBalanceMinor > 0" [class.bg-red-50]="row.myBalanceMinor < 0" [class.bg-pop-lavender]="!row.myBalanceMinor"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold" [class.text-emerald-700]="row.myBalanceMinor > 0" [class.text-red-700]="row.myBalanceMinor < 0">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('owed') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myOwedMinor, row.currency) }}</dd></div>
             </dl>
             @if (charts()[row.currency]; as chart) { <app-statistics-charts [data]="chart" [currency]="row.currency" [userId]="user?.uid ?? ''" [groupId]="selectedGroupId" [range]="range" [memberNames]="memberNames" /> }

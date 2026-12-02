@@ -6,7 +6,7 @@ import type { User } from 'firebase/auth';
 import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group } from '../../core/firebase/group-model';
 import { formatMinorExact } from '../../shared/utils/currency';
-import { locale } from '../../shared/utils/i18n';
+import { locale, t } from '../../shared/utils/i18n';
 import { type ExpenseLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
 import { type ChartData } from './chart-data';
 import { UiPeriodRange, type UiAppliedRange } from '../../shared/components/ui-period-range/ui-period-range';
@@ -26,6 +26,7 @@ import { readStatisticsPeriod, saveStatisticsPeriod } from './statistics-period-
 export class StatisticsSummary implements OnChanges {
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
+  @Input() groupLabel = '';
   @Input() memberNames: Readonly<Record<string, string>> = {};
   @Input() settlementAvailable = false;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
@@ -44,6 +45,7 @@ export class StatisticsSummary implements OnChanges {
   private settlements: SettlementLedgerEntry[] = [];
   private requestId = 0;
   readonly text = statisticsText;
+  readonly t = t;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp) this.service = new BalanceService(this.firebaseApp);
