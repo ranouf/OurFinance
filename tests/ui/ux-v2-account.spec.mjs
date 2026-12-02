@@ -51,6 +51,11 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
     await expect(account.locator(panel)).toBeVisible();
     if (view === 'export') await expect(account.locator('#export-kind')).toContainText('CSV de consultation');
     if (view === 'backup') await expect(account.locator('#export-kind')).toContainText('Sauvegarde V2');
+    if (view === 'backup' && (page.viewportSize()?.width ?? 0) <= 390) {
+      const panelWidth = await account.locator(panel).evaluate(element => element.getBoundingClientRect().width);
+      const buttonWidth = await account.getByRole('button', { name: 'Télécharger la sauvegarde' }).evaluate(element => element.getBoundingClientRect().width);
+      expect(buttonWidth).toBeGreaterThan(panelWidth * 0.75);
+    }
     await capture(page, testInfo.project.name, view);
   }
 });

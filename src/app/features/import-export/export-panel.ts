@@ -33,7 +33,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
         </app-field>
         @if (kind === 'zip' || kind === 'zip-v2') { <p class="rounded-xl bg-pop-peach p-3 text-sm text-pop-text">{{ t('exportPrivate') }}</p> }
         @if (kind === 'zip-v2') { <p class="text-sm text-pop-muted">{{ t('exportV2Owner') }}</p> }
-        <app-ui-button variant="primary"  type="button"
+        <app-ui-button variant="primary" class="ui-form-action" type="button"
           [disabled]="busy() || !groupId || !user?.emailVerified || (kind === 'zip-v2' && !isOwner())" (click)="download()">
           {{ busy() ? t('exportPreparing') : actionLabel || t('exportDownload') }}
         </app-ui-button>

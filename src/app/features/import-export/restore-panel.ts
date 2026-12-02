@@ -36,7 +36,7 @@ interface RestoreDiffCounts { readonly create: number; readonly replace: number;
           <input #restoreFileInput appUiControl class="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark" type="file" [disabled]="outcomePending()"
             accept=".zip,application/zip" [attr.aria-invalid]="message() === 'restoreInvalid' ? 'true' : null" [attr.aria-describedby]="message() === 'restoreInvalid' ? 'restoreFeedback' : null" (change)="selectFile($event)" />
         </label>
-        <app-ui-button variant="outline"  type="button"
+        <app-ui-button variant="outline" class="ui-form-action" type="button"
           [disabled]="busy() || outcomePending() || !groupId || !selectedFile || !user?.emailVerified" (click)="previewFile()">
           {{ busy() ? t('exportPreparing') : t('restorePreview') }}
         </app-ui-button>
@@ -62,7 +62,7 @@ interface RestoreDiffCounts { readonly create: number; readonly replace: number;
               <input appUiControl class="mt-1 w-full" type="text" name="restoreConfirmation"
                 [(ngModel)]="confirmation" autocomplete="off" />
             </label>
-            <app-ui-button variant="danger" class="mt-3" type="button"
+            <app-ui-button variant="danger" class="ui-form-action mt-3" type="button"
               [disabled]="busy() || !diff() || confirmation !== selectedGroupName() || outcomePending()"
               (click)="restore()">{{ t('restoreAction') }}</app-ui-button>
           </div>
@@ -72,19 +72,21 @@ interface RestoreDiffCounts { readonly create: number; readonly replace: number;
             @if (outcomePending() || message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') { <span class="break-all">{{ attemptId() }}</span> }
           </app-ui-alert>
           @if (message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') {
-            <app-ui-button variant="outline"  type="button"
+            <app-ui-button variant="outline" class="ui-form-action" type="button"
               [disabled]="busy()" (click)="restore()">{{ t(message() === 'restorePreparedQuota' ? 'restoreQuotaRetry' : 'restorePreparedRetry') }}</app-ui-button>
           }
           @if (outcomePending()) {
-            <app-ui-button variant="outline" type="button" [disabled]="busy()" (click)="checkOutcome()">{{ t('restoreCheckOutcome') }}</app-ui-button>
+            <app-ui-button variant="outline" class="ui-form-action" type="button" [disabled]="busy()" (click)="checkOutcome()">{{ t('restoreCheckOutcome') }}</app-ui-button>
           }
           @if (message() === 'restoreDone' || message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
-            <app-ui-button variant="outline"  type="button"
+            <div class="ui-form-actions">
+            <app-ui-button variant="outline" type="button"
               (click)="reload()">{{ t('restoreReload') }}</app-ui-button>
             @if (message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
-              <app-ui-button variant="outline" class="ml-2" type="button"
+              <app-ui-button variant="outline" type="button"
                 [disabled]="busy()" (click)="retryCleanup()">{{ t('restoreCleanupRetry') }}</app-ui-button>
             }
+            </div>
           }
         }
       </div>
