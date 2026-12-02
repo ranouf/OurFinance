@@ -10,6 +10,10 @@ async function capture(page, project, name) {
 
 test('A1 · Compte sépare profil, préférences, sécurité, activité et données', async ({ page }, testInfo) => {
   await login(page);
+  await page.locator('header details summary').click();
+  await capture(page, testInfo.project.name, 'profile-menu');
+  await page.locator('header details').getByRole('link', { name: 'Profil', exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
   await page.goto('/account');
   const account = page.locator('main').last();
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
@@ -37,6 +41,10 @@ test('A1 · Compte sépare profil, préférences, sécurité, activité et donn�
   await capture(page, testInfo.project.name, 'activity');
 
   await page.goto('/account/data');
+  const dataNav = account.getByRole('navigation', { name: 'Données' });
+  await expect(dataNav.locator('a')).toHaveCount(4);
+  const tabPositions = await dataNav.locator('a').evaluateAll(links => links.map(link => link.offsetTop));
+  expect(new Set(tabPositions).size).toBe(1);
   for (const [view, panel] of [['import', 'app-import-panel'], ['export', 'app-export-panel'], ['backup', 'app-export-panel'], ['restore', 'app-restore-panel']]) {
     await account.getByRole('link', { name: { import: 'Importer', export: 'Exporter', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/account/data\\?view=${view}`));
