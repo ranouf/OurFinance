@@ -62,6 +62,7 @@ export class ExpenseForm implements OnChanges {
   readonly memberNames = signal<Record<string, string>>({});
   readonly customCategories = signal<CustomCategory[]>([]);
   readonly busy = signal(false);
+  readonly loadingGroup = signal(false);
   readonly message = signal('');
   readonly paymentError = signal(false);
   readonly amountError = signal('');
@@ -114,6 +115,7 @@ export class ExpenseForm implements OnChanges {
   }
   clearValues(): void { this.previewRows.set([]); this.draft.rows.forEach(row => row.value = ''); }
   async loadGroup(): Promise<void> {
+    this.loadingGroup.set(true);
     this.draftDirty.set(false);
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
@@ -121,7 +123,7 @@ export class ExpenseForm implements OnChanges {
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
-    if (!group || !this.service || !this.user) return;
+    if (!group || !this.service || !this.user) { this.loadingGroup.set(false); return; }
     this.draft.currency = group.currency;
     try {
       await this.loadCategories();
@@ -157,6 +159,7 @@ export class ExpenseForm implements OnChanges {
         this.changeDetector.markForCheck();
       }
     } catch { if (requestId === this.groupRequestId) this.message.set('membersUnavailable'); }
+    finally { if (requestId === this.groupRequestId) this.loadingGroup.set(false); }
   }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return this.text('me');

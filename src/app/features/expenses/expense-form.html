@@ -1,7 +1,8 @@
     <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="editing ? text('editExpense') : text('newExpense')">
       <div class="flex items-center justify-between gap-3"><h2 class="text-2xl font-extrabold tracking-tight">{{ editing ? text('editExpense') : text('newExpense') }}</h2><span class="shrink-0 rounded-full bg-pop-lavender px-3 py-1 text-sm font-extrabold text-pop-primary-dark" [attr.aria-label]="text('fixedCurrency') + ' : ' + draft.currency">{{ draft.currency }}</span></div>
       @if (editing) { <p class="mt-1 text-sm text-pop-muted">{{ text('authorOnly') }}</p> }
-      <form class="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" (input)="markDraft()" (ngSubmit)="save()">
+      @if (loadingGroup()) { <p class="mt-5 text-sm text-pop-muted" role="status">{{ text('loadingGroup') }}</p> }
+      @else { <form class="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" (input)="markDraft()" (ngSubmit)="save()">
         @if (selectedGroupId) {
           <label class="block text-sm font-bold">{{ text('description') }}
             <input #descriptionInput appUiControl class="mt-2 w-full" name="description" [(ngModel)]="draft.description" (ngModelChange)="descriptionError.set(false)" [attr.aria-invalid]="descriptionError() ? 'true' : null" [attr.aria-describedby]="descriptionError() ? 'expense-description-error' : null" aria-required="true" maxlength="160" />
@@ -90,6 +91,6 @@
             @if (editing) { <app-ui-button variant="secondary" [block]="true" class="w-full" type="button" (click)="editCancelled.emit()">{{ text('cancelEdit') }}</app-ui-button> }
           } @else { <p class="text-sm text-pop-muted">{{ text('noMembers') }}</p> }
         }
-      </form>
+      </form> }
       @if (message() && !paymentError() && !amountError() && !descriptionError()) { <app-ui-alert class="mt-4" [variant]="message() === 'saved' || message() === 'updated' ? 'success' : 'error'">{{ displayMessage(message()) }}</app-ui-alert> }
     </section>
