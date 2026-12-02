@@ -1,0 +1,5 @@
+@media (max-width: 767px) {
+  .account-index .account-detail { display: none; }
+  .account-section .account-navigation { display: none; }
+  .account-index .account-back { display: none; }
+}

@@ -12,7 +12,8 @@ export const routes: Routes = [
   { path: 'expenses', loadComponent: () => import('./features/expenses/expenses-page').then(m => m.ExpensesPage), canDeactivate: [(component: ExpensesPage | null) => component?.app.confirmLeaveExpensePage() ?? true] },
   { path: 'statistics', loadComponent: () => import('./app-pages').then(m => m.StatisticsPage) },
   { path: 'balances', loadComponent: () => import('./features/balances/balances-page').then(m => m.BalancesPage) },
-  { path: 'account', loadComponent: () => import('./app-pages').then(m => m.AccountPage) },
+  { path: 'account', loadComponent: () => import('./features/account/account-page').then(m => m.AccountPage) },
+  { path: 'account/:section', loadComponent: () => import('./features/account/account-page').then(m => m.AccountPage) },
   ...(isDevMode() ? galleryRoutes : []),
   { path: '**', redirectTo: 'dashboard' },
 ];

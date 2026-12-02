@@ -1,0 +1,49 @@
+import { Component, computed, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { App } from '../../app';
+import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { t } from '../../shared/utils/i18n';
+import { ProfilePanel } from '../profile/profile-panel';
+import { ActivityHistory } from '../activity/activity-history';
+import { ExportPanel } from '../import-export/export-panel';
+import { ImportPanel } from '../import-export/import-panel';
+import { RestorePanel } from '../import-export/restore-panel';
+import { ReceiptCleanupPanel } from '../expenses/receipt-cleanup-panel';
+import { accountText } from './account-text';
+
+type AccountSection = 'profile' | 'preferences' | 'security' | 'activity' | 'data';
+type DataView = 'import' | 'export' | 'backup' | 'restore';
+const sections: readonly AccountSection[] = ['profile', 'preferences', 'security', 'activity', 'data'];
+const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore'];
+
+@Component({
+  imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ActivityHistory, ExportPanel, ImportPanel, RestorePanel, ReceiptCleanupPanel],
+  templateUrl: './account-page.html',
+  styleUrl: './account-page.css',
+})
+export class AccountPage {
+  readonly app = inject(App);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
+  readonly explicitSection = computed(() => sections.includes(this.params().get('section') as AccountSection));
+  readonly section = computed<AccountSection>(() => this.explicitSection() ? this.params().get('section') as AccountSection : 'profile');
+  readonly view = computed<DataView>(() => dataViews.includes(this.query().get('view') as DataView) ? this.query().get('view') as DataView : 'import');
+  readonly exportGroupId = computed(() => this.query().get('exportGroup') ?? this.app.selectedGroupId());
+  readonly text = accountText;
+  readonly t = t;
+  readonly sectionKeys = sections;
+  readonly dataViewKeys = dataViews;
+
+  constructor() {
+    effect(() => {
+      const old = this.fragment();
+      const destination: Record<string, string> = { activity: '/account/activity', 'import-expenses': '/account/data?view=import', 'export-history': '/account/data?view=export' };
+      if (old && destination[old]) void this.router.navigateByUrl(destination[old], { replaceUrl: true });
+    });
+  }
+}
