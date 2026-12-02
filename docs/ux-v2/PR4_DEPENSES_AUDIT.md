@@ -10,9 +10,9 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Purge des données lors du changement de groupe/compte | Partiel | `ngOnChanges` purge désormais l'historique si le groupe global disparaît ou si le compte change ; générations `requestId`, `filterRequestId` et `contextVersion` ; contrôler encore les callbacks de commentaires, détail et mutations. |
 | Chronologie décroissante, date ISO et curseur Firestore | Présent | `expense-service.ts` emploie `orderBy('date','desc')`, `startAfter(snapshot)`, bornes inclusives ; test pagination réelle à compléter. |
 | Déduplication et recherche sur cinq pages | Présent | `expense-history.ts` filtre sur pages du groupe et déduplique les ID ; preuve UI de la cinquième page absente. |
-| Recherche par description et `?search=` depuis l'accueil | Partiel | Champ et recherche présents ; vérifier le passage du paramètre URL et sa conservation. |
+| Recherche par description et `?search=` depuis l'accueil | Vérifié localement | Playwright ouvre `/expenses?search=Repas`, voit la ligne et le chip actif, puis vérifie l'état sans résultat pour un terme absent. |
 | Filtres période, catégorie, participant | Présent | Champs dans `expense-history.html` ; tests UI seulement pour recherche. |
-| Chips retirables et réinitialisation | Présent | Test UI D1 pour recherche ; dates, catégorie, participant à couvrir. |
+| Chips retirables et réinitialisation | Vérifié localement | Tests UI D1 pour recherche, catégorie, participant et borne de période ; chaque chip se retire et la liste revient. Le bouton de réinitialisation est aussi testé. |
 | Compteur de lignes examinées, suite de recherche, états vides distincts | Partiel | Compteur et `hasMore` présents ; les dates entrent dans `hasFilter()` ; historique vide et recherche sans résultat ont désormais des messages distincts et un test UI à quatre largeurs. États de chargement et page suivante à compléter. |
 | « Actualiser » en cas d'écritures concurrentes | Corrigé localement | Commande explicite ajoutée à l'historique ; tester son comportement après pagination et mutation concurrente. |
 | Ligne : catégorie illustrée, date, montant/devise, payeurs, contexte personnel | Partiel | Icône/couleur, date, description, montant et payeur(s) présents ; information personnelle éventuelle absente de la ligne. |
@@ -33,7 +33,7 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Brouillon protégé à la navigation/changement de groupe | Partiel | `expenseDraftActive` alimente le shell ; confirmer fermeture du formulaire mobile et changement de compte. |
 | Détail dédié mobile et panneau desktop | Présent | `detailOpen` masque la liste/éditeur ; tests D3 à plusieurs largeurs. |
 | Détail : catégorie, date, groupe/devise, total, payeurs, parts, impact | Partiel | Données et impact affichés ; groupe/devise seulement dans en-tête, pas explicitement dans le détail. |
-| Retour au détail sans perte des filtres, page, scroll et focus | À corriger | Bouton retour présent ; restauration complète non démontrée. |
+| Retour depuis le détail sans perte des filtres, page, scroll et focus | Partiel | Le bouton retour rend le focus à la ligne sélectionnée dans un test Playwright mobile ; les filtres restent en mémoire. Vérifier encore la pagination et la position après plusieurs pages. |
 | Commentaires : lecture, ajout, auteur/date, pagination, reprise idempotente | Partiel | `comment-panel.ts` implémente ces actions ; test UI d'échec puis reprise avec la même clé aux quatre largeurs. Lecture paginée et affichage auteur/date à couvrir. |
 | Commentaire : erreur conserve le texte, aucun bouton supprimer | Présent | Test UI d'échec et reprise aux quatre largeurs ; texte conservé après refus, aucun bouton supprimer. |
 | Reçu : JPEG/PNG/photo, aperçu, confirmation, accès privé | Présent | `receipt-panel.html`, Worker ; essai réel TEST membre/tiers/révoqué consigné dans PR #314. |

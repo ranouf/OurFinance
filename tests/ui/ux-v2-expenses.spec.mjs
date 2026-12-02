@@ -98,6 +98,53 @@ test('D1 · un groupe vide n’est pas présenté comme une recherche sans résu
   await expect(history.getByText('Repas de recette')).toHaveCount(0);
 });
 
+test('D1 · la recherche venant de l’accueil applique le paramètre URL', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses?search=Repas');
+  const history = page.locator('app-expense-history');
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+  await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toBeVisible();
+  await page.goto('/expenses?search=Introuvable');
+  await expect(history.getByText('Aucune dépense correspondante.')).toBeVisible();
+});
+
+test('D1 · une catégorie filtrée reste visible et peut être retirée', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.locator('#history-category').click();
+  await history.getByRole('option', { name: /Transport/ }).click();
+  await expect(history.getByText('Aucune dépense correspondante.')).toBeVisible();
+  await expect(history.getByRole('button', { name: 'Retirer le filtre Catégorie' })).toBeVisible();
+  await history.getByRole('button', { name: 'Retirer le filtre Catégorie' }).click();
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
+test('D1 · le filtre participant est affiché puis retiré sans changer de groupe', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByText('Plus de filtres').click();
+  await history.locator('#history-participant').click();
+  await history.getByRole('option', { name: 'Moi', exact: true }).click();
+  await expect(history.getByRole('button', { name: 'Retirer le filtre Participant' })).toBeVisible();
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+  await history.getByRole('button', { name: 'Retirer le filtre Participant' }).click();
+  await expect(history.getByRole('button', { name: 'Retirer le filtre Participant' })).toHaveCount(0);
+});
+
+test('D1 · la période inclusive peut être retirée sans perdre la liste', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByText('Plus de filtres').click();
+  await history.locator('[name=historyFrom]').fill('2026-11-20');
+  await expect(history.getByText('Aucune dépense correspondante.')).toBeVisible();
+  await expect(history.getByRole('button', { name: 'Retirer le filtre Du' })).toBeVisible();
+  await history.getByRole('button', { name: 'Retirer le filtre Du' }).click();
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
 test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire', async ({ page }) => {
   await login(page);
   for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
@@ -160,6 +207,17 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toHaveValue('Repas');
   await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toBeVisible();
   await expect(history.locator('#expense-repas summary')).toBeFocused();
+});
+
+test('D3 · fermer le détail rend le focus à la dépense sélectionnée', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const row = page.locator('#expense-repas summary');
+  await row.click();
+  await expect(page.getByRole('button', { name: /Historique des dépenses/ })).toBeVisible();
+  await page.getByRole('button', { name: /Historique des dépenses/ }).click();
+  await expect(row).toBeFocused();
+  await expect(page.locator('#expense-repas details')).not.toHaveAttribute('open');
 });
 
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
