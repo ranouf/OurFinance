@@ -179,6 +179,11 @@ test('D2 · le formulaire montre la devise près du titre et le CTA corail à te
 });
 
 test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ page }) => {
+  const requests = [];
+  await page.route('https://worker.invalid/groups/famille/expenses', async route => {
+    requests.push(JSON.parse(route.request().postData()));
+    await route.fulfill({ status: 201, json: { expenseId: requests[0].idempotencyKey } });
+  });
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
@@ -204,6 +209,11 @@ test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ p
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toHaveCount(0);
   await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
   await expect(form.getByRole('region', { name: 'Impact de cette dépense' }).getByText('4,00 $')).toBeVisible();
+  await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
+  await expect(form.locator('[name=description]')).toHaveValue('');
+  expect(requests).toHaveLength(1);
+  expect(requests[0].payments.map(payment => payment.amountMinor).sort((a, b) => a - b)).toEqual([400, 601]);
+  expect(requests[0].amountMinor).toBe(1001);
 });
 
 test('D3 · le détail distingue l’impact de l’opération du solde global', async ({ page }) => {
