@@ -21,6 +21,7 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
   @Input({ required: true }) groupOwnerId = '';
   readonly receipts = signal<Receipt[]>([]);
   readonly busy = signal(false);
+  readonly uploading = signal(false);
   readonly message = signal('');
   readonly imageUrl = signal('');
   readonly pendingUrl = signal('');
@@ -34,8 +35,8 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) this.service = new ReceiptService(this.firebaseApp, this.workerUrl);
-    if (changes['readOnly'] && this.readOnly) { this.contextVersion++; this.closeImage(); this.clearPending(); this.busy.set(false); }
-    if (changes['groupId'] || changes['expenseId'] || changes['user']) { this.contextVersion++; this.closeImage(); this.clearPending(); this.receipts.set([]); this.busy.set(false); void this.refresh(); }
+    if (changes['readOnly'] && this.readOnly) { this.contextVersion++; this.closeImage(); this.clearPending(); this.busy.set(false); this.uploading.set(false); }
+    if (changes['groupId'] || changes['expenseId'] || changes['user']) { this.contextVersion++; this.closeImage(); this.clearPending(); this.receipts.set([]); this.busy.set(false); this.uploading.set(false); void this.refresh(); }
   }
   ngOnDestroy(): void { this.contextVersion++; this.closeImage(); this.clearPending(); }
   closeImage(): void { if (this.imageUrl()) URL.revokeObjectURL(this.imageUrl()); this.imageUrl.set(''); }
@@ -85,6 +86,7 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
     const service = this.service;
     const knownIds = new Set(this.receipts().map(receipt => receipt.id));
     this.busy.set(true);
+    this.uploading.set(true);
     try {
       const result = await publishThenRefresh(
         () => service.upload(user, groupId, expenseId, file),
@@ -102,7 +104,7 @@ export class ReceiptPanel implements OnChanges, OnDestroy {
         await this.refresh();
       } else this.message.set(error instanceof Error ? error.message : 'receiptAddFailed');
     }
-    finally { if (version === this.contextVersion) this.busy.set(false); }
+    finally { if (version === this.contextVersion) { this.busy.set(false); this.uploading.set(false); } }
   }
 
   async view(receipt: Receipt): Promise<void> {
