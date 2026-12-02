@@ -52,12 +52,13 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   })), localId);
   await page.goto('/statistics');
   const summary = page.locator('app-statistics-summary');
+  await expect(page.locator('app-balance-summary, app-settlement-form, app-settlement-history')).toHaveCount(0);
   await expect(summary.getByText('10,01', { exact: false }).first()).toBeVisible();
   await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).toContainText('Moi');
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).not.toContainText(localId.slice(0, 8));
   await expect(summary.locator('dd.text-emerald-700')).toContainText('5,00');
-  await expect(summary.getByRole('link', { name: /Équilibrer les comptes/ })).toHaveAttribute('href', '#settlement-form');
+  await expect(summary.getByRole('link', { name: /Équilibrer les comptes/ })).toHaveAttribute('href', '/balances');
   if (process.env.PR5_CAPTURE_DIR) {
     const base = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/groups/famille/expenses/`;
     const payments = amount => ({ arrayValue: { values: [{ mapValue: { fields: { userId: { stringValue: localId }, amountMinor: { integerValue: String(amount) } } } }] } });
