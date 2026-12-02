@@ -2,7 +2,7 @@
       <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1></div>
         <div class="flex flex-wrap items-end gap-3">
-        @if (selectedGroupId) { <app-ui-period-range [range]="range" (rangeChange)="setRange($event)" />
+        @if (selectedGroupId) { <app-ui-period-range [compact]="true" [range]="range" (rangeChange)="setRange($event)" />
           <app-ui-button variant="ghost" type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button> }
         </div>
       </header>

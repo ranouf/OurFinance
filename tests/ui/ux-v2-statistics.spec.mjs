@@ -14,7 +14,10 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   if (testInfo.project.name === 'desktop') {
     const title = await statistics.getByRole('heading', { name: 'Statistiques' }).boundingBox();
     const picker = await trigger.boundingBox();
-    expect(Math.abs(title.y - picker.y)).toBeLessThan(35);
+    const groupLabel = await statistics.locator('header p').first().boundingBox();
+    const periodLabel = await statistics.getByText('Période', { exact: true }).boundingBox();
+    expect(Math.abs(title.y - picker.y)).toBeLessThan(20);
+    expect(Math.abs(groupLabel.y - periodLabel.y)).toBeLessThan(10);
   }
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Choisir une période' });

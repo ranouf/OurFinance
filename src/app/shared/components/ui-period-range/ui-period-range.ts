@@ -21,6 +21,7 @@ export class UiPeriodRange implements OnDestroy {
   @ViewChild('trigger') trigger?: ElementRef<HTMLButtonElement>;
   @ViewChild('dialog') dialog?: ElementRef<HTMLElement>;
   @Input() range: UiAppliedRange = { start: localDateIso(new Date()), end: localDateIso(new Date()), unit: 'days' };
+  @Input() compact = false;
   @Output() readonly rangeChange = new EventEmitter<UiAppliedRange>();
   readonly months = Array.from({ length: 12 }, (_, index) => index);
   readonly today = localDateIso(new Date());
