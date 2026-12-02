@@ -17,7 +17,7 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | « Actualiser » en cas d'écritures concurrentes | Corrigé localement | Commande explicite ajoutée à l'historique ; tester son comportement après pagination et mutation concurrente. |
 | Ligne : catégorie illustrée, date, montant/devise, payeurs, contexte personnel | Partiel | Icône/couleur, date, description, montant et payeur(s) présents ; information personnelle éventuelle absente de la ligne. |
 | Total journalier seulement si exact | Conforme par omission | Aucun total journalier affiché. |
-| Filtres, page, sélection et scroll préservés au retour | À corriger | `closeDetail()` conserve les lignes, mais `refresh()` efface sélection et pages ; pas de restauration explicite du défilement. |
+| Filtres, page, sélection et scroll préservés au retour | Partiel | `closeDetail()` conserve les lignes, rétablit la position et rend le focus à la ligne ; test UI du filtre et du focus à quatre largeurs. Pagination et défilement après plusieurs pages à prouver ; `refresh()` invalide volontairement les pages après mutation ou changement de filtre. |
 | Création rapide : description, montant, catégorie, date du jour, payeur courant | Présent | `expense-form.html` et `expense-form.ts` ; mesurer le temps indicatif de 15 s. |
 | Dernière répartition valide par utilisateur/groupe et valeur de chaque part visible | Présent | Chargement par groupe et résumé chiffré ; tests UI couvrent un seul exemple. |
 | Édition de la répartition sans perte du formulaire | Présent | Panneau `splitEditorOpen` ; test des cinq modes et du retour au résumé à compléter. |
@@ -34,8 +34,8 @@ Références : `UX_SPECIFICATION_V2.md` §2, §6, §10–13 ; `ux-v2/PR4_DEPENSE
 | Détail dédié mobile et panneau desktop | Présent | `detailOpen` masque la liste/éditeur ; tests D3 à plusieurs largeurs. |
 | Détail : catégorie, date, groupe/devise, total, payeurs, parts, impact | Partiel | Données et impact affichés ; groupe/devise seulement dans en-tête, pas explicitement dans le détail. |
 | Retour au détail sans perte des filtres, page, scroll et focus | À corriger | Bouton retour présent ; restauration complète non démontrée. |
-| Commentaires : lecture, ajout, auteur/date, pagination, reprise idempotente | Partiel | `comment-panel.ts` implémente ces actions ; aucune preuve UI intégrée dans PR #314. |
-| Commentaire : erreur conserve le texte, aucun bouton supprimer | Présent | Brouillon conservé et pas de suppression ; test d'erreur à faire. |
+| Commentaires : lecture, ajout, auteur/date, pagination, reprise idempotente | Partiel | `comment-panel.ts` implémente ces actions ; test UI d'échec puis reprise avec la même clé aux quatre largeurs. Lecture paginée et affichage auteur/date à couvrir. |
+| Commentaire : erreur conserve le texte, aucun bouton supprimer | Présent | Test UI d'échec et reprise aux quatre largeurs ; texte conservé après refus, aucun bouton supprimer. |
 | Reçu : JPEG/PNG/photo, aperçu, confirmation, accès privé | Présent | `receipt-panel.html`, Worker ; essai réel TEST membre/tiers/révoqué consigné dans PR #314. |
 | Reçu : réencodage sans EXIF et validation stricte Worker | Partiel | Contrat dans service/Worker ; les tests de fichier GPS synthétique via interface et API restent à prouver pour ce PR. |
 | Reçu : progression visible | À corriger | État « Téléversement… », aucune progression quantifiée. |

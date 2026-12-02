@@ -103,6 +103,8 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   await login(page);
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
+  await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('Repas');
+  await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
   await history.getByText('Repas de recette').click();
   await expect(history.getByRole('button', { name: 'Historique des dépenses' })).toBeVisible();
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeHidden();
@@ -114,6 +116,9 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   await expect(impact.getByText('Effet de cette dépense avant remboursements. Le solde actuel du groupe peut différer.')).toBeVisible();
   await history.getByRole('button', { name: 'Historique des dépenses' }).click();
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeVisible();
+  await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toHaveValue('Repas');
+  await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toBeVisible();
+  await expect(history.locator('#expense-repas summary')).toBeFocused();
 });
 
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
@@ -138,4 +143,25 @@ test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique'
   const buttonBounds = await addButton.boundingBox();
   expect(expenseBounds && buttonBounds).toBeTruthy();
   expect(expenseBounds.y + expenseBounds.height).toBeLessThan(buttonBounds.y);
+});
+
+test('D3 · un commentaire en échec garde le texte et reprend avec la même clé', async ({ page }) => {
+  const attempts = [];
+  await page.route('https://worker.invalid/groups/famille/expenses/repas/comments', async route => {
+    attempts.push(JSON.parse(route.request().postData()));
+    await route.fulfill({ status: attempts.length === 1 ? 503 : 201, json: attempts.length === 1 ? { error: 'unavailable' } : { id: 'commentaire-fictif' } });
+  });
+  await login(page);
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  const comments = page.locator('app-comment-panel');
+  const draft = comments.locator('textarea[name=commentText]');
+  await draft.fill('Merci pour ce dîner fictif.');
+  await comments.getByRole('button', { name: 'Publier le commentaire' }).click();
+  await expect(draft).toHaveValue('Merci pour ce dîner fictif.');
+  await expect(comments.getByText(/Commentaires désactivés|Publication impossible/)).toBeVisible();
+  await comments.getByRole('button', { name: 'Publier le commentaire' }).click();
+  await expect(draft).toHaveValue('');
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0].idempotencyKey).toBe(attempts[1].idempotencyKey);
 });
