@@ -3,6 +3,7 @@ import { DropdownComponent, type DropdownOption } from '../../shared/components/
 import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { CheckboxComponent } from '../../shared/components/checkbox/checkbox.component';
 import { Component, Input, OnChanges, type SimpleChanges, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
@@ -11,6 +12,7 @@ import type { Group } from '../../core/firebase/group-model';
 import { buildBackupPackageV1 } from './backup-package';
 import { encodeBackupZipV1, encodeBackupZipV2 } from './backup-zip';
 import { buildBackupPackageV2FromServerSnapshot } from './backup-package-v2';
+import { encodeBackupBundle } from './backup-bundle';
 import { collectGroupExportV1, FirebaseExportReader } from './export-collector';
 import { serializeGroupLedgerCsvV1 } from './group-csv';
 import type { GroupExportV1 } from './export-v1';
@@ -20,21 +22,32 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
 
 @Component({
   selector: 'app-export-panel',
-  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
+  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, CheckboxComponent, FormsModule],
   template: `
     <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="title || t('exportGroup')">
       <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
       <h2 class="text-2xl font-extrabold tracking-tight">{{ title || t('exportGroup') }}</h2>
-      <p class="mt-1 text-sm text-pop-muted">{{ t(kind === 'zip-v2' ? 'exportV2Partial' : 'exportPartial') }}</p>
+      <p class="mt-1 text-sm text-pop-muted">{{ t(formatScope === 'backup' ? 'backupPartial' : kind === 'zip-v2' ? 'exportV2Partial' : 'exportPartial') }}</p>
       <div class="mt-5 space-y-4">
+        @if (formatScope === 'backup') {
+          <p class="text-sm text-pop-muted">{{ t('backupAllGroups') }}</p>
+          @if (backupGroups().length) {
+            <ul class="rounded-xl border border-pop-border bg-pop-lavender/50 p-3 text-sm font-semibold">
+              @for (group of backupGroups(); track group.id) { <li class="py-1">{{ group.name }} · {{ group.currency }}</li> }
+            </ul>
+          } @else { <app-ui-alert variant="info">{{ t('backupNoOwnedGroup') }}</app-ui-alert> }
+          <app-checkbox controlId="backup-receipts" [label]="t('backupIncludeReceipts')" name="backupReceipts" [(ngModel)]="includeReceipts" />
+          @if (!includeReceipts) { <p class="text-sm text-pop-muted">{{ t('backupWithoutReceipts') }}</p> }
+        } @else {
         <app-field class="block" controlId="exportGroup" [label]="t('group')"><app-dropdown controlId="exportGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="exportGroup" [(ngModel)]="groupId" /></app-field>
         <app-field class="block" controlId="export-kind" [label]="t('exportFormat')">
           <app-dropdown controlId="export-kind" name="exportKind" [options]="exportKindOptions()" [(ngModel)]="kind" />
         </app-field>
-        @if (kind === 'zip' || kind === 'zip-v2') { <p class="rounded-xl bg-pop-peach p-3 text-sm text-pop-text">{{ t('exportPrivate') }}</p> }
-        @if (kind === 'zip-v2') { <p class="text-sm text-pop-muted">{{ t('exportV2Owner') }}</p> }
+        }
+        @if (kind === 'zip' || (kind === 'zip-v2' && includeReceipts)) { <p class="rounded-xl bg-pop-peach p-3 text-sm text-pop-text">{{ t('exportPrivate') }}</p> }
+        @if (kind === 'zip-v2' && formatScope !== 'backup') { <p class="text-sm text-pop-muted">{{ t('exportV2Owner') }}</p> }
         <app-ui-button variant="primary" class="ui-form-action" type="button"
-          [disabled]="busy() || !groupId || !user?.emailVerified || (kind === 'zip-v2' && !isOwner())" (click)="download()">
+          [disabled]="busy() || !user?.emailVerified || (formatScope === 'backup' ? !backupGroups().length : !groupId || (kind === 'zip-v2' && !isOwner()))" (click)="download()">
           {{ busy() ? t('exportPreparing') : actionLabel || t('exportDownload') }}
         </app-ui-button>
         @if (message(); as key) { <app-ui-alert [variant]="key === 'exportReady' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert> }
@@ -63,6 +76,9 @@ export class ExportPanel implements OnChanges {
   readonly message = signal<MessageKey | null>(null);
   groupId = '';
   kind: ExportKind = 'csv';
+  includeReceipts = true;
+
+  backupGroups(): Group[] { return this.groups.filter(group => group.status === 'active' && group.ownerId === this.user?.uid); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) this.groupId = this.preferredGroupId;
@@ -76,9 +92,9 @@ export class ExportPanel implements OnChanges {
     const app = this.firebaseApp;
     const groupId = this.groupId;
     const kind = this.kind;
-    if (this.busy() || !user?.emailVerified || !app || !this.groups.some(group => group.id === groupId) ||
+    if (this.busy() || !user?.emailVerified || !app || (this.formatScope !== 'backup' && !this.groups.some(group => group.id === groupId)) ||
         !this.exportKindOptions().some(option => option.value === kind) ||
-        (kind === 'zip-v2' && !this.isOwner())) return;
+        (this.formatScope === 'backup' ? !this.backupGroups().length : kind === 'zip-v2' && !this.isOwner())) return;
     this.busy.set(true);
     this.message.set(null);
     try {
@@ -86,7 +102,16 @@ export class ExportPanel implements OnChanges {
       let bytes: Uint8Array;
       let extension: string;
       let contentType: string;
-      if (kind === 'zip-v2') {
+      if (this.formatScope === 'backup') {
+        if (!this.workerUrl) throw new Error(t('exportWorkerMissing'));
+        const groupIds = this.backupGroups().map(group => group.id);
+        const includeReceipts = this.includeReceipts;
+        const packages = [];
+        for (const id of groupIds) packages.push(await buildBackupPackageV2FromServerSnapshot(reader, user, id, this.workerUrl, fetch, includeReceipts));
+        if (this.backupGroups().map(group => group.id).join('\n') !== groupIds.join('\n') || this.user?.uid !== user.uid) throw new Error(t('exportSelectionChanged'));
+        bytes = await encodeBackupBundle(packages, includeReceipts);
+        extension = 'zip'; contentType = 'application/zip';
+      } else if (kind === 'zip-v2') {
         if (!this.workerUrl) throw new Error(t('exportWorkerMissing'));
         const backup = await buildBackupPackageV2FromServerSnapshot(reader, user, groupId, this.workerUrl);
         bytes = await encodeBackupZipV2(backup);
@@ -102,14 +127,14 @@ export class ExportPanel implements OnChanges {
         bytes = new TextEncoder().encode(content);
         extension = kind; contentType = kind === 'csv' ? 'text/csv;charset=utf-8' : 'application/json';
       }
-      if (this.groupId !== groupId || this.user?.uid !== user.uid) throw new Error(t('exportSelectionChanged'));
+      if ((this.formatScope !== 'backup' && this.groupId !== groupId) || this.user?.uid !== user.uid) throw new Error(t('exportSelectionChanged'));
       // A fresh, owned ArrayBuffer avoids exposing a subarray or unsafe BlobPart type.
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);
       const url = URL.createObjectURL(new Blob([copy.buffer], { type: contentType }));
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `ourfinance-${groupId}-${kind === 'zip-v2' ? 'v2-partiel' : 'partiel'}-${new Date().toISOString().slice(0, 10)}.${extension}`;
+      anchor.download = this.formatScope === 'backup' ? `ourfinance-tous-groupes-v2-${new Date().toISOString().slice(0, 10)}.zip` : `ourfinance-${groupId}-${kind === 'zip-v2' ? 'v2-partiel' : 'partiel'}-${new Date().toISOString().slice(0, 10)}.${extension}`;
       anchor.hidden = true;
       document.body.append(anchor);
       anchor.click();

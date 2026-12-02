@@ -21,7 +21,7 @@ test('A1/P1 · inscription, vérification du courriel local et préférences per
   expect(applied.ok()).toBe(true);
   await confirmed.click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.goto('/account');
+  await page.goto('/account/profile');
   const profile = page.locator('app-profile-panel');
   const name = profile.locator('[name=profileName]');
   await name.fill('Camille du test');

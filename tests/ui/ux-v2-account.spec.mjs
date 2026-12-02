@@ -39,15 +39,17 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
 
   await page.goto('/account/data');
   const dataNav = account.getByRole('navigation', { name: 'Données' });
-  await expect(dataNav.locator('a')).toHaveCount(4);
+  await expect(dataNav.locator('a')).toHaveCount(3);
   const tabPositions = await dataNav.locator('a').evaluateAll(links => links.map(link => link.offsetTop));
   expect(new Set(tabPositions).size).toBe(1);
-  for (const [view, panel] of [['import', 'app-import-panel'], ['export', 'app-export-panel'], ['backup', 'app-export-panel'], ['restore', 'app-restore-panel']]) {
-    await account.getByRole('link', { name: { import: 'Importer', export: 'Exporter', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
+  for (const [view, panel] of [['import', 'app-import-panel'], ['backup', 'app-export-panel'], ['restore', 'app-restore-panel']]) {
+    await account.getByRole('link', { name: { import: 'Importer', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/account/data\\?view=${view}`));
     await expect(account.locator(panel)).toBeVisible();
-    if (view === 'export') await expect(account.locator('#export-kind')).toContainText('CSV de consultation');
-    if (view === 'backup') await expect(account.locator('#export-kind')).toContainText('Sauvegarde V2');
+    if (view === 'backup') {
+      await expect(account.getByRole('checkbox', { name: 'Inclure les reçus privés' })).toBeChecked();
+      await expect(account.locator('#export-kind')).toHaveCount(0);
+    }
     if (view === 'backup' && (page.viewportSize()?.width ?? 0) <= 390) {
       const panelWidth = await account.locator(panel).evaluate(element => element.getBoundingClientRect().width);
       const buttonWidth = await account.getByRole('button', { name: 'Télécharger la sauvegarde' }).evaluate(element => element.getBoundingClientRect().width);

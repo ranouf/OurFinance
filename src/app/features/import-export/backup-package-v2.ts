@@ -34,6 +34,7 @@ export async function buildBackupPackageV2FromServerSnapshot(
   groupId: string,
   workerUrl: string,
   transport: typeof fetch = fetch,
+  includeReceipts = true,
 ): Promise<BackupPackageV2> {
   if (!user.emailVerified) throw new Error('Sauvegarde non autorisée');
   const url = new URL(`/groups/${encodeURIComponent(groupId)}/backup/snapshot`, workerUrl);
@@ -43,15 +44,16 @@ export async function buildBackupPackageV2FromServerSnapshot(
   const groupJson = await response.text();
   const group = JSON.parse(groupJson) as GroupExportV2;
   if (group.snapshotMode !== 'server_transaction') throw new Error('Instantané serveur requis');
-  return packageFromGroupJson(groupJson, reader, user, groupId, workerUrl, transport);
+  return packageFromGroupJson(groupJson, reader, user, groupId, workerUrl, transport, includeReceipts);
 }
 
 async function packageFromGroupJson(
   groupJson: string, reader: ExportReader, user: Pick<User, 'uid' | 'emailVerified' | 'getIdToken'>,
-  groupId: string, workerUrl: string, transport: typeof fetch,
+  groupId: string, workerUrl: string, transport: typeof fetch, includeReceipts = true,
 ): Promise<BackupPackageV2> {
-  const group = JSON.parse(groupJson) as GroupExportV2;
-  serializeGroupExportV2(group);
+  const source = JSON.parse(groupJson) as GroupExportV2;
+  const group = includeReceipts ? source : { ...source, receipts: [], receiptOwners: [], receiptAssets: [] };
+  groupJson = serializeGroupExportV2(group);
   if (group.group.id !== groupId) throw new Error('Groupe de sauvegarde différent');
   const active = group.receipts.filter(row => row.status === 'active');
   const groupBytes = new TextEncoder().encode(groupJson);

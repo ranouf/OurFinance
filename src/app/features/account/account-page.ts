@@ -16,6 +16,7 @@ type AccountSection = 'profile' | 'preferences' | 'security' | 'data';
 type DataView = 'import' | 'export' | 'backup' | 'restore';
 const sections: readonly AccountSection[] = ['profile', 'preferences', 'security', 'data'];
 const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore'];
+const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 
 @Component({
   imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ExportPanel, ImportPanel, RestorePanel, ReceiptCleanupPanel],
@@ -36,7 +37,7 @@ export class AccountPage {
   readonly text = accountText;
   readonly t = t;
   readonly sectionKeys = sections;
-  readonly dataViewKeys = dataViews;
+  readonly dataViewKeys = visibleDataViews;
 
   constructor() {
     effect(() => {
