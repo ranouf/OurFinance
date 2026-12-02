@@ -134,9 +134,9 @@ export class ExpenseHistory implements OnChanges {
     try {
       await this.service.mutate(this.user, this.selectedGroupId, entry.id, 'DELETE', { expectedRevision: entry.revision });
       this.deleteConfirmId.set('');
+      this.deleted.emit();
       await this.refresh();
       this.message.set('deleted');
-      this.deleted.emit();
     } catch (error) { this.message.set(error instanceof Error ? error.message : 'deleteFailed'); }
     finally { this.deleteBusy.set(false); }
   }
