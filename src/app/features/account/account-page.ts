@@ -9,7 +9,6 @@ import { ProfilePanel } from '../profile/profile-panel';
 import { ExportPanel } from '../import-export/export-panel';
 import { ImportPanel } from '../import-export/import-panel';
 import { RestorePanel } from '../import-export/restore-panel';
-import { ReceiptCleanupPanel } from '../expenses/receipt-cleanup-panel';
 import { accountText } from './account-text';
 
 type AccountSection = 'profile' | 'preferences' | 'security' | 'data';
@@ -19,7 +18,7 @@ const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore']
 const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 
 @Component({
-  imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ExportPanel, ImportPanel, RestorePanel, ReceiptCleanupPanel],
+  imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
   templateUrl: './account-page.html',
   styleUrl: './account-page.css',
 })

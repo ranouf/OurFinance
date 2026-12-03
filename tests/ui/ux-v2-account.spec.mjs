@@ -60,12 +60,10 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
       await expect(account.locator(panel)).toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
       await expect(account.locator(panel)).toContainText('Choisissez votre sauvegarde ZIP complète, puis sélectionnez les groupes');
       await expect(account.locator('app-restore-panel input[type=checkbox]')).toHaveCount(0);
-      await expect(account.locator('app-receipt-cleanup-panel')).toContainText('Les fichiers privés sont supprimés automatiquement');
+      await expect(account.locator('app-receipt-cleanup-panel')).toHaveCount(0);
       if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
         await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
         await account.locator(panel).screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-restore-panel-${testInfo.project.name}.png`) });
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await account.locator('app-receipt-cleanup-panel').screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-receipt-cleanup-${testInfo.project.name}.png`) });
       }
     }
     if (view === 'backup' && (page.viewportSize()?.width ?? 0) <= 390) {
@@ -87,7 +85,8 @@ test('A1 · un nettoyage privé en attente ouvre une étape temporaire au procha
       return route.fulfill({ status: 200, json: { pending: id === 'famille' ? 2 : 0 } });
     }
     cleanups++;
-    return new Promise(resolve => setTimeout(resolve, 1200)).then(() => route.fulfill({ status: 200, json: { cleaned: 2, pending: 0 } }));
+    const pending = cleanups === 1 ? 1 : 0;
+    return new Promise(resolve => setTimeout(resolve, 900)).then(() => route.fulfill({ status: pending ? 202 : 200, json: { cleaned: 1, pending } }));
   });
   await login(page);
   const gate = page.locator('app-receipt-cleanup-gate');
@@ -97,9 +96,13 @@ test('A1 · un nettoyage privé en attente ouvre une étape temporaire au procha
     await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-private-cleanup-gate-${testInfo.project.name}.png`) });
   }
+  await expect(gate).toContainText('Nettoyés : 1 · En attente : 1');
+  if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
+    await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-private-cleanup-gate-progress-${testInfo.project.name}.png`) });
+  }
   await expect(gate.getByRole('dialog')).toBeHidden();
   expect(scans).toBe(2);
-  expect(cleanups).toBe(1);
+  expect(cleanups).toBe(2);
 });
 
 test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même sans groupe', async ({ page }) => {
