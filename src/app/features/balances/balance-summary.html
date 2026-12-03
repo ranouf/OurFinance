@@ -1,0 +1,35 @@
+<section class="balance-metrics" [attr.aria-label]="t('groupBalances')">
+  <h2 class="sr-only">{{ t('groupBalances') }}</h2>
+  @if (selectedGroupId) {
+    <dl class="grid grid-cols-3 gap-2 sm:gap-3">
+      <div class="min-w-0 rounded-2xl bg-pop-lavender p-2.5 sm:p-4"><dt class="text-xs leading-tight text-pop-muted sm:text-sm">{{ t('myBalance') }}</dt><dd class="mt-1 break-words text-[clamp(0.78rem,3.7vw,1rem)] font-black tabular-nums sm:text-2xl" [class.text-emerald-700]="myBalancePositive()" [class.text-red-700]="myBalanceNegative()">{{ amountOf(myBalance()) }}</dd></div>
+      <div class="min-w-0 rounded-2xl bg-emerald-50 p-2.5 sm:p-4"><dt class="text-xs leading-tight text-pop-muted sm:text-sm">{{ t('receivable') }}</dt><dd class="mt-1 break-words text-[clamp(0.78rem,3.7vw,1rem)] font-black tabular-nums sm:text-2xl" [class.text-emerald-700]="myBalancePositive()">{{ amountOf(receivable()) }}</dd></div>
+      <div class="min-w-0 rounded-2xl bg-red-50 p-2.5 sm:p-4"><dt class="text-xs leading-tight text-pop-muted sm:text-sm">{{ t('payable') }}</dt><dd class="mt-1 break-words text-[clamp(0.78rem,3.7vw,1rem)] font-black tabular-nums sm:text-2xl" [class.text-red-700]="myBalanceNegative()">{{ amountOf(payable()) }}</dd></div>
+    </dl>
+  }
+</section>
+<div class="balance-left">
+<section class="balance-debts rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="text('whoOwes')">
+  <h2 class="text-2xl font-extrabold tracking-tight">{{ text('whoOwes') }}</h2>
+  <p class="mt-1 text-sm text-pop-muted">{{ t('balanceIntro') }}</p>
+  @if (selectedGroupId) {
+    @if (transfers().length) {
+      <ul class="balance-transfer-list mt-5">
+        @for (transfer of transfers(); track transfer.fromUserId + transfer.toUserId) {
+          <li class="balance-transfer-row flex min-w-0 items-center gap-3 py-3">
+            <span class="balance-avatar flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-black text-pop-primary-dark" aria-hidden="true">{{ memberInitials(transferMemberId(transfer)) }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-bold">{{ transferLabel(transfer) }}</span>
+              <span class="block text-xs text-pop-muted">{{ text('remainingDebt') }}</span>
+            </span>
+            <strong class="shrink-0 text-base font-extrabold" [class.text-emerald-700]="transferIsReceivable(transfer)" [class.text-red-700]="transferIsPayable(transfer)">{{ transferAmount(transfer.amountMinor) }}</strong>
+          </li>
+        }
+      </ul>
+    } @else if (!busy() && !message()) { <p class="mt-5 text-sm text-pop-muted">{{ text('settled') }}</p> }
+    @if (incompleteCount()) { <p class="mt-3 text-sm text-amber-800">{{ incompleteCount() }} {{ t('unknownShares') }}</p> }
+  }
+  @if (message()) { <app-ui-alert variant="error" class="mt-4">{{ message() }}</app-ui-alert> }
+</section>
+<ng-content />
+</div>
