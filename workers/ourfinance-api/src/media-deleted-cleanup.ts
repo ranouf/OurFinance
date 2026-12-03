@@ -14,6 +14,9 @@ async function pendingReceipts(groupId: string, token: string, env: MediaEnv, tr
     body: JSON.stringify({ structuredQuery: {
       from: [{ collectionId: 'attachments', allDescendants: true }],
       where: { fieldFilter: { field: { fieldPath: 'cleanupPending' }, op: 'EQUAL', value: { booleanValue: true } } },
+      orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+      startAt: { values: [{ referenceValue: `${base}/groups/${groupId}/expenses/-` }] },
+      endAt: { values: [{ referenceValue: `${base}/groups/${groupId}/expenses/~` }], before: true },
       limit: 101,
     } }),
   });
