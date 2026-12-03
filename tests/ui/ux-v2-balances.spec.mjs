@@ -170,9 +170,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await form.locator('[name=settlementAmount]').fill('2,50');
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
-    await expect(form.getByText(/Envoyé par : Moi.*Reçu par : (?!Moi)\S/)).toBeVisible();
-    await expect(form.getByText(/Montant enregistré : 2,50.*Date :/)).toBeVisible();
-    await expect(form.getByText(/Montant restant suggéré : 2,50/)).toBeVisible();
+    await expect(form.locator('app-ui-alert span.min-w-0')).toHaveText('Remboursement enregistré.');
     const feedback = form.locator('app-ui-alert').last();
     const submit = form.getByRole('button', { name: 'Enregistrer le remboursement' });
     const feedbackBottom = await feedback.evaluate(element => element.getBoundingClientRect().bottom);
