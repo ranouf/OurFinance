@@ -125,3 +125,19 @@ export async function archiveForGroup(bytes: Uint8Array, groupId: string): Promi
   if (!group) throw new Error('Groupe absent de la sauvegarde');
   return group;
 }
+
+export interface BackupGroupChoice { readonly groupId: string; readonly restorable: boolean }
+
+/** Inspects the archive, including consultation-only groups, before any restore request. */
+export async function backupGroupChoices(bytes: Uint8Array): Promise<readonly BackupGroupChoice[]> {
+  try { return [{ groupId: (await decodeBackupZipV2(bytes)).manifest.groupId, restorable: true }]; }
+  catch { /* A multi-group archive has a different manifest. */ }
+  try { return (await decodeBackupBundle(bytes)).manifest.groups.map(group => ({ groupId: group.groupId, restorable: true })); }
+  catch { /* The portfolio archive also contains consultation-only groups. */ }
+  const portfolio = await decodePortfolioBundle(bytes);
+  return portfolio.manifest.groups.map(group => ({ groupId: group.groupId, restorable: group.access === 'owner-restorable' }));
+}
+
+export async function restorableGroupIds(bytes: Uint8Array): Promise<readonly string[]> {
+  return (await backupGroupChoices(bytes)).filter(group => group.restorable).map(group => group.groupId);
+}

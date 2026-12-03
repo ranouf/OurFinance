@@ -511,7 +511,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
       return new Response(JSON.stringify({ error: code }), { status, headers });
     }
   }
-  if (mediaCleanupMatch && request.method === 'POST') {
+  if (mediaCleanupMatch && (request.method === 'POST' || request.method === 'GET')) {
     if ((!testReceipts && !routeEnabled(env, env.ENABLE_MEDIA_POC, env.MEDIA_POC_GROUP_ID, mediaCleanupMatch[1])) || !env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return new Response(JSON.stringify({ error: 'Médias non configurés' }), { status: 503, headers });
     try { return await handleMediaCleanup(request, mediaCleanupMatch[1], env as Required<Env>, headers); }
     catch (error) {

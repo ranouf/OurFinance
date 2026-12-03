@@ -6,7 +6,7 @@ import { fetchCloudinaryPrivate, MediaDiagnosticError } from './media-diagnostic
 import { authenticatedDownloadUrl, destroyAuthenticated, imageFormat, uploadAuthenticated, type CloudinaryEnv } from './cloudinary';
 import { validateSafeImage } from './safe-image';
 import { isProviderQuotaStatus, ProviderQuotaError } from './provider-quota';
-import { cleanupUploadJournals, createUploadJournal, recoverFailedUpload, uploadJournalPath } from './media-upload-journal';
+import { cleanupUploadJournals, pendingUploadJournals, createUploadJournal, recoverFailedUpload, uploadJournalPath } from './media-upload-journal';
 
 export interface MediaEnv extends CloudinaryEnv {
   FIREBASE_PROJECT_ID: string;
@@ -214,6 +214,10 @@ export async function handleMediaCleanup(request: Request, groupId: string, env:
   const member = await readMember(env.FIREBASE_PROJECT_ID, groupId, uid, token, transport);
   if (!member || member.status !== 'active' || member.role !== 'owner') return Response.json({ error: 'Accès refusé' }, { status: 403, headers });
   const accessToken = await serviceAccessToken(env.FIREBASE_SERVICE_ACCOUNT_JSON, env.FIREBASE_PROJECT_ID, transport);
+  if (request.method === 'GET') {
+    const pending = await pendingUploadJournals(groupId, accessToken, env, transport);
+    return Response.json({ pending }, { status: 200, headers });
+  }
   const result = await cleanupUploadJournals(groupId, accessToken, env, transport);
   return Response.json(result, { status: result.pending ? 202 : 200, headers });
 }
