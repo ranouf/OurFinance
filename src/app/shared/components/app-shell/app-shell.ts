@@ -33,8 +33,8 @@ class NavIcon { @Input({ required: true }) name = ''; }
             <a class="pop-nav-link" routerLink="/dashboard" routerLinkActive="pop-nav-active"><app-nav-icon name="home" />{{ t('navHome') }}</a>
             <a class="pop-nav-link" routerLink="/groups" routerLinkActive="pop-nav-active"><app-nav-icon name="groups" />{{ t('navGroups') }}</a>
             <a class="pop-nav-link" routerLink="/expenses" routerLinkActive="pop-nav-active"><app-nav-icon name="expenses" />{{ t('navExpenses') }}</a>
-            <a class="pop-nav-link" routerLink="/statistics" routerLinkActive="pop-nav-active"><app-nav-icon name="statistics" />{{ t('navStatistics') }}</a>
             <a class="pop-nav-link" routerLink="/balances" routerLinkActive="pop-nav-active"><app-nav-icon name="balances" />{{ t('navBalances') }}</a>
+            <a class="pop-nav-link" routerLink="/statistics" routerLinkActive="pop-nav-active"><app-nav-icon name="statistics" />{{ t('navStatistics') }}</a>
           </nav>
           <div class="mt-auto h-36" aria-hidden="true"></div>
           <img class="pointer-events-none absolute bottom-0 left-0 w-56" src="/illustrations/sidebar-paris-cafe.webp" alt="" />

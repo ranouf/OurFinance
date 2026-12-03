@@ -29,17 +29,17 @@
               <p class="mt-2 text-pop-muted">{{ text('noTransfer') }}</p>
             </div>
           }
+          @if (message() && !amountError()) {
+            <app-ui-alert [variant]="messageVariant()" class="block">
+              {{ displayMessage(message()) }}
+              @if (messageVariant() === 'success' && savedConfirmation(); as confirmation) {
+                <span class="mt-2 block">{{ text('sentBy') }} : {{ t('me') }} · {{ text('receivedBy') }} : {{ confirmation.recipient }}</span>
+                <span class="block">{{ text('previewAmount') }} : {{ confirmation.amount }} · {{ text('date') }} : {{ confirmation.date }}</span>
+                @if (confirmation.remaining) { <span class="block">{{ text('remainingAfter') }} : {{ confirmation.remaining }}</span> }
+              }
+            </app-ui-alert>
+          }
           <app-ui-button variant="primary" [block]="true" class="w-full" type="submit" [disabled]="busy() || !recipientId">{{ text('save') }}</app-ui-button>
         }
       </form>
-      @if (message() && !amountError()) {
-        <app-ui-alert [variant]="messageVariant()" class="mt-4">
-          {{ displayMessage(message()) }}
-          @if (messageVariant() === 'success' && savedConfirmation(); as confirmation) {
-            <span class="mt-2 block">{{ text('sentBy') }} : {{ t('me') }} · {{ text('receivedBy') }} : {{ confirmation.recipient }}</span>
-            <span class="block">{{ text('previewAmount') }} : {{ confirmation.amount }} · {{ text('date') }} : {{ confirmation.date }}</span>
-            @if (confirmation.remaining) { <span class="block">{{ text('remainingAfter') }} : {{ confirmation.remaining }}</span> }
-          }
-        </app-ui-alert>
-      }
     </section>

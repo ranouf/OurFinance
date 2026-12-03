@@ -40,6 +40,11 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   await expect(content.locator('#settlementHistoryGroup')).toHaveCount(0);
   await expect(content.locator('#settlementGroup')).toHaveCount(0);
   const summary = content.locator('app-balance-summary');
+  const metricCards = summary.locator('.balance-metrics dl > div');
+  await expect(metricCards).toHaveCount(3);
+  const metricTops = await metricCards.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().top));
+  expect(Math.max(...metricTops) - Math.min(...metricTops)).toBeLessThan(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await expect(summary.locator('.balance-transfer-row strong.text-emerald-700').first()).toContainText(/\d+,\d{2}/);
   await expect(summary.locator('.balance-metrics dd').nth(1)).toHaveClass(/text-emerald-700/);
   await expect(summary.locator('.balance-metrics dd').nth(2)).not.toHaveClass(/text-red-700/);
@@ -114,6 +119,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
   }));
   const [ownerId, debtorId] = userIds;
   const document = `${root}groups/${groupId}/settlements/${id}`;
+  const secondDocument = `${root}groups/${groupId}/settlements/${id}-second`;
   const expense = `${root}groups/${groupId}/expenses/repas`;
   const fixturePaths = [
     `groups/${groupId}`, `groups/${groupId}/members/${ownerId}`, `groups/${groupId}/members/${debtorId}`,
@@ -163,6 +169,12 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await expect(form.getByText(/Envoyé par : Moi.*Reçu par : (?!Moi)\S/)).toBeVisible();
     await expect(form.getByText(/Montant enregistré : 2,50.*Date :/)).toBeVisible();
     await expect(form.getByText(/Montant restant suggéré : 2,50/)).toBeVisible();
+    const feedback = form.locator('app-ui-alert').last();
+    const submit = form.getByRole('button', { name: 'Enregistrer le remboursement' });
+    const feedbackBottom = await feedback.evaluate(element => element.getBoundingClientRect().bottom);
+    const submitTop = await submit.evaluate(element => element.getBoundingClientRect().top);
+    expect(submitTop - feedbackBottom).toBeGreaterThanOrEqual(12);
+    expect(submitTop - feedbackBottom).toBeLessThanOrEqual(24);
     if (process.env.PR6_CAPTURE_DIR) {
       await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
       await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-confirmed-${testInfo.project.name}.png`), fullPage: true });
@@ -185,7 +197,23 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await expect(page.locator('app-settlement-history')).toContainText('2,50');
     await page.goto('/dashboard');
     await expect(page.locator('main')).toContainText('2,50');
+    const second = await fetch(secondDocument, { method: 'PATCH', headers, body: JSON.stringify({ fields: {
+      date: { stringValue: '2026-11-18' }, currency: { stringValue: 'CAD' }, amountMinor: { integerValue: '100' },
+      fromUserId: { stringValue: debtorId }, toUserId: { stringValue: ownerId },
+    } }) });
+    expect(second.ok).toBeTruthy();
+    await page.goto('/balances');
+    const historyRows = page.locator('app-settlement-history li');
+    await expect(historyRows).toHaveCount(2);
+    expect(await historyRows.first().evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('1px');
+    expect(await historyRows.last().evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('0px');
+    if (process.env.PR6_CAPTURE_DIR) {
+      await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-history-${testInfo.project.name}.png`), fullPage: true });
+      if (testInfo.project.name !== 'desktop') await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.locator('app-settlement-history').screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `history-list-${testInfo.project.name}.png`) });
+    }
   } finally {
+    await fetch(secondDocument, { method: 'DELETE', headers });
     await fetch(document, { method: 'DELETE', headers });
     for (const path of fixturePaths.reverse()) await fetch(root + path, { method: 'DELETE', headers });
   }

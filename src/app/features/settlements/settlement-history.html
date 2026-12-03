@@ -3,9 +3,9 @@
       <h2 class="text-2xl font-extrabold tracking-tight">{{ t('settlementHistory') }}</h2>
       @if (selectedGroupId) {
         @if (entries().length) {
-          <ul class="mt-5 space-y-3">
+          <ul class="mt-5">
             @for (entry of entries(); track entry.id) {
-              <li class="rounded-2xl border border-pop-border bg-pop-surface p-4 text-sm shadow-sm">
+              <li class="border-b border-pop-border py-3 text-sm last:border-b-0">
                 <div class="flex items-center justify-between gap-3"><span class="min-w-0 break-all font-bold">{{ memberLabel(entry.fromUserId) }} → {{ memberLabel(entry.toUserId) }}</span><span class="shrink-0 font-extrabold text-pop-primary-dark">{{ amount(entry) }}</span></div>
                 <p class="mt-1 text-pop-muted">{{ displayDate(entry.date) }}</p>
               </li>
