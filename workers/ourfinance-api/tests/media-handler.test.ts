@@ -154,6 +154,9 @@ test('cleanup route is owner only and returns empty result without journals', as
   const response = await handleMediaCleanup(request('POST'), 'g', env, headers(), transport, auth);
   strictEqual(response.status, 200);
   strictEqual((await response.json() as { cleaned: number }).cleaned, 0);
+  const status = await handleMediaCleanup(request('GET'), 'g', env, headers(), transport, auth);
+  strictEqual(status.status, 200);
+  strictEqual((await status.json() as { pending: number }).pending, 0);
 });
 
 test('valid PNG upload journals before Cloudinary and activates receipt atomically', async () => {

@@ -142,13 +142,11 @@ test('M3 · une archive illisible est refusée avant envoi', async ({ page }) =>
   await login(page);
   await page.goto('/account/data?view=restore');
   const panel = page.locator('app-restore-panel');
-  await panel.locator('#restoreGroup').click();
-  await panel.getByRole('option', { name: /Famille recette/ }).click();
   const file = panel.locator('input[type=file]');
   await file.setInputFiles({ name: 'fixture.zip', mimeType: 'application/zip', buffer: Buffer.from('invalide') });
   const requests = [];
   page.on('request', r => { if (r.url().endsWith('/backup/preview')) requests.push(r.url()); });
-  await panel.getByRole('button', { name: /Vérifier la sauvegarde/ }).click();
+  await expect(panel.locator('#restoreGroup')).toHaveCount(0);
   await expect(file).toHaveAttribute('aria-invalid', 'true');
   await expect(file).toBeFocused();
   expect(requests).toEqual([]);

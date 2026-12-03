@@ -4,7 +4,7 @@ import { sha256Hex, type BackupPackageV1 } from '../../src/app/features/import-e
 import { buildBackupPackageV2FromServerSnapshot, verifyBackupPackageV2, type BackupPackageV2 } from '../../src/app/features/import-export/backup-package-v2';
 import { encodeBackupZipV2 } from '../../src/app/features/import-export/backup-zip';
 import { decodeBackupZipV2 } from '../../src/app/features/import-export/backup-zip-read';
-import { archiveForGroup, decodeBackupBundle, decodePortfolioBundle, encodeBackupBundle, encodePortfolioBundle } from '../../src/app/features/import-export/backup-bundle';
+import { archiveForGroup, backupGroupChoices, decodeBackupBundle, decodePortfolioBundle, encodeBackupBundle, encodePortfolioBundle, restorableGroupIds } from '../../src/app/features/import-export/backup-bundle';
 import { decodeBackupZipV1 } from '../../src/app/features/import-export/backup-zip-read';
 import { serializeGroupExportV1, type GroupExportV1 } from '../../src/app/features/import-export/export-v1';
 import { serializeGroupExportV2, type GroupExportV2 } from '../../src/app/features/import-export/export-v2';
@@ -78,11 +78,13 @@ test('one bundle preserves two groups, receipt bytes and per-group restoration',
   const bundleBytes = await encodeBackupBundle([first, second], true);
   const bundle = await decodeBackupBundle(bundleBytes);
   deepStrictEqual([...bundle.groups.keys()], ['g', 'h']);
+  deepStrictEqual(await restorableGroupIds(bundleBytes), ['g', 'h']);
   const restored = await decodeBackupZipV2(await archiveForGroup(bundleBytes, 'g'));
   deepStrictEqual(restored.receipts[0].bytes, first.receipts[0].bytes);
   strictEqual((await decodeBackupZipV2(await archiveForGroup(bundleBytes, 'h'))).manifest.groupId, 'h');
   await rejects(archiveForGroup(bundleBytes, 'absent'), /absent/);
   const legacySingle = await encodeBackupZipV2(first);
+  deepStrictEqual(await restorableGroupIds(legacySingle), ['g']);
   deepStrictEqual(await archiveForGroup(legacySingle, 'g'), legacySingle);
   await rejects(archiveForGroup(legacySingle, 'h'), /autre groupe/);
   await rejects(encodeBackupBundle([first, first], true), /invalides/);
@@ -106,6 +108,8 @@ test('portfolio ZIP includes a joined group without exposing member preferences 
   const bytes = await encodePortfolioBundle([owned], [joined], true);
   const bundle = await decodePortfolioBundle(bytes);
   deepStrictEqual(bundle.manifest.groups.map(item => item.access), ['owner-restorable', 'member-consultation']);
+  deepStrictEqual(await backupGroupChoices(bytes), [{ groupId: 'g', restorable: true }, { groupId: 'joined', restorable: false }]);
+  deepStrictEqual(await restorableGroupIds(bytes), ['g']);
   strictEqual((await decodeBackupZipV2(await archiveForGroup(bytes, 'g'))).manifest.groupId, 'g');
   strictEqual((await decodeBackupZipV1(bundle.groups.get('joined')!)).manifest.groupId, 'joined');
   await rejects(archiveForGroup(bytes, 'joined'), /réservée au propriétaire/);
@@ -113,6 +117,7 @@ test('portfolio ZIP includes a joined group without exposing member preferences 
   await rejects(encodePortfolioBundle([], [], true), /Nombre de groupes/);
   const joinedOnly = await decodePortfolioBundle(await encodePortfolioBundle([], [joined], false));
   strictEqual(joinedOnly.manifest.groups[0].access, 'member-consultation');
+  deepStrictEqual(await restorableGroupIds(await encodePortfolioBundle([], [joined], false)), []);
   const corrupted = bytes.slice();
   corrupted[corrupted.length - 30] ^= 1;
   await rejects(decodePortfolioBundle(corrupted));
