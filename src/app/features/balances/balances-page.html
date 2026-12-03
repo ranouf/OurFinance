@@ -2,8 +2,8 @@
   @if (viewForm()) { <a class="flex min-h-11 items-center font-bold text-pop-primary-dark lg:hidden" routerLink="/balances">← {{ text('back') }}</a> }
   <header class="balances-hero" [class.mobile-hidden]="viewForm()">
     <picture class="balances-hero-art" aria-hidden="true">
-      <source media="(max-width: 767px)" srcset="/illustrations/balances-repair-mobile.png" width="1254" height="1254" />
-      <img src="/illustrations/balances-repair-desktop.png" width="2172" height="724" alt="" fetchpriority="high" />
+      <source media="(max-width: 767px)" srcset="/illustrations/balances-repair-mobile.webp" width="1254" height="1254" />
+      <img src="/illustrations/balances-repair-desktop.webp" width="2172" height="724" alt="" fetchpriority="high" />
     </picture>
     <div class="balances-hero-copy">
       @if (app.selectedGroup(); as group) { <p class="balances-hero-group">{{ group.name }} · {{ group.currency }}</p> }

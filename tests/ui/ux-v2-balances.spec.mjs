@@ -39,7 +39,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   const heroArt = content.locator('.balances-hero-art img');
   await expect(heroArt).toBeVisible();
   await expect.poll(() => heroArt.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile' ? 'balances-repair-mobile.png' : 'balances-repair-desktop.png';
+  const expectedArt = testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile' ? 'balances-repair-mobile.webp' : 'balances-repair-desktop.webp';
   expect(await heroArt.evaluate((image, filename) => new URL(image.currentSrc).pathname.endsWith(filename), expectedArt)).toBe(true);
   await expect(content).toContainText('Famille recette · CAD');
   await expect(content.locator('#balanceGroup')).toHaveCount(0);
