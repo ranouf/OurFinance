@@ -22,3 +22,15 @@ test('le quota reste distinct du refus propriétaire et de la route indisponible
   await assert.rejects(service(403, { error: 'forbidden' }).run(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
   await assert.rejects(service(503, { error: 'Restauration non configurée' }).run(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
 });
+
+test('le contrôle en lecture seule signale les fichiers privés en attente avant le login', async () => {
+  const status = (code: number, body: object) => new ReceiptCleanupService('https://ourfinance-api-dev.example.test', async (url, init) => {
+    assert.equal(new URL(String(url)).pathname, '/groups/fictional-group/receipt-upload-jobs/cleanup');
+    assert.equal(init?.method, 'GET');
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer fictional-token');
+    return new Response(JSON.stringify(body), { status: code });
+  });
+  assert.equal(await status(200, { pending: 2 }).pending(user, 'fictional-group'), 2);
+  await assert.rejects(status(200, { pending: -1 }).pending(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
+  await assert.rejects(status(403, {}).pending(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
+});
