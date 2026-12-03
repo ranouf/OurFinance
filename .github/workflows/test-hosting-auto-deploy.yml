@@ -1,0 +1,87 @@
+name: Deploy TEST Hosting after validation
+
+on:
+  workflow_run:
+    workflows: [PR validation]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  hosting_test:
+    if: >-
+      github.repository == 'ranouf/OurFinance' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: test
+    concurrency:
+      group: ourfinance-test-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Verify validated commit is current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          test "$(gh api repos/ranouf/OurFinance/git/ref/heads/main --jq '.object.sha')" = "$TARGET_SHA"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check isolated TEST configuration
+        env:
+          TEST_FIREBASE_DEPLOY_SA_JSON: ${{ secrets.TEST_FIREBASE_DEPLOY_SA_JSON }}
+          TEST_FIREBASE_API_KEY: ${{ secrets.TEST_FIREBASE_API_KEY }}
+          TEST_FIREBASE_AUTH_DOMAIN: ${{ vars.TEST_FIREBASE_AUTH_DOMAIN }}
+          TEST_FIREBASE_PROJECT_ID: ${{ vars.TEST_FIREBASE_PROJECT_ID }}
+          TEST_FIREBASE_APP_ID: ${{ vars.TEST_FIREBASE_APP_ID }}
+        run: |
+          test "$TEST_FIREBASE_PROJECT_ID" = 'ourfinance-test'
+          test "$TEST_FIREBASE_AUTH_DOMAIN" = 'ourfinance-test.firebaseapp.com'
+          test -n "$TEST_FIREBASE_DEPLOY_SA_JSON"
+          test -n "$TEST_FIREBASE_API_KEY"
+          test -n "$TEST_FIREBASE_APP_ID"
+      - run: npm ci
+      - name: Build isolated TEST app
+        env:
+          TEST_FIREBASE_API_KEY: ${{ secrets.TEST_FIREBASE_API_KEY }}
+          TEST_FIREBASE_AUTH_DOMAIN: ${{ vars.TEST_FIREBASE_AUTH_DOMAIN }}
+          TEST_FIREBASE_PROJECT_ID: ${{ vars.TEST_FIREBASE_PROJECT_ID }}
+          TEST_FIREBASE_APP_ID: ${{ vars.TEST_FIREBASE_APP_ID }}
+          TEST_WORKER_URL: https://ourfinance-api-dev.ur-inance.workers.dev
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          npm run config:test
+          npm run build
+          printf '{"sha":"%s"}\n' "$TARGET_SHA" > dist/ourfinance/browser/deployment.json
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.TEST_FIREBASE_DEPLOY_SA_JSON }}
+      - name: Publish current main on TEST only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          test "$(gh api repos/ranouf/OurFinance/git/ref/heads/main --jq '.object.sha')" = "$TARGET_SHA"
+          npx firebase-tools deploy --only hosting --project ourfinance-test --non-interactive
+      - name: Verify both TEST domains serve the exact commit
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          for host in ourfinance-test.web.app ourfinance-test.firebaseapp.com; do
+            ready=false
+            for attempt in 1 2 3 4 5 6; do
+              deployed="$(curl --fail --silent --show-error "https://$host/deployment.json" | jq -r '.sha')" || deployed=''
+              if [[ "$deployed" == "$TARGET_SHA" ]]; then ready=true; break; fi
+              sleep 5
+            done
+            test "$ready" = true
+          done
