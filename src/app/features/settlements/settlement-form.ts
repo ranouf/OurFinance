@@ -41,6 +41,7 @@ export class SettlementForm implements OnChanges {
   readonly message = signal('');
   readonly amountError = signal(false);
   readonly messageVariant = signal<'error' | 'success'>('error');
+  readonly savedConfirmation = signal<{ recipient: string; amount: string; remaining: string | null; date: string } | null>(null);
   readonly text = settlementText;
   readonly t = t;
   readonly displayMessage = settlementMessage;
@@ -74,7 +75,11 @@ export class SettlementForm implements OnChanges {
   }
 
   onGroupChange(): void { this.groupChange.emit(this.selectedGroupId); void this.loadMembers(); }
-  clearAmountError(): void { if (this.amountError()) { this.amountError.set(false); this.message.set(''); } }
+  clearAmountError(): void {
+    if (this.amountError() || this.messageVariant() === 'success') {
+      this.amountError.set(false); this.message.set(''); this.savedConfirmation.set(null);
+    }
+  }
   previewAmount(): string | null {
     try {
       const value = parseMinor(this.amount, this.currency);
@@ -96,7 +101,7 @@ export class SettlementForm implements OnChanges {
     const context = `${groupId}:${this.user?.uid ?? ''}`;
     if (context !== this.loadedContext) {
       this.loadedContext = context;
-      this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false);
+      this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false); this.savedConfirmation.set(null);
       this.pendingKey = undefined; this.pendingBody = undefined;
     }
     const group = this.groups.find(item => item.id === groupId);
@@ -131,9 +136,10 @@ export class SettlementForm implements OnChanges {
     if (serialized !== this.pendingBody) this.pendingKey = undefined;
     const idempotencyKey = this.pendingKey ?? crypto.randomUUID();
     this.pendingKey = idempotencyKey; this.pendingBody = serialized;
-    this.busy.set(true); this.message.set('');
+    this.busy.set(true); this.message.set(''); this.messageVariant.set('error'); this.savedConfirmation.set(null);
     try {
       await this.settlementService.create(this.user, this.selectedGroupId, { idempotencyKey, ...content } satisfies SettlementRequest);
+      this.savedConfirmation.set({ recipient: this.memberLabel(content.toUserId), amount: formatMinorExact(BigInt(amountMinor), content.currency, locale()), remaining: this.remainingAfter(), date: content.date });
       this.pendingKey = undefined; this.pendingBody = undefined;
       this.suggested.update(rows => rows.flatMap(row => {
         if (row.toUserId !== this.recipientId) return [row];
