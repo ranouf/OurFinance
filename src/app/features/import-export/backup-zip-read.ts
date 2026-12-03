@@ -7,7 +7,7 @@ const validName = (name: string) => name === 'manifest.json' || name === 'group.
   /^[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{1,128}\.(png|jpg)$/.test(name);
 
 /** Reads only the bounded, uncompressed ZIP subset emitted by our encoder. */
-function readStoredBackupZip(bytes: Uint8Array): Map<string, Uint8Array> {
+export function readStoredBackupZip(bytes: Uint8Array, bundle = false): Map<string, Uint8Array> {
   if (bytes.byteLength < 22 || bytes.byteLength > 60_000_000) throw new Error('Archive ZIP invalide ou trop volumineuse');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const end = bytes.byteLength - 22;
@@ -30,7 +30,7 @@ function readStoredBackupZip(bytes: Uint8Array): Map<string, Uint8Array> {
     const local = view.getUint32(position + 42, true);
     if (size !== view.getUint32(position + 24, true) || position + 46 + nameLength > end || local + 30 > centralStart) throw new Error('Taille ZIP invalide');
     const name = decoder.decode(bytes.subarray(position + 46, position + 46 + nameLength));
-    if (!validName(name) || files.has(name) || view.getUint32(local, true) !== 0x04034b50 ||
+    if (!(bundle ? name === 'manifest.json' || /^groups\/[A-Za-z0-9_-]{1,128}\.zip$/.test(name) : validName(name)) || files.has(name) || view.getUint32(local, true) !== 0x04034b50 ||
         view.getUint16(local + 6, true) !== 0x0800 || view.getUint16(local + 8, true) !== 0 ||
         view.getUint16(local + 26, true) !== nameLength || view.getUint16(local + 28, true) !== 0 ||
         view.getUint32(local + 14, true) !== expectedCrc || view.getUint32(local + 18, true) !== size ||
@@ -43,7 +43,7 @@ function readStoredBackupZip(bytes: Uint8Array): Map<string, Uint8Array> {
     files.set(name, data);
     position += 46 + nameLength;
   }
-  if (position !== end || !files.has('manifest.json') || !files.has('group.json')) throw new Error('ZIP incomplet');
+  if (position !== end || !files.has('manifest.json') || (!bundle && !files.has('group.json'))) throw new Error('ZIP incomplet');
   return files;
 }
 

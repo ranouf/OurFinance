@@ -92,12 +92,12 @@ Acceptation : sens dette clair, partiel/complet, aucune création automatique, a
 
 ## 9. PR 7 — Compte et données
 Route : /account ; routes des sous-pages à décider avant implémentation.
-Menu : Profil (nom, courriel, vérification), Préférences (langue, fuseau, autres existantes), Sécurité (méthodes, association Google admissible, déconnexion), Activité (groupe, auteur, date, type, pagination), Données (import, export, sauvegarde, restauration).
+Menu : Profil (nom, courriel, vérification), Préférences (langue, fuseau, autres existantes), Sécurité (méthodes, association Google admissible, déconnexion), Données (import, sauvegarde, restauration). L’activité du groupe reste accessible dans Groupes. Les anciens liens profonds restent compatibles.
 Desktop : menu et panneau ; mobile : liste puis écran dédié avec retour.
 Import CSV guidé : fichier/groupe cible, association colonnes, association participants, erreurs/doublons/devise, prévisualisation et rapprochement des soldes, confirmation, rapport final et annulation du lot prévue. Aucune conversion silencieuse ; préserver fractions historiques.
-Export : groupe, format, options supportées ; distinguer consultation CSV/JSON et sauvegarde restaurable.
+Sauvegarde : une seule action d’export visible télécharge un ZIP pour tous les groupes accessibles, actifs ou archivés, avec une option pour inclure les octets des reçus. Le ZIP distingue chaque groupe possédé, dont l’archive V2 peut être restaurée par son propriétaire, des groupes rejoints dont l’archive consultable exclut les préférences privées des autres membres et ne peut pas être restaurée. Les anciens liens directs CSV/JSON de consultation restent compatibles sans constituer une seconde action visible.
 Restauration guidée : archive, validation format, aperçu groupe/données/reçus, conflits, conséquences, confirmation, progression, résultat ; annulation avant application et reprise selon contrat. ZIP V2 inclut données et octets privés prévus ; ne pas présenter un résultat incertain comme terminé.
-Acceptation : sections séparées, langue immédiate et mémorisée, activité, import prévisualisé, export distinct de sauvegarde, restauration confirmée, confidentialité et droits.
+Acceptation : sections séparées, langue immédiate et mémorisée, activité accessible dans Groupes, import prévisualisé, ZIP unique couvrant tous les groupes accessibles avec option reçus, portée de restauration explicite, restauration confirmée, confidentialité et droits.
 
 ## 10. Everyday Pop
 Conserver palette, Nunito Sans, Lucide, arrondis, ombres douces, illustrations chaleureuses et découpes organiques. Illustrations plus présentes sur connexion et Dashboard, jamais au détriment des données/formulaires.

@@ -62,7 +62,7 @@ test('G2/M3 · un membre révoqué du voyage ne peut ni le lire ni restaurer la 
   const cards = page.locator('app-ui-group-card');
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Famille recette');
-  await page.goto('/account');
+  await page.goto('/account/data?view=restore');
   const restore = page.locator('app-restore-panel');
   await expect(restore).toContainText(/propriétaire/i);
   await expect(restore.locator('input[type=file]')).toHaveCount(0);

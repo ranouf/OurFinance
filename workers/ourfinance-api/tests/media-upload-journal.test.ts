@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import { deepStrictEqual, rejects, strictEqual } from 'node:assert';
-import { cleanupUploadJournals, createUploadJournal, recoverFailedUpload } from '../src/media-upload-journal';
+import { cleanupUploadJournals, pendingUploadJournals, createUploadJournal, recoverFailedUpload } from '../src/media-upload-journal';
+
+test('login cleanup status skips a recent upload and counts a stale private asset', async () => {
+  const transport = (async () => Response.json({ documents: [
+    { fields: { status: { stringValue: 'uploading' }, createdAt: { timestampValue: '2026-01-01T00:00:00Z' } } },
+    { fields: { status: { stringValue: 'cleanup_pending' }, createdAt: { timestampValue: '2026-01-01T00:00:00Z' } } },
+  ] })) as typeof fetch;
+  strictEqual(await pendingUploadJournals('g', 'token', env, transport, Date.parse('2026-01-01T00:01:00Z')), 1);
+  strictEqual(await pendingUploadJournals('g', 'token', env, transport, Date.parse('2026-01-01T01:00:00Z')), 2);
+});
 import { ProviderQuotaError } from '../src/provider-quota';
 
 const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', CLOUDINARY_CLOUD_NAME: 'synthetic', CLOUDINARY_API_KEY: 'dummy', CLOUDINARY_API_SECRET: 'dummy' };

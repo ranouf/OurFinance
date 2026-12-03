@@ -1,0 +1,320 @@
+import { test, expect, login } from './fixtures.mjs';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { email, password } from './seed.mjs';
+
+async function capture(page, project, name) {
+  if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'mobile'].includes(project)) return;
+  await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
+  await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-${name}-${project}.png`), fullPage: true });
+}
+
+test('A1 · Compte sépare profil, préférences, sécurité et données', async ({ page }, testInfo) => {
+  await login(page);
+  await page.locator('header details summary').click();
+  await capture(page, testInfo.project.name, 'profile-menu');
+  await page.locator('header details').getByRole('link', { name: 'Profil', exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
+  await page.goto('/account');
+  const account = page.locator('main').last();
+  await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
+  await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
+  if (testInfo.project.name === 'mobile') await capture(page, testInfo.project.name, 'index');
+  if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
+  await account.getByRole('link', { name: 'Profil', exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(account.locator('[name=profileName]')).toBeVisible();
+  await expect(account.locator('#profile-language')).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'profile');
+
+  await page.goto('/account/preferences');
+  await expect(account.locator('#profile-language')).toBeVisible();
+  await expect(account.locator('#profile-zone')).toBeVisible();
+  await expect(account.locator('[name=profileName]')).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'preferences');
+
+  await page.goto('/account/security');
+  await expect(account.getByRole('heading', { name: 'Méthodes de connexion' })).toBeVisible();
+  await expect(account.getByRole('button', { name: 'Déconnexion' })).toBeVisible();
+  await capture(page, testInfo.project.name, 'security');
+
+  await page.goto('/account/data');
+  const dataNav = account.getByRole('navigation', { name: 'Données' });
+  await expect(dataNav.locator('a')).toHaveCount(3);
+  const tabPositions = await dataNav.locator('a').evaluateAll(links => links.map(link => link.offsetTop));
+  expect(new Set(tabPositions).size).toBe(1);
+  for (const [view, panel] of [['import', 'app-import-panel'], ['backup', 'app-export-panel'], ['restore', 'app-restore-panel']]) {
+    await account.getByRole('link', { name: { import: 'Importer', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/account/data\\?view=${view}`));
+    await expect(account.locator(panel)).toBeVisible();
+    if (view === 'backup') {
+      await expect(account.getByRole('checkbox', { name: 'Inclure les reçus privés' })).toBeChecked();
+      await expect(account.locator('#export-kind')).toHaveCount(0);
+      await expect(account.locator('app-export-panel')).toContainText('Famille recette · CAD');
+      await expect(account.locator('app-export-panel')).toContainText('Voyage recette · EUR');
+      await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).uncheck();
+      await expect(account.locator('app-export-panel')).toContainText('leurs pièces jointes ne seront pas restaurées');
+      await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).check();
+    }
+    if (view === 'restore') {
+      await expect(account.locator(panel)).toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
+      await expect(account.locator(panel)).toContainText('Choisissez votre sauvegarde ZIP complète, puis sélectionnez les groupes');
+      await expect(account.locator('app-restore-panel input[type=checkbox]')).toHaveCount(0);
+      await expect(account.locator('app-receipt-cleanup-panel')).toContainText('Les fichiers privés sont supprimés automatiquement');
+      if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
+        await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
+        await account.locator(panel).screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-restore-panel-${testInfo.project.name}.png`) });
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await account.locator('app-receipt-cleanup-panel').screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-receipt-cleanup-${testInfo.project.name}.png`) });
+      }
+    }
+    if (view === 'backup' && (page.viewportSize()?.width ?? 0) <= 390) {
+      const panelWidth = await account.locator(panel).evaluate(element => element.getBoundingClientRect().width);
+      const buttonWidth = await account.getByRole('button', { name: 'Télécharger la sauvegarde' }).evaluate(element => element.getBoundingClientRect().width);
+      expect(buttonWidth).toBeGreaterThan(panelWidth * 0.75);
+    }
+    await capture(page, testInfo.project.name, view);
+  }
+});
+
+test('A1 · un nettoyage privé en attente ouvre une étape temporaire au prochain login', async ({ page }, testInfo) => {
+  let scans = 0;
+  let cleanups = 0;
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route => {
+    if (route.request().method() === 'GET') {
+      scans++;
+      const id = new URL(route.request().url()).pathname.split('/')[2];
+      return route.fulfill({ status: 200, json: { pending: id === 'famille' ? 2 : 0 } });
+    }
+    cleanups++;
+    return new Promise(resolve => setTimeout(resolve, 1200)).then(() => route.fulfill({ status: 200, json: { cleaned: 2, pending: 0 } }));
+  });
+  await login(page);
+  const gate = page.locator('app-receipt-cleanup-gate');
+  await expect(gate.getByRole('dialog', { name: 'Nettoyage des fichiers privés' })).toBeVisible();
+  await expect(gate).toContainText('Famille recette');
+  if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
+    await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-private-cleanup-gate-${testInfo.project.name}.png`) });
+  }
+  await expect(gate.getByRole('dialog')).toBeHidden();
+  expect(scans).toBe(2);
+  expect(cleanups).toBe(1);
+});
+
+test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même sans groupe', async ({ page }) => {
+  const address = `lang-${crypto.randomUUID()}@example.invalid`;
+  const authApi = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const signup = await fetch(`${authApi}accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address, password }),
+  });
+  expect(signup.ok).toBe(true);
+  const { localId } = await signup.json();
+  const verified = await fetch(`${authApi}accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(address);
+  await page.locator('#login-password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/account/profile');
+  await page.locator('app-profile-panel [name=profileName]').fill('Profil de recette');
+  await page.locator('app-profile-panel button[type=submit]').click();
+  await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
+  for (const choice of [
+    { option: 'English', lang: 'en', account: 'My account', balances: 'Settle up', backup: 'Back up', dataIntro: 'Choose an action for your data.' },
+    { option: '日本語', lang: 'ja', account: 'アカウント', balances: '精算する', backup: 'バックアップ', dataIntro: 'データの操作を選択してください。' },
+  ]) {
+    await page.goto('/account/preferences');
+    await page.locator('#profile-language').click();
+    await page.getByRole('option', { name: choice.option }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', choice.lang);
+    await page.locator('app-profile-panel button[type=submit]').click();
+    await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
+    await page.goto('/balances');
+    await expect(page.locator('main').last().getByRole('heading', { name: choice.balances })).toBeVisible();
+    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Choose or create a group' : 'グループを選択または作成');
+    await page.goto('/account/data?view=backup');
+    if ((page.viewportSize()?.width ?? 0) >= 768) {
+      await expect(page.locator('main').last().getByRole('navigation', { name: choice.account })).toBeVisible();
+    }
+    await expect(page.locator('main').last().getByRole('link', { name: choice.backup })).toBeVisible();
+    await expect(page.locator('main').last()).toContainText(choice.dataIntro);
+    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
+  }
+});
+
+test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({ page }) => {
+  await login(page);
+  await page.goto('/account#activity');
+  await expect(page).toHaveURL(/\/groups$/);
+  if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[id^="group-card-"]').first().click();
+  await expect(page.locator('app-activity-history')).toBeVisible();
+  await page.goto('/account#import-expenses');
+  await expect(page).toHaveURL(/\/account\/data\?view=import$/);
+  await page.goto('/account#export-history');
+  await expect(page).toHaveURL(/\/account\/data\?view=export$/);
+});
+
+test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async ({ page }) => {
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const memberAuth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'alex@example.invalid', password, returnSecureToken: true }),
+  });
+  expect(memberAuth.ok).toBe(true);
+  const { localId: memberId } = await memberAuth.json();
+  const groups = { famille: { name: 'Famille recette', currency: 'CAD' }, voyage: { name: 'Voyage recette', currency: 'EUR' } };
+  const requested = [];
+  const previewed = [];
+  const restored = [];
+  await page.route('https://worker.invalid/groups/*/backup/snapshot', route => {
+    const id = new URL(route.request().url()).pathname.split('/')[2];
+    requested.push(id);
+    const group = groups[id];
+    if (!group) return route.fulfill({ status: 404 });
+    return route.fulfill({ json: {
+      format: 'OurFinanceGroupExport', version: 2, snapshotMode: 'server_transaction', exportedAt: '2026-12-02T18:00:00.000Z',
+      group: { id, ...group }, members: [{ userId: localId, role: 'owner', status: 'active' }, { userId: memberId, role: 'member', status: id === 'famille' ? 'active' : 'revoked' }],
+      expenses: [], settlements: [], importedRecords: [], categories: [], receipts: [], expenseAuthors: [],
+      receiptOwners: [], receiptAssets: [], comments: [], activity: [], importBatches: [],
+      preferences: [{ userId: localId, modeJson: null, memberIds: [], updatedAt: null }, { userId: memberId, modeJson: null, memberIds: [], updatedAt: null }],
+    } });
+  });
+  await page.route('https://worker.invalid/groups/*/backup/preview', route => {
+    previewed.push(new URL(route.request().url()).pathname.split('/')[2]);
+    return route.fulfill({ json: { create: 0, replace: 0, delete: 0 } });
+  });
+  await page.route('https://worker.invalid/groups/*/backup/restores/*', route => {
+    restored.push(new URL(route.request().url()).pathname.split('/')[2]);
+    return route.fulfill({ status: 200, json: { cleanupPending: false } });
+  });
+  await login(page);
+  await page.goto('/account/data?view=backup');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger la sauvegarde' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^ourfinance-tous-groupes-v2-\d{4}-\d{2}-\d{2}\.zip$/);
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 4).toString('hex')).toBe('504b0304');
+  expect(bytes.byteLength).toBeGreaterThan(200);
+  expect(requested).toEqual(['famille', 'voyage']);
+  await expect(page.getByText('Sauvegarde des groupes prête.', { exact: false })).toBeVisible();
+  await page.goto('/account/data?view=restore');
+  const restore = page.locator('app-restore-panel');
+  await expect(restore.locator('input[type=checkbox]')).toHaveCount(0);
+  await restore.locator('input[type=file]').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/zip', buffer: bytes });
+  await expect(restore.getByRole('checkbox', { name: 'Famille recette' })).toBeChecked();
+  await expect(restore.getByRole('checkbox', { name: 'Voyage recette' })).toBeChecked();
+  await restore.getByRole('checkbox', { name: 'Voyage recette' }).uncheck();
+  await expect(restore.getByRole('checkbox', { name: 'Famille recette' })).toBeChecked();
+  await restore.getByRole('checkbox', { name: 'Voyage recette' }).check();
+  await expect(restore.getByRole('button', { name: 'Vérifier la sauvegarde' })).toBeEnabled();
+  await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-selected');
+  await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
+  await expect(restore.getByText('Pour confirmer la restauration des groupes sélectionnés')).toBeVisible();
+  expect(previewed).toEqual(['famille', 'voyage']);
+  await restore.locator('[name=restoreConfirmation]').fill('RESTAURER');
+  await restore.getByRole('button', { name: 'Remplacer les données du groupe' }).click();
+  await expect(restore.getByText('Famille recette · Restauration terminée.', { exact: false })).toBeVisible();
+  await expect(restore.getByText('Voyage recette · Restauration terminée.', { exact: false })).toBeVisible();
+  expect(restored).toEqual(['famille', 'voyage']);
+  await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-complete');
+});
+
+test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte', async ({ page }) => {
+  const address = `archived-${crypto.randomUUID()}@example.invalid`;
+  const authApi = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const auth = await fetch(`${authApi}accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address, password }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const verified = await fetch(`${authApi}accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  const id = `archive-qa-${Date.now()}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents/`;
+  const write = async (path, fields) => {
+    const response = await fetch(root + path, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    expect(response.ok).toBe(true);
+  };
+  try {
+    await write(`groups/${id}`, { name: { stringValue: 'Archives recette' }, currencyCode: { stringValue: 'CAD' }, ownerId: { stringValue: localId }, status: { stringValue: 'archived' } });
+    await write(`groups/${id}/members/${localId}`, { status: { stringValue: 'active' }, role: { stringValue: 'owner' } });
+    await write(`users/${localId}/groupMemberships/${id}`, { status: { stringValue: 'active' }, groupId: { stringValue: id } });
+    await page.goto('/login');
+    await page.locator('#login-email').fill(address);
+    await page.locator('#login-password').fill(password);
+    await page.locator('form button[type=submit]').click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto('/groups');
+    await page.getByRole('button', { name: /Groupes archivés/ }).click();
+    await page.locator(`#group-card-${id}`).click();
+    await page.getByRole('link', { name: 'Sauvegarder' }).click();
+    await expect(page).toHaveURL(/\/account\/data\?view=backup/);
+    await expect(page.locator('app-export-panel')).toContainText('Archives recette · CAD');
+  } finally {
+    for (const path of [`users/${localId}/groupMemberships/${id}`, `groups/${id}/members/${localId}`, `groups/${id}`]) {
+      await fetch(root + path, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    }
+  }
+});
+
+test('A1 · la sauvegarde inclut un groupe rejoint dans le ZIP sans le rendre restaurable', async ({ page }, testInfo) => {
+  const address = `joined-${crypto.randomUUID()}@example.invalid`;
+  const authApi = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const auth = await fetch(`${authApi}accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address, password }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const verified = await fetch(`${authApi}accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  const id = `joined-qa-${Date.now()}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents/`;
+  const write = async (path, fields) => {
+    const response = await fetch(root + path, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    expect(response.ok).toBe(true);
+  };
+  try {
+    await write(`groups/${id}`, { name: { stringValue: 'Amis rejoints' }, currencyCode: { stringValue: 'CAD' }, ownerId: { stringValue: 'other-owner' }, status: { stringValue: 'active' } });
+    await write(`groups/${id}/members/other-owner`, { status: { stringValue: 'active' }, role: { stringValue: 'owner' } });
+    await write(`groups/${id}/members/${localId}`, { status: { stringValue: 'active' }, role: { stringValue: 'member' } });
+    await write(`users/${localId}/groupMemberships/${id}`, { status: { stringValue: 'active' }, groupId: { stringValue: id } });
+    await page.goto('/login');
+    await page.locator('#login-email').fill(address);
+    await page.locator('#login-password').fill(password);
+    await page.locator('form button[type=submit]').click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto('/account/data?view=backup');
+    const panel = page.locator('app-export-panel');
+    await expect(panel).toContainText('Amis rejoints · CAD · consultation uniquement');
+    await expect(panel.getByRole('button', { name: 'Télécharger la sauvegarde' })).toBeEnabled();
+    await capture(page, testInfo.project.name, 'joined-backup');
+    if (process.env.PR7_CAPTURE_DIR && testInfo.project.name === 'mobile') {
+      await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, 'account-joined-backup-mobile-top.png') });
+      await panel.getByRole('button', { name: 'Télécharger la sauvegarde' }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, 'account-joined-backup-mobile-bottom.png') });
+    }
+    await panel.getByRole('checkbox', { name: 'Inclure les reçus privés' }).uncheck();
+    const downloadPromise = page.waitForEvent('download');
+    await panel.getByRole('button', { name: 'Télécharger la sauvegarde' }).click();
+    const download = await downloadPromise;
+    const bytes = await readFile(await download.path());
+    expect(bytes.toString('utf8')).toContain('member-consultation');
+    expect(bytes.toString('utf8')).toContain(id);
+  } finally {
+    for (const path of [`users/${localId}/groupMemberships/${id}`, `groups/${id}/members/${localId}`, `groups/${id}/members/other-owner`, `groups/${id}`]) {
+      await fetch(root + path, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    }
+  }
+});

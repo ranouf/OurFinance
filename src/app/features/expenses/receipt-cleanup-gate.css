@@ -1,0 +1,4 @@
+progress { appearance: none; overflow: hidden; border-radius: 999px; background: #eee9ff; }
+progress::-webkit-progress-bar { background: #eee9ff; border-radius: 999px; }
+progress::-webkit-progress-value { background: #6651ed; border-radius: 999px; }
+progress::-moz-progress-bar { background: #6651ed; border-radius: 999px; }

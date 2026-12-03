@@ -26,14 +26,16 @@ test('H1/G1/D3/S1/P1 · session persistante et pages du groupe', async ({ page }
   await login(page);
   for (const [route, selector] of [
     ['groups', 'app-ui-group-card'], ['expenses', 'app-expense-history'],
-    ['statistics', 'app-statistics-summary'], ['account', 'app-profile-panel'],
+    ['statistics', 'app-statistics-summary'], ['account/profile', 'app-profile-panel'],
   ]) {
     await page.goto('/' + route);
     await expect(page.locator(selector).first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp('/' + route + '$'));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+  await page.goto('/account/data?view=export');
   await expect(page.locator('app-export-panel')).toBeVisible();
+  await page.goto('/account/data?view=restore');
   await expect(page.locator('app-restore-panel')).toBeVisible();
 });
 
@@ -138,15 +140,13 @@ test('S1 · annuler la période au clavier rend le focus au déclencheur', async
 
 test('M3 · une archive illisible est refusée avant envoi', async ({ page }) => {
   await login(page);
-  await page.goto('/account');
+  await page.goto('/account/data?view=restore');
   const panel = page.locator('app-restore-panel');
-  await panel.locator('#restoreGroup').click();
-  await panel.getByRole('option', { name: /Famille recette/ }).click();
   const file = panel.locator('input[type=file]');
   await file.setInputFiles({ name: 'fixture.zip', mimeType: 'application/zip', buffer: Buffer.from('invalide') });
   const requests = [];
   page.on('request', r => { if (r.url().endsWith('/backup/preview')) requests.push(r.url()); });
-  await panel.getByRole('button', { name: /Vérifier la sauvegarde/ }).click();
+  await expect(panel.locator('#restoreGroup')).toHaveCount(0);
   await expect(file).toHaveAttribute('aria-invalid', 'true');
   await expect(file).toBeFocused();
   expect(requests).toEqual([]);
@@ -156,7 +156,7 @@ test('M3 · une archive illisible est refusée avant envoi', async ({ page }) =>
 
 test('M1 · refuser un CSV EUR dans le groupe CAD', async ({ page }) => {
   await login(page);
-  await page.goto('/account');
+  await page.goto('/account/data?view=import');
   const panel = page.locator('app-import-panel');
   await panel.locator('#importGroup').click();
   await panel.getByRole('option', { name: /Famille recette/ }).click();
@@ -181,9 +181,9 @@ for (const locale of ['en', 'ja']) {
     test.use({ locale });
     test('navigation traduite sur les cinq pages privées', async ({ page }) => {
       await login(page);
-      for (const path of ['dashboard', 'groups', 'expenses', 'statistics', 'account']) {
+      for (const path of ['dashboard', 'groups', 'expenses', 'statistics', 'account/profile']) {
         await page.goto('/' + path);
-        await expect(page.locator(({ dashboard: 'app-ui-group-card', groups: 'app-ui-group-card', expenses: 'app-expense-history', statistics: 'app-statistics-summary', account: 'app-profile-panel' })[path]).filter({ visible: true }).first()).toBeVisible();
+        await expect(page.locator(({ dashboard: 'app-ui-group-card', groups: 'app-ui-group-card', expenses: 'app-expense-history', statistics: 'app-statistics-summary', 'account/profile': 'app-profile-panel' })[path]).filter({ visible: true }).first()).toBeVisible();
         await expect(page).toHaveURL(new RegExp('/' + path + '$'));
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
       }
@@ -270,7 +270,7 @@ test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page
 
 test('A2 · après déconnexion, Retour puis une URL privée restent sur la connexion', async ({ page }) => {
   await login(page);
-  await page.goto('/account');
+  await page.goto('/account/security');
   await page.locator('main').getByRole('button', { name: 'Déconnexion', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack({ waitUntil: 'commit' });
@@ -282,7 +282,7 @@ test('A2 · après déconnexion, Retour puis une URL privée restent sur la conn
 
 test('M2 · télécharger le JSON du groupe EUR et contrôler son contenu', async ({ page }) => {
   await login(page);
-  await page.goto('/account');
+  await page.goto('/account/data?view=export');
   const panel = page.locator('app-export-panel');
   await panel.locator('#exportGroup').click();
   await panel.getByRole('option', { name: /Voyage recette/ }).click();

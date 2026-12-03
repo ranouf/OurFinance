@@ -32,6 +32,10 @@ function encodeStoredBackupZip(value: { readonly manifest: object; readonly grou
     { name: 'group.json', bytes: encoder.encode(value.groupJson) },
     ...value.receipts.map(receipt => ({ name: receipt.filename, bytes: receipt.bytes })),
   ];
+  return encodeStoredZipFiles(files);
+}
+
+export function encodeStoredZipFiles(files: readonly { readonly name: string; readonly bytes: Uint8Array }[]): Uint8Array {
   if (files.length > 102 || files.some(file => file.name.includes('..') || file.name.startsWith('/') || file.name.includes('\\'))) {
     throw new Error('Fichiers de sauvegarde invalides');
   }

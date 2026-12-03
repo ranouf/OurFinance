@@ -10,29 +10,34 @@ import type { User } from 'firebase/auth';
 import { GoogleAuthProvider, linkWithPopup } from 'firebase/auth';
 import { ProfileService, type ProfilePreferences } from '../../core/firebase/profile-service';
 import { setLanguage, t, type MessageKey } from '../../shared/utils/i18n';
+import { accountText } from '../account/account-text';
 
 @Component({
   selector: 'app-profile-panel',
   imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
     <section [attr.aria-label]="t('myProfile')">
-      <div class="relative min-h-40 overflow-hidden rounded-[1.7rem] bg-pop-primary p-6 text-white shadow-[0_12px_30px_#6455ec30] sm:min-h-48 sm:p-8">
+      @if (mode === 'profile') { <div class="relative min-h-40 overflow-hidden rounded-[1.7rem] bg-pop-primary p-6 text-white shadow-[0_12px_30px_#6455ec30] sm:min-h-48 sm:p-8">
         <div class="relative z-10 max-w-[63%] sm:max-w-md">
           <h2 class="text-2xl font-black leading-tight sm:text-3xl">{{ t('myProfile') }}</h2>
           <p class="mt-2 text-sm font-medium text-white/90 sm:text-base">{{ t('profileIntro') }}</p>
         </div>
         <img class="pointer-events-none absolute -bottom-5 -right-8 h-40 w-40 object-contain sm:-bottom-14 sm:right-2 sm:h-64 sm:w-64" src="/illustrations/profile-settings.webp" alt="" />
-      </div>
+      </div> }
       @if (loading()) { <app-ui-alert variant="info" class="mt-5">{{ t('loadingProfile') }}</app-ui-alert> }
       @else {
-        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)] lg:items-start">
+        <div class="mt-5 grid grid-cols-1 gap-5 lg:items-start">
+          @if (mode !== 'security') {
           <form class="space-y-5 rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7" (ngSubmit)="save()">
-            <h3 class="text-lg font-black">{{ t('myProfile') }}</h3>
+            <h3 class="text-lg font-black">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h3>
+            @if (mode === 'profile') {
             <p class="break-all text-sm text-pop-muted">{{ t('email') }} : {{ user?.email }}</p>
             @if (!user?.emailVerified) { <p class="text-sm font-semibold text-rose-700" role="alert">{{ t('verifyEmail') }}</p> }
             <label class="block text-sm font-bold">{{ t('displayName') }}
               <input appUiControl class="mt-2 w-full" name="profileName" [(ngModel)]="displayName" maxlength="80" required />
             </label>
+            }
+            @if (mode === 'preferences') {
             <app-field class="block" controlId="profile-language" [label]="t('language')">
               <app-dropdown controlId="profile-language" name="profileLanguage" [options]="languageOptions" [(ngModel)]="preferredLanguage" (ngModelChange)="applyLanguage()" />
             </app-field>
@@ -40,8 +45,11 @@ import { setLanguage, t, type MessageKey } from '../../shared/utils/i18n';
               <app-dropdown controlId="profile-zone" name="profileZone" [options]="zoneOptions" [searchable]="true"
                 [searchLabel]="t('search')" [(ngModel)]="timeZone" required />
             </app-field>
-            <app-ui-button variant="coral" [block]="true" size="lg" class="w-full" type="submit" [disabled]="busy() || !user?.emailVerified">{{ t('saveProfile') }}</app-ui-button>
+            }
+            <app-ui-button variant="coral" [block]="true" size="lg" class="w-full" type="submit" [disabled]="busy() || !user?.emailVerified">{{ mode === 'profile' ? t('saveProfile') : accountText('savePreferences') }}</app-ui-button>
           </form>
+          }
+          @if (mode === 'security') {
           <div class="rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7">
             <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-pop-lavender text-2xl" aria-hidden="true">🔐</div>
             <h3 class="text-lg font-black">{{ t('signInMethods') }}</h3>
@@ -51,6 +59,7 @@ import { setLanguage, t, type MessageKey } from '../../shared/utils/i18n';
                 [disabled]="busy() || !user?.emailVerified" (click)="linkGoogle()">{{ t('linkGoogle') }}</app-ui-button>
             }
           </div>
+          }
         </div>
       }
       @if (message(); as key) { <app-ui-alert [variant]="key === 'profileSaved' || key === 'googleLinkDone' ? 'success' : 'error'" class="mt-4">{{ t(key) }}</app-ui-alert> }
@@ -58,6 +67,8 @@ import { setLanguage, t, type MessageKey } from '../../shared/utils/i18n';
   `,
 })
 export class ProfilePanel implements OnChanges {
+  @Input() mode: 'profile' | 'preferences' | 'security' = 'profile';
+  readonly accountText = accountText;
   readonly languageOptions: DropdownOption[] = [{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }, { value: 'ja', label: '日本語' }];
   @Input({ required: true }) user?: User;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
