@@ -50,7 +50,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
           [disabled]="busy() || !user?.emailVerified || (formatScope === 'backup' ? !backupGroups().length : !groupId || (kind === 'zip-v2' && !isOwner()))" (click)="download()">
           {{ busy() ? t('exportPreparing') : actionLabel || t('exportDownload') }}
         </app-ui-button>
-        @if (message(); as key) { <app-ui-alert [variant]="key === 'exportReady' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert> }
+        @if (message(); as key) { <app-ui-alert [variant]="key === 'exportReady' || key === 'backupReady' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert> }
       </div>
     </section>
   `,
@@ -140,7 +140,7 @@ export class ExportPanel implements OnChanges {
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.message.set('exportReady');
+      this.message.set(this.formatScope === 'backup' ? 'backupReady' : 'exportReady');
     } catch (error) {
       this.message.set(this.formatScope === 'backup' && error instanceof Error && /volumineux/.test(error.message)
         ? (this.includeReceipts ? 'backupTooLarge' : 'backupTooLargeNoReceipts') : 'exportFailed');

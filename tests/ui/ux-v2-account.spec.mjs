@@ -1,6 +1,7 @@
 import { test, expect, login } from './fixtures.mjs';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { email, password } from './seed.mjs';
 
 async function capture(page, project, name) {
   if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'mobile'].includes(project)) return;
@@ -74,4 +75,38 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
   await expect(page).toHaveURL(/\/account\/data\?view=import$/);
   await page.goto('/account#export-history');
   await expect(page).toHaveURL(/\/account\/data\?view=export$/);
+});
+
+test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async ({ page }) => {
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const groups = { famille: { name: 'Famille recette', currency: 'CAD' }, voyage: { name: 'Voyage recette', currency: 'EUR' } };
+  const requested = [];
+  await page.route('https://worker.invalid/groups/*/backup/snapshot', route => {
+    const id = new URL(route.request().url()).pathname.split('/')[2];
+    requested.push(id);
+    const group = groups[id];
+    if (!group) return route.fulfill({ status: 404 });
+    return route.fulfill({ json: {
+      format: 'OurFinanceGroupExport', version: 2, snapshotMode: 'server_transaction', exportedAt: '2026-12-02T18:00:00.000Z',
+      group: { id, ...group }, members: [{ userId: localId, role: 'owner', status: 'active' }],
+      expenses: [], settlements: [], importedRecords: [], categories: [], receipts: [], expenseAuthors: [],
+      receiptOwners: [], receiptAssets: [], comments: [], activity: [], importBatches: [],
+      preferences: [{ userId: localId, modeJson: null, memberIds: [], updatedAt: null }],
+    } });
+  });
+  await login(page);
+  await page.goto('/account/data?view=backup');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger la sauvegarde' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^ourfinance-tous-groupes-v2-\d{4}-\d{2}-\d{2}\.zip$/);
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 4).toString('hex')).toBe('504b0304');
+  expect(bytes.byteLength).toBeGreaterThan(200);
+  expect(requested).toEqual(['famille', 'voyage']);
+  await expect(page.getByText('Sauvegarde des groupes prête.', { exact: false })).toBeVisible();
 });
