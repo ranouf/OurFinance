@@ -1,7 +1,9 @@
 import { test, expect, login } from './fixtures.mjs';
 import { email, password } from './seed.mjs';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
-test('G1 · l’activité suit le groupe choisi sans bouton Actualiser', async ({ page }) => {
+test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser', async ({ page }, testInfo) => {
   const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, returnSecureToken: true }),
@@ -28,6 +30,10 @@ test('G1 · l’activité suit le groupe choisi sans bouton Actualiser', async (
   await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).first().click();
   await expect(activity).toContainText('Remboursement déclaré');
   await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-activity-${testInfo.project.name}.png`), fullPage: true });
+  }
 });
 
 test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }) => {
