@@ -73,6 +73,10 @@ test('B2 · le remboursement mobile ouvre un écran dédié et prévisualise le 
     await record.click();
     await expect(page).toHaveURL(/\/balances\?view=form/);
     await expect(page.locator('app-balance-summary')).toBeHidden();
+    const backBottom = await page.getByRole('link', { name: 'Soldes du groupe' }).evaluate(element => element.getBoundingClientRect().bottom);
+    const cardTop = await page.locator('app-settlement-form section').first().evaluate(element => element.getBoundingClientRect().top);
+    expect(cardTop - backBottom).toBeGreaterThanOrEqual(12);
+    expect(cardTop - backBottom).toBeLessThanOrEqual(24);
   }
   const form = page.locator('app-settlement-form');
   await expect(form.locator('#settlement-recipient')).toBeVisible();
