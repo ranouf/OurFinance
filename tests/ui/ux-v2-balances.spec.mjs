@@ -3,6 +3,29 @@ import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+test('B1 · sans groupe, Soldes affiche l’état vide sans séparateur isolé', async ({ page }) => {
+  const address = `soldes-vide-${crypto.randomUUID()}@example.invalid`;
+  const api = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const signup = await fetch(`${api}accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address, password }),
+  });
+  expect(signup.ok).toBe(true);
+  const { localId } = await signup.json();
+  const verified = await fetch(`${api}accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(address);
+  await page.locator('#login-password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/balances');
+  const content = page.locator('main').last();
+  await expect(content.locator('header > p')).toHaveCount(1);
+  await expect(content).toContainText('Choisissez ou créez un groupe pour consulter ses soldes.');
+});
+
 test('B1 · la page utilise le groupe courant et colore créances et dettes', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/balances');
