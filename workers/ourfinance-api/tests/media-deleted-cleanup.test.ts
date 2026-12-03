@@ -17,6 +17,11 @@ test('owner cleanup counts and deletes a previously hidden receipt, then clears 
     if (url.endsWith('/documents:runQuery')) {
       const query = JSON.parse(String(init?.body));
       deepStrictEqual(query.structuredQuery.where.fieldFilter.value, { booleanValue: true });
+      deepStrictEqual(query.structuredQuery.orderBy, [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }]);
+      deepStrictEqual(query.structuredQuery.startAt.values, [{ referenceValue:
+        'projects/ourfinance-test/databases/(default)/documents/groups/g/expenses/-' }]);
+      deepStrictEqual(query.structuredQuery.endAt.values, [{ referenceValue:
+        'projects/ourfinance-test/databases/(default)/documents/groups/g/expenses/~' }]);
       return Response.json(cleared ? [] : [receipt]);
     }
     if (url.endsWith('/image/destroy')) { calls.push('destroy'); return Response.json({ result: 'ok' }); }
@@ -40,7 +45,7 @@ test('cleanup ignores other groups and rejects a mismatched public ID in the req
   await rejects(pendingDeletedReceipts('g', 'token', env, mismatched), /invalide/);
 });
 
-test('cleanup fails closed when the global pending scan is truncated or malformed', async () => {
+test('cleanup fails closed when the group pending scan is truncated or malformed', async () => {
   const crowded = (async () => Response.json(Array.from({ length: 101 }, () => receipt))) as typeof fetch;
   await rejects(pendingDeletedReceipts('g', 'token', env, crowded), /Trop de reçus/);
   const malformed = (async () => Response.json({ unexpected: true })) as typeof fetch;
