@@ -57,8 +57,8 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
       await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).check();
     }
     if (view === 'restore') {
-      await expect(account.locator(panel)).toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
       await expect(account.locator(panel)).toContainText('Choisissez votre sauvegarde ZIP complète, puis sélectionnez les groupes');
+      await expect(account.locator(panel)).not.toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
       await expect(account.locator('app-restore-panel input[type=checkbox]')).toHaveCount(0);
       await expect(account.locator('app-receipt-cleanup-panel')).toHaveCount(0);
       if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
