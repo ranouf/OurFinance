@@ -428,6 +428,14 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
 });
 
+test('D1 · le formulaire desktop est visible sans bouton d’ajout redondant', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Formulaire permanent réservé au desktop');
+  await login(page);
+  await page.goto('/expenses');
+  await expect(page.locator('app-expense-form')).toBeVisible();
+  await expect(page.locator('header a[href="#expense-editor"]')).toHaveCount(0);
+});
+
 test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
   await login(page);
