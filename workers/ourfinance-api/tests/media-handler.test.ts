@@ -149,6 +149,7 @@ test('cleanup route is owner only and returns empty result without journals', as
     const url = String(resource);
     if (url.includes('oauth2.googleapis.com')) return Response.json({ access_token: 'service-token' });
     if (url.includes('/receiptUploadJobs?')) return Response.json({ documents: [] });
+    if (url.endsWith('/groups/g:runQuery')) return Response.json([]);
     return transportFixture().transport(resource);
   }) as typeof fetch;
   const response = await handleMediaCleanup(request('POST'), 'g', env, headers(), transport, auth);
