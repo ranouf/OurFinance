@@ -39,3 +39,12 @@ test('cleanup ignores other groups and rejects a mismatched public ID in the req
   } } }])) as typeof fetch;
   await rejects(pendingDeletedReceipts('g', 'token', env, mismatched), /invalide/);
 });
+
+test('cleanup fails closed when the global pending scan is truncated or malformed', async () => {
+  const crowded = (async () => Response.json(Array.from({ length: 101 }, () => receipt))) as typeof fetch;
+  await rejects(pendingDeletedReceipts('g', 'token', env, crowded), /Trop de reçus/);
+  const malformed = (async () => Response.json({ unexpected: true })) as typeof fetch;
+  await rejects(pendingDeletedReceipts('g', 'token', env, malformed), /invalide/);
+  const unavailable = (async () => new Response('', { status: 503 })) as typeof fetch;
+  await rejects(pendingDeletedReceipts('g', 'token', env, unavailable), /quota|Quota|indisponible/);
+});
