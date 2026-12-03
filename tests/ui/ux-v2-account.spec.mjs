@@ -56,6 +56,16 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
       await expect(account.locator('app-export-panel')).toContainText('leurs pièces jointes ne seront pas restaurées');
       await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).check();
     }
+    if (view === 'restore') {
+      await expect(account.locator(panel)).toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
+      await expect(account.locator('app-receipt-cleanup-panel')).toContainText('Les fichiers privés sont supprimés automatiquement');
+      if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
+        await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
+        await account.locator(panel).screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-restore-panel-${testInfo.project.name}.png`) });
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await account.locator('app-receipt-cleanup-panel').screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-receipt-cleanup-${testInfo.project.name}.png`) });
+      }
+    }
     if (view === 'backup' && (page.viewportSize()?.width ?? 0) <= 390) {
       const panelWidth = await account.locator(panel).evaluate(element => element.getBoundingClientRect().width);
       const buttonWidth = await account.getByRole('button', { name: 'Télécharger la sauvegarde' }).evaluate(element => element.getBoundingClientRect().width);
