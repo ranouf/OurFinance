@@ -1,4 +1,5 @@
 import { calculateBalances, type ExpenseLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
+import { suggestTransfers } from '../../shared/utils/suggested-transfers';
 
 export interface DashboardMetrics {
   readonly balanceMinor: bigint;
@@ -22,17 +23,7 @@ export function dashboardMetrics(
   const groupSettlements = settlements.filter(row => row.groupId === groupId && row.currency === currency && !row.deleted);
   const memberBalances = calculateBalances(groupExpenses, groupSettlements)
     .map(row => ({ userId: row.userId, balanceMinor: row.balanceMinor }));
-  const debtors = memberBalances.filter(row => row.balanceMinor < 0n).map(row => ({ userId: row.userId, remaining: -row.balanceMinor }));
-  const creditors = memberBalances.filter(row => row.balanceMinor > 0n).map(row => ({ userId: row.userId, remaining: row.balanceMinor }));
-  const suggestedTransfers: { fromUserId: string; toUserId: string; amountMinor: bigint }[] = [];
-  for (let debit = 0, credit = 0; debit < debtors.length && credit < creditors.length;) {
-    const amountMinor = debtors[debit].remaining < creditors[credit].remaining ? debtors[debit].remaining : creditors[credit].remaining;
-    suggestedTransfers.push({ fromUserId: debtors[debit].userId, toUserId: creditors[credit].userId, amountMinor });
-    debtors[debit].remaining -= amountMinor;
-    creditors[credit].remaining -= amountMinor;
-    if (debtors[debit].remaining === 0n) debit++;
-    if (creditors[credit].remaining === 0n) credit++;
-  }
+  const suggestedTransfers = suggestTransfers(memberBalances);
   const balanceMinor = memberBalances
     .find(row => row.userId === userId)?.balanceMinor ?? 0n;
   const monthly = groupExpenses.filter(row => row.date.startsWith(`${month}-`));

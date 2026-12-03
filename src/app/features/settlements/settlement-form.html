@@ -1,0 +1,38 @@
+<section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="text('title')">
+      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
+      <h2 class="text-2xl font-extrabold tracking-tight">{{ text('title') }}</h2>
+      <p class="mt-1 text-sm text-pop-muted">{{ text('intro') }}</p>
+      <form class="mt-5 space-y-4" (ngSubmit)="save()">
+        @if (selectedGroupId) {
+          <app-field class="block" controlId="settlement-recipient" [label]="text('recipient')">
+            <app-dropdown controlId="settlement-recipient" name="settlementRecipient" [options]="recipientOptions()" [(ngModel)]="recipientId" required />
+          </app-field>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block text-sm font-bold">{{ text('amount') }}
+              <input #amountInput appUiControl class="mt-2 w-full" name="settlementAmount" [(ngModel)]="amount" (ngModelChange)="clearAmountError()" inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'settlement-amount-error' : null" required />
+              @if (amountError()) { <app-control-errors errorId="settlement-amount-error" [explicitMessage]="displayMessage(message())" /> }
+            </label>
+            <label class="block text-sm font-bold">{{ text('currency') }}
+              <input appUiControl class="mt-2 w-full bg-pop-lavender" [value]="currency" readonly />
+            </label>
+          </div>
+          <label class="block text-sm font-bold">{{ text('date') }}
+            <input appUiControl class="mt-2 w-full" type="date" name="settlementDate" [(ngModel)]="date" required />
+          </label>
+          @if (recipientId && previewAmount()) {
+            <div class="rounded-2xl border border-pop-border bg-pop-lavender p-4 text-sm" aria-live="polite">
+              <p class="font-bold">{{ text('previewTitle') }}</p>
+              <p class="mt-2">{{ text('sentBy') }} : {{ t('me') }}</p>
+              <p>{{ text('receivedBy') }} : {{ memberLabel(recipientId) }}</p>
+              <p>{{ text('previewAmount') }} : <strong>{{ previewAmount() }}</strong></p>
+              @if (remainingAfter()) { <p class="mt-2 text-red-700">{{ text('remainingAfter') }} : {{ remainingAfter() }}</p> }
+              <p class="mt-2 text-pop-muted">{{ text('noTransfer') }}</p>
+            </div>
+          }
+          @if (message() && !amountError()) {
+            <app-ui-alert [variant]="messageVariant()" class="block">{{ displayMessage(message()) }}</app-ui-alert>
+          }
+          <app-ui-button variant="primary" [block]="true" class="w-full" type="submit" [disabled]="busy() || !recipientId">{{ text('save') }}</app-ui-button>
+        }
+      </form>
+    </section>
