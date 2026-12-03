@@ -52,4 +52,6 @@ test('cleanup fails closed when the group pending scan is truncated or malformed
   await rejects(pendingDeletedReceipts('g', 'token', env, malformed), /invalide/);
   const unavailable = (async () => new Response('', { status: 503 })) as typeof fetch;
   await rejects(pendingDeletedReceipts('g', 'token', env, unavailable), /quota|Quota|indisponible/);
+  const providerFailure = (async () => new Response('', { status: 500 })) as typeof fetch;
+  await rejects(pendingDeletedReceipts('g', 'token', env, providerFailure), /indisponible/);
 });
