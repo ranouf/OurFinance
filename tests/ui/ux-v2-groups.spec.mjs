@@ -1,4 +1,34 @@
 import { test, expect, login } from './fixtures.mjs';
+import { email, password } from './seed.mjs';
+
+test('G1 · l’activité suit le groupe choisi sans bouton Actualiser', async ({ page }) => {
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents`;
+  const events = [['famille', 'expense_created'], ['voyage', 'settlement_recorded']];
+  await Promise.all(events.map(async ([group, action]) => {
+    const response = await fetch(`${root}/groups/${group}/activity/review-${crypto.randomUUID()}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { actorId: { stringValue: localId }, action: { stringValue: action },
+        at: { timestampValue: new Date().toISOString() } } }),
+    });
+    expect(response.ok).toBe(true);
+  }));
+  await login(page);
+  await page.goto('/groups');
+  await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
+  const activity = page.locator('app-activity-history');
+  await expect(activity).toContainText('Dépense créée');
+  await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
+  if (page.viewportSize().width < 1024) await page.getByRole('button', { name: /Retour aux groupes/ }).filter({ visible: true }).click();
+  await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).first().click();
+  await expect(activity).toContainText('Remboursement déclaré');
+  await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
+});
 
 test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }) => {
   await login(page);
