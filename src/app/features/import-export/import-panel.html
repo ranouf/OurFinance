@@ -26,7 +26,7 @@
               </app-field>
             }
           </div>
-          <app-ui-button variant="primary" class="mt-5" type="button" [disabled]="busy() || !groupId" (click)="prepareNativePreview()">{{ text('preview') }}</app-ui-button>
+          <app-ui-button variant="primary" class="ui-form-action mt-5" type="button" [disabled]="busy() || !groupId" (click)="prepareNativePreview()">{{ text('preview') }}</app-ui-button>
           @if (nativeAlreadyImported() || nativeAlreadyUndone()) {
             <p class="mt-3 text-sm font-bold">{{ text('nativeRemaining') }} : {{ source.rows.length - nativeAlreadyImported() - nativeAlreadyUndone() }} · {{ text('nativeExisting') }} : {{ nativeAlreadyImported() }} · {{ text('nativeUndone') }} : {{ nativeAlreadyUndone() }}</p>
             @if (nativeAlreadyUndone() && nativeBatches().length) { <p class="mt-2 text-sm text-pop-muted">{{ text('nativeUndoneHelp') }}</p> }
@@ -62,7 +62,7 @@
               </div>
             }
           </div>
-          <app-ui-button variant="primary" class="mt-5" type="button" [disabled]="busy()" (click)="preparePreview()">{{ text('preview') }}</app-ui-button>
+          <app-ui-button variant="primary" class="ui-form-action mt-5" type="button" [disabled]="busy()" (click)="preparePreview()">{{ text('preview') }}</app-ui-button>
         </div>
       }
       @if (preview(); as result) {
@@ -100,7 +100,7 @@
               }
             </div>
           }
-          <app-ui-button variant="primary" class="mt-5" type="button" [disabled]="!canImport()" (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button>
+          <app-ui-button variant="primary" class="ui-form-action mt-5" type="button" [disabled]="!canImport()" (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button>
         </div>
       }
       @if (nativeBatches().length && nativeSource(); as source) {
@@ -115,7 +115,7 @@
             }
           </ul>
           <p class="mt-4 rounded-xl bg-pop-mint-soft p-3 text-sm font-bold">{{ text('matched') }}</p>
-          <app-ui-button variant="primary" class="mt-5" type="button" [disabled]="!canImport()" (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button>
+          <app-ui-button variant="primary" class="ui-form-action mt-5" type="button" [disabled]="!canImport()" (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button>
         </div>
       }
       @if (batches().length) {
@@ -126,7 +126,7 @@
               <li class="rounded-xl bg-pop-lavender p-3 text-sm">
                 <p class="font-bold">{{ text('batch') }} {{ batch.id.slice(0, 8) }} · {{ batch.recordCount }} {{ text('records') }}</p>
                 @if (undoConfirmId() === batch.id) {
-                  <div class="mt-2 flex flex-wrap gap-2"><app-ui-button variant="coral"  type="button" [disabled]="busy()" (click)="undo(batch.id)">{{ text('confirmUndo') }}</app-ui-button><app-ui-button variant="secondary"  type="button" (click)="undoConfirmId.set('')">{{ text('cancel') }}</app-ui-button></div>
+                  <div class="ui-form-actions mt-2 flex flex-wrap gap-2"><app-ui-button variant="coral" type="button" [disabled]="busy()" (click)="undo(batch.id)">{{ text('confirmUndo') }}</app-ui-button><app-ui-button variant="secondary" type="button" (click)="undoConfirmId.set('')">{{ text('cancel') }}</app-ui-button></div>
                 } @else { <app-ui-button variant="outline" class="mt-2" type="button" (click)="undoConfirmId.set(batch.id)">{{ text('undo') }}</app-ui-button> }
               </li>
             }

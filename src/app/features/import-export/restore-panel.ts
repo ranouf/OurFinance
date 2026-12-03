@@ -1,6 +1,3 @@
-import { FieldComponent } from '../../shared/components/field/field.component';
-import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
-import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
@@ -11,6 +8,7 @@ import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { t } from '../../shared/utils/i18n';
 import { decodeBackupZipV2 } from './backup-zip-read';
+import { archiveForGroup, backupGroupChoices, type BackupGroupChoice } from './backup-bundle';
 import { FirebaseExportReader } from './export-collector';
 import { restoreFailure, type RestoreFailureMessage } from './restore-failure';
 import { RestoreAttemptStore } from './restore-attempt-store';
@@ -18,28 +16,59 @@ import { preflightBackupRestoreV2, type RestorePreflightV2 } from './restore-pre
 import { RestoreService } from './restore-service';
 
 interface RestoreDiffCounts { readonly create: number; readonly replace: number; readonly delete: number }
+interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Array; readonly preview: RestorePreflightV2; readonly diff: RestoreDiffCounts }
 
 @Component({
   selector: 'app-restore-panel',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
+  imports: [UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
     <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
       <h2 class="text-lg font-semibold">{{ t('restoreHeading') }}</h2>
-      <p class="mt-2 text-sm text-slate-700">{{ t('restorePartial') }}</p>
+      <p class="mt-2 text-sm text-slate-700">{{ t('restoreIntro') }}</p>
+      <p class="mt-2 text-sm text-slate-700">{{ t('restoreBundleHelp') }}</p>
 @if (!ownedGroups().length && !outcomePending()) {
         <p class="mt-4 text-sm">{{ t('restoreOwnerOnly') }}</p>
       } @else {
       <div class="mt-4 space-y-3">
-        <app-field class="block" controlId="restoreGroup" [label]="t('group')"><app-dropdown controlId="restoreGroup" [options]="groupDropdownOptions(ownedGroups(), t('chooseGroup'), false)" name="restoreGroup" [disabled]="outcomePending()"
-            [(ngModel)]="groupId" (ngModelChange)="clearPreview()" /></app-field>
         <label class="block text-sm font-medium">{{ t('restoreFile') }}
-          <input #restoreFileInput appUiControl class="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark" type="file" [disabled]="outcomePending()"
+          <input #restoreFileInput appUiControl class="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark" type="file" [disabled]="outcomePending() || busy() || batchBusy()"
             accept=".zip,application/zip" [attr.aria-invalid]="message() === 'restoreInvalid' ? 'true' : null" [attr.aria-describedby]="message() === 'restoreInvalid' ? 'restoreFeedback' : null" (change)="selectFile($event)" />
         </label>
-        <app-ui-button variant="outline"  type="button"
-          [disabled]="busy() || outcomePending() || !groupId || !selectedFile || !user?.emailVerified" (click)="previewFile()">
-          {{ busy() ? t('exportPreparing') : t('restorePreview') }}
+        @if (selectedFile && archiveChoices().length) {
+          <fieldset class="space-y-2 rounded-xl border border-pop-border p-3">
+            <legend class="px-1 font-bold">{{ t('group') }}</legend>
+            @for (choice of archiveChoices(); track choice.groupId) {
+              <label class="flex min-h-11 items-center gap-3 rounded-xl px-2 hover:bg-pop-lavender">
+                <input type="checkbox" class="size-5 accent-pop-primary" [checked]="selectedIds().includes(choice.groupId)" [disabled]="busy() || batchBusy() || outcomePending() || !canRestoreChoice(choice)" (change)="toggleGroup(choice.groupId, $event)" />
+                <span class="flex-1 font-semibold">{{ groupName(choice.groupId) }}</span>
+                @if (!canRestoreChoice(choice)) { <span class="text-sm text-pop-muted">{{ ownedGroups().some(group => group.id === choice.groupId) ? t('restoreArchivedUnavailable') : t('backupJoinedGroup') }}</span> }
+              </label>
+            }
+          </fieldset>
+        }
+        <app-ui-button variant="outline" class="ui-form-action" type="button"
+          [disabled]="busy() || batchBusy() || outcomePending() || !selectedIds().length || !selectedFile || !user?.emailVerified" (click)="previewFile()">
+          {{ busy() || batchBusy() ? t('exportPreparing') : t('restorePreview') }}
         </app-ui-button>
+        @if (plans().length > 1) {
+          <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p class="font-semibold">{{ t('restoreReplace') }}</p>
+            <ul class="mt-3 space-y-3">
+              @for (item of plans(); track item.groupId) {
+                <li class="border-t border-amber-200 pt-3">
+                  <strong>{{ groupName(item.groupId) }}</strong> · {{ item.preview.sourceExportedAt }}
+                  <p>{{ t('restoreExpenses') }} : {{ item.preview.expenseCount }} · {{ t('restoreSettlements') }} : {{ item.preview.settlementCount }} · {{ t('restoreReceipts') }} : {{ item.preview.receiptCount }}</p>
+                  <p>{{ t('restoreCreate') }} : {{ item.diff.create }} · {{ t('restoreOverwrite') }} : {{ item.diff.replace }} · {{ t('restoreDelete') }} : {{ item.diff.delete }}</p>
+                </li>
+              }
+            </ul>
+            <p class="mt-3">{{ t('restoreChangesNote') }}</p>
+            <label class="mt-3 block font-semibold">{{ t('restoreMultiConfirmHelp') }}
+              <input appUiControl class="mt-1 w-full" type="text" name="restoreConfirmation" [(ngModel)]="confirmation" autocomplete="off" />
+            </label>
+            <app-ui-button variant="danger" class="ui-form-action mt-3" type="button" [disabled]="busy() || confirmation !== 'RESTAURER' || outcomePending()" (click)="restoreSelected()">{{ t('restoreAction') }}</app-ui-button>
+          </div>
+        }
         @if (preview(); as plan) {
           <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
             <p class="font-semibold">{{ t('restoreReplace') }}</p>
@@ -62,29 +91,36 @@ interface RestoreDiffCounts { readonly create: number; readonly replace: number;
               <input appUiControl class="mt-1 w-full" type="text" name="restoreConfirmation"
                 [(ngModel)]="confirmation" autocomplete="off" />
             </label>
-            <app-ui-button variant="danger" class="mt-3" type="button"
+            <app-ui-button variant="danger" class="ui-form-action mt-3" type="button"
               [disabled]="busy() || !diff() || confirmation !== selectedGroupName() || outcomePending()"
               (click)="restore()">{{ t('restoreAction') }}</app-ui-button>
           </div>
+        }
+        @if (completedIds().length) {
+          <ul class="space-y-1" aria-live="polite">
+            @for (id of completedIds(); track id) { <li class="rounded-lg bg-pop-mint-soft p-2 text-sm">{{ groupName(id) }} · {{ t('restoreDone') }}</li> }
+          </ul>
         }
         @if (message()) {
           <app-ui-alert id="restoreFeedback" [variant]="feedbackVariant()" class="block">{{ t(message()!) }}
             @if (outcomePending() || message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') { <span class="break-all">{{ attemptId() }}</span> }
           </app-ui-alert>
           @if (message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') {
-            <app-ui-button variant="outline"  type="button"
+            <app-ui-button variant="outline" class="ui-form-action" type="button"
               [disabled]="busy()" (click)="restore()">{{ t(message() === 'restorePreparedQuota' ? 'restoreQuotaRetry' : 'restorePreparedRetry') }}</app-ui-button>
           }
           @if (outcomePending()) {
-            <app-ui-button variant="outline" type="button" [disabled]="busy()" (click)="checkOutcome()">{{ t('restoreCheckOutcome') }}</app-ui-button>
+            <app-ui-button variant="outline" class="ui-form-action" type="button" [disabled]="busy()" (click)="checkOutcome()">{{ t('restoreCheckOutcome') }}</app-ui-button>
           }
           @if (message() === 'restoreDone' || message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
-            <app-ui-button variant="outline"  type="button"
+            <div class="ui-form-actions">
+            <app-ui-button variant="outline" type="button"
               (click)="reload()">{{ t('restoreReload') }}</app-ui-button>
             @if (message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
-              <app-ui-button variant="outline" class="ml-2" type="button"
+              <app-ui-button variant="outline" type="button"
                 [disabled]="busy()" (click)="retryCleanup()">{{ t('restoreCleanupRetry') }}</app-ui-button>
             }
+            </div>
           }
         }
       </div>
@@ -94,7 +130,6 @@ interface RestoreDiffCounts { readonly create: number; readonly replace: number;
 })
 export class RestorePanel implements OnChanges {
   @ViewChild('restoreFileInput') private fileInput?: ElementRef<HTMLInputElement>;
-  readonly groupDropdownOptions = groupDropdownOptions;
   readonly t = t;
   @Input({ required: true }) groups: Group[] = [];
   @Input({ required: true }) user?: User;
@@ -102,6 +137,11 @@ export class RestorePanel implements OnChanges {
   @Input({ required: true }) workerUrl?: string;
 
   readonly busy = signal(false);
+  readonly batchBusy = signal(false);
+  readonly archiveChoices = signal<readonly BackupGroupChoice[]>([]);
+  readonly selectedIds = signal<readonly string[]>([]);
+  readonly plans = signal<readonly GroupRestorePlan[]>([]);
+  readonly completedIds = signal<readonly string[]>([]);
   readonly preview = signal<RestorePreflightV2 | null>(null);
   readonly diff = signal<RestoreDiffCounts | null>(null);
   readonly message = signal<RestoreFailureMessage | 'restoreDone' | 'restoreCleanupPending' | 'restoreCleanupQuota' | 'restoreStillLocked' | 'restoreOutcomeUnavailable' | null>(null);
@@ -132,6 +172,13 @@ export class RestorePanel implements OnChanges {
   }
 
   ownedGroups(): Group[] { return this.groups.filter(group => group.ownerId === this.user?.uid); }
+  groupName(id: string): string { return this.groups.find(group => group.id === id)?.name ?? id; }
+  canRestoreChoice(choice: BackupGroupChoice): boolean { return choice.restorable && this.ownedGroups().some(group => group.id === choice.groupId && group.status === 'active'); }
+  toggleGroup(id: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedIds.update(ids => checked ? [...ids, id] : ids.filter(value => value !== id));
+    this.clearPreview();
+  }
   selectedGroupName(): string { return this.groups.find(group => group.id === this.groupId)?.name ?? ''; }
   outcomePending(): boolean { return ['restoreUncertain', 'restoreQuotaUncertain', 'restoreStillLocked', 'restoreOutcomeUnavailable'].includes(this.message() ?? ''); }
   feedbackVariant(): 'error' | 'warning' | 'success' {
@@ -143,6 +190,7 @@ export class RestorePanel implements OnChanges {
     if (this.outcomePending()) { this.groupId = this.attemptGroupId ?? this.groupId; return; }
     this.preview.set(null);
     this.diff.set(null);
+    this.plans.set([]);
     this.archive = undefined;
     this.confirmation = '';
     this.message.set(null);
@@ -151,12 +199,36 @@ export class RestorePanel implements OnChanges {
     this.preparedAttemptId = undefined;
     this.commitAttemptId = undefined;
   }
-  selectFile(event: Event): void {
-    this.selectedFile = (event.target as HTMLInputElement).files?.[0];
+  async selectFile(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    this.selectedFile = file;
     this.clearPreview();
+    this.groupId = '';
+    this.archiveChoices.set([]);
+    this.selectedIds.set([]);
+    this.completedIds.set([]);
+    if (!file) return;
+    this.busy.set(true);
+    let invalid = false;
+    try {
+      if (file.size > 60_000_000) throw new Error('archive_too_large');
+      const choices = await backupGroupChoices(new Uint8Array(await file.arrayBuffer()));
+      if (this.selectedFile !== file) return;
+      const visible = choices.filter(choice => this.groups.some(group => group.id === choice.groupId));
+      if (!visible.some(choice => this.canRestoreChoice(choice))) throw new Error('no_owned_group');
+      this.archiveChoices.set(visible);
+      this.selectedIds.set(visible.filter(choice => this.canRestoreChoice(choice)).map(choice => choice.groupId));
+    } catch {
+      if (this.selectedFile === file) { this.message.set('restoreInvalid'); invalid = true; }
+    } finally {
+      this.busy.set(false);
+      if (invalid) setTimeout(() => this.fileInput?.nativeElement.focus(), 0);
+    }
   }
 
   async previewFile(): Promise<void> {
+    if (this.selectedIds().length > 1) { await this.previewSelected(); return; }
+    this.groupId = this.selectedIds()[0] ?? '';
     const group = this.groups.find(item => item.id === this.groupId);
     const user = this.user;
     const app = this.firebaseApp;
@@ -165,8 +237,8 @@ export class RestorePanel implements OnChanges {
     this.busy.set(true);
     this.clearPreview();
     try {
-      if (file.size > 20_000_000) throw new Error('archive_too_large');
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (file.size > 60_000_000) throw new Error('archive_too_large');
+      const bytes = await archiveForGroup(new Uint8Array(await file.arrayBuffer()), group.id);
       const backup = await decodeBackupZipV2(bytes);
       const reader = new FirebaseExportReader(app);
       const [root, members] = await Promise.all([reader.read(`groups/${group.id}`), reader.list(`groups/${group.id}/members`)]);
@@ -195,6 +267,63 @@ export class RestorePanel implements OnChanges {
       if (this.message() === 'restoreInvalid') this.fileInput?.nativeElement.focus();
     }
     finally { this.busy.set(false); }
+  }
+
+  private async previewSelected(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    const file = this.selectedFile;
+    const userId = this.user?.uid;
+    const previews: GroupRestorePlan[] = [];
+    this.batchBusy.set(true);
+    try {
+      for (const id of ids) {
+        if (!file || this.selectedFile !== file || this.user?.uid !== userId) return;
+        this.selectedIds.set([id]);
+        await this.previewFile();
+        if (!this.preview() || !this.diff() || !this.archive) return;
+        previews.push({ groupId: id, archive: this.archive, preview: this.preview()!, diff: this.diff()! });
+      }
+      this.preview.set(null);
+      this.diff.set(null);
+      this.archive = undefined;
+      this.confirmation = '';
+      this.plans.set(previews);
+    } finally {
+      this.selectedIds.set(ids);
+      this.batchBusy.set(false);
+    }
+  }
+
+  async restoreSelected(): Promise<void> {
+    const selected = [...this.plans()];
+    const userId = this.user?.uid;
+    if (selected.length < 2 || this.confirmation !== 'RESTAURER' || !userId || this.busy() || this.batchBusy()) return;
+    this.completedIds.set([]);
+    this.batchBusy.set(true);
+    try {
+      for (const item of selected) {
+        if (this.user?.uid !== userId) return;
+        this.groupId = item.groupId;
+        this.archive = item.archive;
+        this.preview.set(item.preview);
+        this.diff.set(item.diff);
+        this.previewGroupId = item.groupId;
+        this.previewUid = userId;
+        this.confirmation = this.groupName(item.groupId);
+        await this.restore();
+        if (this.message() !== 'restoreDone') {
+          this.plans.set([]);
+          this.selectedIds.set(selected.filter(plan => !this.completedIds().includes(plan.groupId)).map(plan => plan.groupId));
+          return;
+        }
+        this.completedIds.update(ids => [...ids, item.groupId]);
+      }
+      this.selectedIds.set([]);
+      this.plans.set([]);
+      this.message.set('restoreDone');
+    } finally {
+      this.batchBusy.set(false);
+    }
   }
 
   async restore(): Promise<void> {

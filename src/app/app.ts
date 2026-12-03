@@ -4,6 +4,7 @@ import { NavigationEnd } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AppShell } from './shared/components/app-shell/app-shell';
+import { ReceiptCleanupGate } from './features/expenses/receipt-cleanup-gate';
 import { UiDialog } from './shared/components/ui-dialog/ui-dialog';
 import type { AuthService } from './core/firebase/auth-service';
 import { authDestination } from './core/firebase/auth-route';
@@ -24,7 +25,7 @@ import { detectLanguage, language, locale, setLanguage, t } from './shared/utils
 
 @Component({
   selector: 'app-root',
-  imports: [AppShell, UiDialog, RouterOutlet],
+  imports: [AppShell, UiDialog, RouterOutlet, ReceiptCleanupGate],
   template: `
     @if (isComponentsGallery()) { <router-outlet /> }
     @else { <app-shell [signedIn]="!!auth?.user()" [hasGroups]="groups().length > 0" [groups]="groups()" [selectedGroupId]="selectedGroupId()" [showExpenseSearch]="!isExpensesRoute() && !isGroupsRoute() && !isBalancesRoute()" [compactGroupsHeader]="isGroupsRoute()" [userInitial]="userInitial()" [userName]="auth?.user()?.displayName || auth?.user()?.email || ''" [pageTitle]="pageTitle()" (groupSelected)="requestGroupSelection($event)" (searchRequested)="searchExpenses($event)" (signOut)="logout()">
@@ -38,7 +39,7 @@ import { detectLanguage, language, locale, setLanguage, t } from './shared/utils
           <span class="mt-4 h-1.5 w-28 overflow-hidden rounded-full bg-pop-lavender" aria-hidden="true"><span class="block h-full w-1/2 animate-pulse rounded-full bg-pop-primary"></span></span>
         </div>
       }
-      @else { <router-outlet /> }
+      @else { <router-outlet />@defer (on idle) { <app-receipt-cleanup-gate [groups]="groups()" [groupsBusy]="groupsBusy()" [user]="auth?.user() ?? undefined" [workerUrl]="workerUrl" /> } }
     </app-shell><app-ui-dialog #switchGroupDialog [title]="t('discardDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="pendingGroupId.set(''); pendingExpenseEdit = undefined"><p class="text-sm">{{ t('discardDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="switchGroupDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="confirmGroupSelection()">{{ t('discardDraft') }}</button></div></app-ui-dialog><app-ui-dialog #leaveExpenseDialog [title]="t('leaveDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="onLeaveExpenseDialogClosed()"><p class="text-sm">{{ t('leaveDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="leaveExpenseDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="acceptLeaveExpensePage()">{{ t('leaveDraft') }}</button></div></app-ui-dialog> }
   `
 })

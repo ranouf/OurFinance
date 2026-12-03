@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 import { collectGroupExportV1, type ExportReader } from './export-collector';
-import { validateGroupExportV1, type GroupExportV1 } from './export-v1';
+import { serializeGroupExportV1, validateGroupExportV1, type GroupExportV1 } from './export-v1';
 import { downloadReceiptForExport, type ExportedReceipt } from './receipt-export';
 
 export interface BackupManifestV1 {
@@ -32,11 +32,13 @@ export async function buildBackupPackageV1(
   groupId: string,
   workerUrl: string,
   transport: typeof fetch = fetch,
+  includeReceipts = true,
 ): Promise<BackupPackageV1> {
-  const groupJson = await collectGroupExportV1(reader, user, groupId);
-  const group = JSON.parse(groupJson) as GroupExportV1;
+  const source = JSON.parse(await collectGroupExportV1(reader, user, groupId)) as GroupExportV1;
+  const group = includeReceipts ? source : { ...source, receipts: [] };
+  const groupJson = serializeGroupExportV1(group);
   const active = group.receipts.filter(row => row.status === 'active');
-  if (new TextEncoder().encode(groupJson).byteLength > 10_000_000 || active.length > 25) {
+  if (new TextEncoder().encode(groupJson).byteLength > 10_000_000 || active.length > 100) {
     throw new Error('Lot de sauvegarde trop volumineux');
   }
   const receipts: ExportedReceipt[] = [];

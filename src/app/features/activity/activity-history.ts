@@ -34,7 +34,7 @@ const labels: Record<string, MessageKey> = {
   template: `
     <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('groupActivity')">
       <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
-      <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field>
+      @if (showGroupSelector) { <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field> }
       @if (selectedGroupId) {
         <app-ui-button variant="outline" class="mt-3" type="button" [disabled]="busy()" (click)="refresh()">{{ t('refresh') }}</app-ui-button>
         @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingActivity') }}</app-ui-alert> }
@@ -62,6 +62,7 @@ export class ActivityHistory implements OnChanges {
   @Input({ required: true }) user?: User;
   @Input() workerUrl?: string;
   @Input() preferredGroupId = '';
+  @Input() showGroupSelector = true;
   @Input() revision = 0;
   readonly entries = signal<ActivityEntry[]>([]);
   readonly memberNames = signal<Record<string, string>>({});
