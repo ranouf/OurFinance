@@ -10,7 +10,6 @@
           {{ text('takeReceiptPhoto') }}
           <input class="sr-only" type="file" accept="image/png,image/jpeg" capture="environment" [disabled]="busy()" (change)="selectFile($event)" />
         </label> }
-        <app-ui-button variant="secondary"  type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button>
       </div>
       @if (pendingUrl()) {
         <div class="mt-3 rounded-xl border border-pop-border bg-pop-surface p-3" role="region" [attr.aria-label]="text('receiptPreview')">

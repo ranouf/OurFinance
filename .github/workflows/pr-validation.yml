@@ -52,3 +52,14 @@ jobs:
           name: groups-activity-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/groups-activity-media
           if-no-files-found: error
+      - name: Capture pages without manual refresh for UI PR
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI]')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/auto-refresh-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/auto-refresh.spec.mjs --grep=AUTO-REFRESH --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI]') && always()
+        with:
+          name: auto-refresh-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/auto-refresh-media
+          if-no-files-found: error

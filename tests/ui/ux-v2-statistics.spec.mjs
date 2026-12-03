@@ -14,6 +14,7 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   await selectFixtureGroup(page);
   await page.goto('/statistics');
   const statistics = page.locator('app-statistics-summary');
+  await expect(statistics.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   await expect(statistics.locator('app-dropdown')).toHaveCount(0);
   const period = statistics.locator('app-ui-period-range');
   const trigger = period.getByRole('button', { name: /^Période :/ });
@@ -76,14 +77,14 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
         } }) });
         expect(response.ok).toBeTruthy();
       }
-      await summary.getByRole('button', { name: 'Actualiser' }).click();
+      await page.reload();
       await expect(summary.getByRole('img', { name: /Répartition de.*734,21/ })).toBeVisible();
       await mkdir(process.env.PR5_CAPTURE_DIR, { recursive: true });
       await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}.png`), fullPage: true });
       await page.screenshot({ path: join(process.env.PR5_CAPTURE_DIR, `statistics-${testInfo.project.name}-viewport.png`) });
     } finally {
       for (const [id] of visualRows) await fetch(base + id, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
-      await summary.getByRole('button', { name: 'Actualiser' }).click();
+      await page.reload();
       await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
     }
   }

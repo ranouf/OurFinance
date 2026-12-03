@@ -76,6 +76,7 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await page.goto('/expenses');
   const history = page.locator('app-expense-history');
   await expect(history.getByText('Repas de recette')).toBeVisible();
+  await expect(history.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   await expect(history.locator('#history-group')).toHaveCount(0);
   await expect(history.locator('#expense-repas').getByText('Payé par : Moi')).toBeVisible();
   await expect(history.locator('#expense-repas').getByText('À recevoir pour cette dépense : 5,00 $')).toBeVisible();

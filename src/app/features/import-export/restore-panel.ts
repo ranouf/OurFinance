@@ -1,7 +1,7 @@
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
-import { Component, ElementRef, Input, OnChanges, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -112,14 +112,10 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
           @if (outcomePending()) {
             <app-ui-button variant="outline" class="ui-form-action" type="button" [disabled]="busy()" (click)="checkOutcome()">{{ t('restoreCheckOutcome') }}</app-ui-button>
           }
-          @if (message() === 'restoreDone' || message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
+          @if (message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
             <div class="ui-form-actions">
-            <app-ui-button variant="outline" type="button"
-              (click)="reload()">{{ t('restoreReload') }}</app-ui-button>
-            @if (message() === 'restoreCleanupPending' || message() === 'restoreCleanupQuota') {
               <app-ui-button variant="outline" type="button"
                 [disabled]="busy()" (click)="retryCleanup()">{{ t('restoreCleanupRetry') }}</app-ui-button>
-            }
             </div>
           }
         }
@@ -135,6 +131,7 @@ export class RestorePanel implements OnChanges {
   @Input({ required: true }) user?: User;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) workerUrl?: string;
+  @Output() restored = new EventEmitter<void>();
 
   readonly busy = signal(false);
   readonly batchBusy = signal(false);
@@ -185,7 +182,6 @@ export class RestorePanel implements OnChanges {
     const message = this.message();
     return message === 'restoreDone' ? 'success' : message?.includes('Quota') || message?.includes('Uncertain') || message === 'restoreStillLocked' || message === 'restoreCleanupPending' ? 'warning' : 'error';
   }
-  reload(): void { window.location.reload(); }
   clearPreview(): void {
     if (this.outcomePending()) { this.groupId = this.attemptGroupId ?? this.groupId; return; }
     this.preview.set(null);
@@ -375,6 +371,7 @@ export class RestorePanel implements OnChanges {
         this.attemptId.set(restoreId);
         this.attemptGroupId = group.id;
         this.message.set(response.status === 202 ? 'restoreCleanupPending' : 'restoreDone');
+        this.restored.emit();
       } else {
         const body = await response.clone().json().catch(() => null) as { error?: string } | null;
         if (body?.error === 'receipts_not_staged') {
@@ -419,6 +416,7 @@ export class RestorePanel implements OnChanges {
             this.message.set(null);
             this.clearPreview();
             this.message.set('restoreDone');
+            this.restored.emit();
           } else this.message.set('restoreOutcomeUnavailable');
         } else this.message.set(result.outcome === 'locked' ? 'restoreStillLocked' : 'restoreOutcomeUnavailable');
       } else this.message.set('restoreOutcomeUnavailable');

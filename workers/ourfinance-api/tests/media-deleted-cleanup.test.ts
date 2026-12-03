@@ -55,3 +55,23 @@ test('cleanup fails closed when the group pending scan is truncated or malformed
   const providerFailure = (async () => new Response('', { status: 500 })) as typeof fetch;
   await rejects(pendingDeletedReceipts('g', 'token', env, providerFailure), /indisponible/);
 });
+
+test('cleanup leaves excess receipts pending and retries an unacknowledged marker', async () => {
+  const rows = Array.from({ length: 9 }, (_, index) => ({ document: {
+    name: name.replace('/attachments/a', `/attachments/a${index}`),
+    fields: { ...receipt.document.fields, publicId: { stringValue: `ourfinance-test/g/e/a${index}` } },
+  } }));
+  let patches = 0;
+  const transport = (async (resource: string | URL | Request) => {
+    const url = String(resource);
+    if (url.endsWith('/documents:runQuery')) return Response.json(rows);
+    if (url.endsWith('/image/destroy')) return Response.json({ result: 'ok' });
+    if (url.includes('updateMask.fieldPaths=cleanupPending')) {
+      patches++;
+      return new Response('', { status: patches === 1 ? 500 : 200 });
+    }
+    throw new Error(`Unexpected request ${url}`);
+  }) as typeof fetch;
+  deepStrictEqual(await cleanupDeletedReceipts('g', 'token', env, transport), { cleaned: 7, pending: 2 });
+  strictEqual(patches, 8);
+});

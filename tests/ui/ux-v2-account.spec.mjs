@@ -223,6 +223,7 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   await restore.getByRole('button', { name: 'Remplacer les données du groupe' }).click();
   await expect(restore.getByText('Famille recette · Restauration terminée.', { exact: false })).toBeVisible();
   await expect(restore.getByText('Voyage recette · Restauration terminée.', { exact: false })).toBeVisible();
+  await expect(restore.getByRole('button', { name: 'Actualiser le groupe' })).toHaveCount(0);
   expect(restored).toEqual(['famille', 'voyage']);
   await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-complete');
 });

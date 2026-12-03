@@ -6,7 +6,6 @@
             <input appUiControl class="w-full" type="search" name="historySearch" [(ngModel)]="search" [placeholder]="text('searchPlaceholder')" />
           </label>
           <app-ui-button variant="primary" type="button" [disabled]="busy()" (click)="refresh()">{{ text('search') }}</app-ui-button>
-          <app-ui-button variant="outline" type="button" [disabled]="busy()" (click)="refresh()">{{ text('refresh') }}</app-ui-button>
         </div>
       }
       <div class="mt-3 grid gap-3" [class.hidden]="opened().size > 0">
