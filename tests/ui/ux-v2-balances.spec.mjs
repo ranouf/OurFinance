@@ -103,7 +103,8 @@ test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus 
 test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’historique', async ({ page }, testInfo) => {
   const groupId = `repayment-${crypto.randomUUID()}`;
   const id = `ui-repayment-${crypto.randomUUID()}`;
-  const root = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/`;
+  const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
+  const root = `http://${firestoreHost}/v1/projects/${projectId}/databases/(default)/documents/`;
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
   const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo';
   const userIds = await Promise.all([email, 'alex@example.invalid'].map(async address => {
