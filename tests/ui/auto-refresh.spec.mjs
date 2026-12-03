@@ -16,6 +16,8 @@ test('AUTO-REFRESH · les pages chargent leurs données sans bouton Actualiser',
     ['/account/data?view=restore', 'app-restore-panel', 'restore'],
   ]) {
     await page.goto(route);
+    if (route === '/groups' && (page.viewportSize()?.width ?? 0) < 1024)
+      await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
     await expect(page.locator(selector)).toBeVisible();
     await expect(page.getByRole('button', { name: /Actualiser/i })).toHaveCount(0);
     await capture(name);
