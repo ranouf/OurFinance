@@ -14,7 +14,7 @@ test('owner cleanup counts and deletes a previously hidden receipt, then clears 
   let cleared = false;
   const transport = (async (resource: string | URL | Request, init?: RequestInit) => {
     const url = String(resource);
-    if (url.endsWith('/groups/g:runQuery')) {
+    if (url.endsWith('/documents:runQuery')) {
       const query = JSON.parse(String(init?.body));
       deepStrictEqual(query.structuredQuery.where.fieldFilter.value, { booleanValue: true });
       return Response.json(cleared ? [] : [receipt]);
@@ -31,7 +31,11 @@ test('owner cleanup counts and deletes a previously hidden receipt, then clears 
   strictEqual(await pendingDeletedReceipts('g', 'token', env, transport), 0);
 });
 
-test('cleanup rejects a receipt path or public ID from another group', async () => {
+test('cleanup ignores other groups and rejects a mismatched public ID in the requested group', async () => {
   const transport = (async () => Response.json([{ document: { ...receipt.document, name: name.replace('/groups/g/', '/groups/other/') } }])) as typeof fetch;
-  await rejects(pendingDeletedReceipts('g', 'token', env, transport), /invalide/);
+  strictEqual(await pendingDeletedReceipts('g', 'token', env, transport), 0);
+  const mismatched = (async () => Response.json([{ document: { ...receipt.document, fields: {
+    ...receipt.document.fields, publicId: { stringValue: 'ourfinance-test/other/e/a' },
+  } } }])) as typeof fetch;
+  await rejects(pendingDeletedReceipts('g', 'token', env, mismatched), /invalide/);
 });
