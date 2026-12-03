@@ -126,12 +126,17 @@ export async function cleanupUploadJournals(groupId: string, token: string, env:
 
 /** Bounded read-only check used after login before starting a cleanup retry. */
 export async function pendingUploadJournals(groupId: string, token: string, env: UploadJournalEnv,
-  transport: typeof fetch = fetch): Promise<number> {
+  transport: typeof fetch = fetch, now = Date.now()): Promise<number> {
   const base = root(env.FIREBASE_PROJECT_ID);
   const response = await checked(await transport(`https://firestore.googleapis.com/v1/${base}/groups/${groupId}/receiptUploadJobs?pageSize=9`, {
     headers: { Authorization: `Bearer ${token}` },
   }));
-  const page = await response.json() as { documents?: unknown[]; nextPageToken?: string };
+  const page = await response.json() as { documents?: Array<{ fields?: Record<string, { stringValue?: string; timestampValue?: string }> }>; nextPageToken?: string };
   if (page.documents !== undefined && !Array.isArray(page.documents)) throw new Error('Journal média invalide');
-  return (page.documents?.length ?? 0) + (page.nextPageToken ? 1 : 0);
+  const eligible = (page.documents ?? []).filter(row => {
+    const status = row.fields?.['status']?.stringValue;
+    const createdAt = Date.parse(row.fields?.['createdAt']?.timestampValue ?? '');
+    return status === 'cleanup_pending' || status === 'uploading' && Number.isFinite(createdAt) && now - createdAt >= staleAfterMs;
+  }).length;
+  return eligible + (page.nextPageToken ? 1 : 0);
 }
