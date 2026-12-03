@@ -160,6 +160,13 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await form.locator('[name=settlementAmount]').fill('2,50');
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
+    await expect(form.getByText(/Envoyé par : Moi.*Reçu par : (?!Moi)\S/)).toBeVisible();
+    await expect(form.getByText(/Montant enregistré : 2,50.*Date :/)).toBeVisible();
+    await expect(form.getByText(/Montant restant suggéré : 2,50/)).toBeVisible();
+    if (process.env.PR6_CAPTURE_DIR) {
+      await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
+      await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-confirmed-${testInfo.project.name}.png`), fullPage: true });
+    }
     expect(writes).toBe(1);
     if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Soldes' }).first().click();
     await expect(page.locator('app-balance-summary').locator('.balance-metrics dd.text-red-700').last()).toContainText('2,50');
