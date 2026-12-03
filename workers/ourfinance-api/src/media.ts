@@ -7,22 +7,15 @@ import { authenticatedDownloadUrl, destroyAuthenticated, imageFormat, uploadAuth
 import { validateSafeImage } from './safe-image';
 import { isProviderQuotaStatus, ProviderQuotaError } from './provider-quota';
 import { cleanupUploadJournals, pendingUploadJournals, createUploadJournal, recoverFailedUpload, uploadJournalPath } from './media-upload-journal';
+import { cleanupDeletedReceipts, pendingDeletedReceipts } from './media-deleted-cleanup';
+import { authorizedReceiptPublicId } from './media-public-id';
+export { authorizedReceiptPublicId } from './media-public-id';
 
 export interface MediaEnv extends CloudinaryEnv {
   FIREBASE_PROJECT_ID: string;
   FIREBASE_SERVICE_ACCOUNT_JSON: string;
 }
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
-const restoreSegment = /^restore_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-/** Restored media can use an isolated asset path while its logical receipt ID stays stable. */
-export function authorizedReceiptPublicId(publicId: unknown, projectId: string, groupId: string, expenseId: string, attachmentId: string): publicId is string {
-  if (typeof publicId !== 'string') return false;
-  const base = `${projectId}/${groupId}/${expenseId}/`;
-  if (publicId === `${base}${attachmentId}`) return true;
-  const parts = publicId.slice(base.length).split('/');
-  return publicId.startsWith(base) && parts.length === 2 && restoreSegment.test(parts[0]) && parts[1] === attachmentId;
-}
 const string = (value: string) => ({ stringValue: value });
 
 /** Firestore hides the receipt before remote deletion; a failed remote call remains retryable. */
@@ -215,9 +208,11 @@ export async function handleMediaCleanup(request: Request, groupId: string, env:
   if (!member || member.status !== 'active' || member.role !== 'owner') return Response.json({ error: 'Accès refusé' }, { status: 403, headers });
   const accessToken = await serviceAccessToken(env.FIREBASE_SERVICE_ACCOUNT_JSON, env.FIREBASE_PROJECT_ID, transport);
   if (request.method === 'GET') {
-    const pending = await pendingUploadJournals(groupId, accessToken, env, transport);
+    const pending = await pendingUploadJournals(groupId, accessToken, env, transport) + await pendingDeletedReceipts(groupId, accessToken, env, transport);
     return Response.json({ pending }, { status: 200, headers });
   }
-  const result = await cleanupUploadJournals(groupId, accessToken, env, transport);
+  const uploads = await cleanupUploadJournals(groupId, accessToken, env, transport);
+  const deleted = await cleanupDeletedReceipts(groupId, accessToken, env, transport);
+  const result = { cleaned: uploads.cleaned + deleted.cleaned, pending: uploads.pending + deleted.pending };
   return Response.json(result, { status: result.pending ? 202 : 200, headers });
 }
