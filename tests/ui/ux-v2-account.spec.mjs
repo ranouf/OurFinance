@@ -183,3 +183,49 @@ test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte'
     }
   }
 });
+
+test('A1 · la sauvegarde inclut un groupe rejoint dans le ZIP sans le rendre restaurable', async ({ page }) => {
+  const address = `joined-${crypto.randomUUID()}@example.invalid`;
+  const authApi = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const auth = await fetch(`${authApi}accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address, password }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const verified = await fetch(`${authApi}accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  const id = `joined-qa-${Date.now()}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents/`;
+  const write = async (path, fields) => {
+    const response = await fetch(root + path, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    expect(response.ok).toBe(true);
+  };
+  try {
+    await write(`groups/${id}`, { name: { stringValue: 'Amis rejoints' }, currencyCode: { stringValue: 'CAD' }, ownerId: { stringValue: 'other-owner' }, status: { stringValue: 'active' } });
+    await write(`groups/${id}/members/other-owner`, { status: { stringValue: 'active' }, role: { stringValue: 'owner' } });
+    await write(`groups/${id}/members/${localId}`, { status: { stringValue: 'active' }, role: { stringValue: 'member' } });
+    await write(`users/${localId}/groupMemberships/${id}`, { status: { stringValue: 'active' }, groupId: { stringValue: id } });
+    await page.goto('/login');
+    await page.locator('#login-email').fill(address);
+    await page.locator('#login-password').fill(password);
+    await page.locator('form button[type=submit]').click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto('/account/data?view=backup');
+    const panel = page.locator('app-export-panel');
+    await expect(panel).toContainText('Amis rejoints · CAD · consultation uniquement');
+    await expect(panel.getByRole('button', { name: 'Télécharger la sauvegarde' })).toBeEnabled();
+    await panel.getByRole('checkbox', { name: 'Inclure les reçus privés' }).uncheck();
+    const downloadPromise = page.waitForEvent('download');
+    await panel.getByRole('button', { name: 'Télécharger la sauvegarde' }).click();
+    const download = await downloadPromise;
+    const bytes = await readFile(await download.path());
+    expect(bytes.toString('utf8')).toContain('member-consultation');
+    expect(bytes.toString('utf8')).toContain(id);
+  } finally {
+    for (const path of [`users/${localId}/groupMemberships/${id}`, `groups/${id}/members/${localId}`, `groups/${id}/members/other-owner`, `groups/${id}`]) {
+      await fetch(root + path, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    }
+  }
+});

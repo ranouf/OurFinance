@@ -12,7 +12,7 @@ import type { Group } from '../../core/firebase/group-model';
 import { buildBackupPackageV1 } from './backup-package';
 import { encodeBackupZipV1, encodeBackupZipV2 } from './backup-zip';
 import { buildBackupPackageV2FromServerSnapshot } from './backup-package-v2';
-import { encodeBackupBundle } from './backup-bundle';
+import { encodePortfolioBundle } from './backup-bundle';
 import { collectGroupExportV1, FirebaseExportReader } from './export-collector';
 import { serializeGroupLedgerCsvV1 } from './group-csv';
 import type { GroupExportV1 } from './export-v1';
@@ -33,7 +33,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
           <p class="text-sm text-pop-muted">{{ t('backupAllGroups') }}</p>
           @if (backupGroups().length) {
             <ul class="rounded-xl border border-pop-border bg-pop-lavender/50 p-3 text-sm font-semibold">
-              @for (group of backupGroups(); track group.id) { <li class="py-1">{{ group.name }} · {{ group.currency }}</li> }
+              @for (group of backupGroups(); track group.id) { <li class="py-1">{{ group.name }} · {{ group.currency }} · {{ group.ownerId === user?.uid ? t('backupOwnerGroup') : t('backupJoinedGroup') }}</li> }
             </ul>
           } @else { <app-ui-alert variant="info">{{ t('backupNoOwnedGroup') }}</app-ui-alert> }
           <app-checkbox controlId="backup-receipts" [label]="t('backupIncludeReceipts')" name="backupReceipts" [(ngModel)]="includeReceipts" />
@@ -78,7 +78,7 @@ export class ExportPanel implements OnChanges {
   kind: ExportKind = 'csv';
   includeReceipts = true;
 
-  backupGroups(): Group[] { return this.groups.filter(group => ['active', 'archived'].includes(group.status) && group.ownerId === this.user?.uid); }
+  backupGroups(): Group[] { return this.groups.filter(group => ['active', 'archived'].includes(group.status)); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) this.groupId = this.preferredGroupId;
@@ -106,10 +106,14 @@ export class ExportPanel implements OnChanges {
         if (!this.workerUrl) throw new Error(t('exportWorkerMissing'));
         const groupIds = this.backupGroups().map(group => group.id);
         const includeReceipts = this.includeReceipts;
-        const packages = [];
-        for (const id of groupIds) packages.push(await buildBackupPackageV2FromServerSnapshot(reader, user, id, this.workerUrl, fetch, includeReceipts));
+        const owned = [];
+        const joined = [];
+        for (const group of this.backupGroups()) {
+          if (group.ownerId === user.uid) owned.push(await buildBackupPackageV2FromServerSnapshot(reader, user, group.id, this.workerUrl, fetch, includeReceipts));
+          else joined.push(await buildBackupPackageV1(reader, user, group.id, this.workerUrl, fetch, includeReceipts));
+        }
         if (this.backupGroups().map(group => group.id).join('\n') !== groupIds.join('\n') || this.user?.uid !== user.uid) throw new Error(t('exportSelectionChanged'));
-        bytes = await encodeBackupBundle(packages, includeReceipts);
+        bytes = await encodePortfolioBundle(owned, joined, includeReceipts);
         extension = 'zip'; contentType = 'application/zip';
       } else if (kind === 'zip-v2') {
         if (!this.workerUrl) throw new Error(t('exportWorkerMissing'));

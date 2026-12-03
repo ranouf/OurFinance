@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert';
-import { sha256Hex } from '../../src/app/features/import-export/backup-package';
+import { sha256Hex, type BackupPackageV1 } from '../../src/app/features/import-export/backup-package';
 import { buildBackupPackageV2FromServerSnapshot, verifyBackupPackageV2, type BackupPackageV2 } from '../../src/app/features/import-export/backup-package-v2';
 import { encodeBackupZipV2 } from '../../src/app/features/import-export/backup-zip';
 import { decodeBackupZipV2 } from '../../src/app/features/import-export/backup-zip-read';
-import { archiveForGroup, decodeBackupBundle, encodeBackupBundle } from '../../src/app/features/import-export/backup-bundle';
+import { archiveForGroup, decodeBackupBundle, decodePortfolioBundle, encodeBackupBundle, encodePortfolioBundle } from '../../src/app/features/import-export/backup-bundle';
+import { decodeBackupZipV1 } from '../../src/app/features/import-export/backup-zip-read';
+import { serializeGroupExportV1, type GroupExportV1 } from '../../src/app/features/import-export/export-v1';
 import { serializeGroupExportV2, type GroupExportV2 } from '../../src/app/features/import-export/export-v2';
 import { preflightBackupRestoreV2 } from '../../src/app/features/import-export/restore-preflight-v2';
 import { compareRestoreInventoryV2, restoreInventoryV2 } from '../../src/app/features/import-export/restore-inventory-v2';
@@ -88,6 +90,27 @@ test('one bundle preserves two groups, receipt bytes and per-group restoration',
   const tampered = bundleBytes.slice();
   tampered[tampered.length - 30] ^= 1;
   await rejects(decodeBackupBundle(tampered));
+});
+
+test('portfolio ZIP includes a joined group without exposing member preferences or offering restoration', async () => {
+  const owned = await packageFixture();
+  const joinedGroup: GroupExportV1 = { ...group, version: 1, group: { ...group.group, id: 'joined' },
+    members: [{ userId: 'alice', role: 'owner', status: 'active' }, { userId: 'bob', role: 'member', status: 'active' }],
+    expenses: [], receipts: [] };
+  const groupJson = serializeGroupExportV1(joinedGroup);
+  const groupBytes = new TextEncoder().encode(groupJson);
+  const joined: BackupPackageV1 = { groupJson, receipts: [], manifest: {
+    format: 'OurFinanceBackupManifest', version: 1, scope: 'group-v1-partial', groupId: 'joined', exportedAt: joinedGroup.exportedAt,
+    groupJson: { filename: 'group.json', sha256: await sha256Hex(groupBytes), byteLength: groupBytes.byteLength }, receipts: [],
+  } };
+  const bytes = await encodePortfolioBundle([owned], [joined], true);
+  const bundle = await decodePortfolioBundle(bytes);
+  deepStrictEqual(bundle.manifest.groups.map(item => item.access), ['owner-restorable', 'member-consultation']);
+  strictEqual((await decodeBackupZipV2(await archiveForGroup(bytes, 'g'))).manifest.groupId, 'g');
+  strictEqual((await decodeBackupZipV1(bundle.groups.get('joined')!)).manifest.groupId, 'joined');
+  await rejects(archiveForGroup(bytes, 'joined'), /réservée au propriétaire/);
+  await rejects(encodePortfolioBundle([owned], [joined], false), /Reçus inattendus/);
+  await rejects(encodePortfolioBundle([owned], [{ ...joined, manifest: { ...joined.manifest, groupId: 'g' } }], true), /invalides/);
 });
 
 test('V2 refuses a modified preference, receipt or manifest scope', async () => {
