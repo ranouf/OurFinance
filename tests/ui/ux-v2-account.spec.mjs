@@ -110,3 +110,29 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   expect(requested).toEqual(['famille', 'voyage']);
   await expect(page.getByText('Sauvegarde des groupes prête.', { exact: false })).toBeVisible();
 });
+
+test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte', async ({ page }) => {
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const id = `archive-qa-${Date.now()}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents/`;
+  const write = async (path, fields) => {
+    const response = await fetch(root + path, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    expect(response.ok).toBe(true);
+  };
+  try {
+    await write(`groups/${id}`, { name: { stringValue: 'Archives recette' }, currencyCode: { stringValue: 'CAD' }, ownerId: { stringValue: localId }, status: { stringValue: 'archived' } });
+    await write(`groups/${id}/members/${localId}`, { status: { stringValue: 'active' }, role: { stringValue: 'owner' } });
+    await write(`users/${localId}/groupMemberships/${id}`, { status: { stringValue: 'active' }, groupId: { stringValue: id } });
+    await login(page);
+    await page.goto('/account/data?view=backup');
+    await expect(page.locator('app-export-panel')).toContainText('Archives recette · CAD');
+  } finally {
+    for (const path of [`users/${localId}/groupMemberships/${id}`, `groups/${id}/members/${localId}`, `groups/${id}`]) {
+      await fetch(root + path, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+    }
+  }
+});

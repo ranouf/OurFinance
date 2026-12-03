@@ -78,7 +78,7 @@ export class ExportPanel implements OnChanges {
   kind: ExportKind = 'csv';
   includeReceipts = true;
 
-  backupGroups(): Group[] { return this.groups.filter(group => group.status === 'active' && group.ownerId === this.user?.uid); }
+  backupGroups(): Group[] { return this.groups.filter(group => ['active', 'archived'].includes(group.status) && group.ownerId === this.user?.uid); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) this.groupId = this.preferredGroupId;
