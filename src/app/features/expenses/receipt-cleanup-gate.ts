@@ -31,6 +31,7 @@ import { expenseText } from './expense-text';
 })
 export class ReceiptCleanupGate implements OnChanges {
   @Input({ required: true }) groups: Group[] = [];
+  @Input({ required: true }) groupsBusy = true;
   @Input({ required: true }) user?: User;
   @Input({ required: true }) workerUrl?: string;
   readonly Math = Math;
@@ -45,7 +46,13 @@ export class ReceiptCleanupGate implements OnChanges {
 
   ngOnChanges(): void {
     const user = this.user;
-    if (!user?.emailVerified || !this.workerUrl || !this.groups.length) return;
+    if (!user?.emailVerified) {
+      this.runId++;
+      this.checkedUser = '';
+      this.visible.set(false);
+      return;
+    }
+    if (!this.workerUrl || this.groupsBusy) return;
     if (this.checkedUser === user.uid) return;
     this.checkedUser = user.uid;
     void this.check();
