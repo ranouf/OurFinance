@@ -59,6 +59,8 @@ test('receipt upload recovery remains disabled without an explicit test group', 
   const enabled = { ...configured, ENABLE_MEDIA_POC: 'true', MEDIA_POC_GROUP_ID: 'g' };
   const unauthenticated = await handleRequest(new Request('https://worker.example/groups/g/receipt-upload-jobs/cleanup', { method: 'POST' }), enabled);
   strictEqual(unauthenticated.status, 401);
+  const readOnlyCleanup = await handleRequest(new Request('https://worker.example/groups/g/receipt-upload-jobs/cleanup', { method: 'GET' }), enabled);
+  strictEqual(readOnlyCleanup.status, 401);
 });
 test('explicit V1 mode opens privileged routes for multiple groups but still requires identity', async () => {
   const configured = { ...env, ENABLE_API_V1: 'true', FIREBASE_SERVICE_ACCOUNT_JSON: 'configured',

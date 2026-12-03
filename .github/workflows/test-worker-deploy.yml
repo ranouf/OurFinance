@@ -176,6 +176,7 @@ jobs:
             'POST /groups/ci-disabled/expenses/e/comments'
             'POST /groups/ci-disabled/imports'
             'POST /groups/ci-disabled/receipt-upload-jobs/cleanup'
+            'GET /groups/ci-disabled/receipt-upload-jobs/cleanup'
             'POST /groups/ci-disabled/expenses/e/attachments'
             'POST /groups/ci-disabled/settlements'
             'POST /groups/ci-disabled/categories'
