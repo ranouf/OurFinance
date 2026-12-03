@@ -195,7 +195,7 @@ test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte'
   }
 });
 
-test('A1 · la sauvegarde inclut un groupe rejoint dans le ZIP sans le rendre restaurable', async ({ page }) => {
+test('A1 · la sauvegarde inclut un groupe rejoint dans le ZIP sans le rendre restaurable', async ({ page }, testInfo) => {
   const address = `joined-${crypto.randomUUID()}@example.invalid`;
   const authApi = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
   const auth = await fetch(`${authApi}accounts:signUp?key=demo`, {
@@ -227,6 +227,12 @@ test('A1 · la sauvegarde inclut un groupe rejoint dans le ZIP sans le rendre re
     const panel = page.locator('app-export-panel');
     await expect(panel).toContainText('Amis rejoints · CAD · consultation uniquement');
     await expect(panel.getByRole('button', { name: 'Télécharger la sauvegarde' })).toBeEnabled();
+    await capture(page, testInfo.project.name, 'joined-backup');
+    if (process.env.PR7_CAPTURE_DIR && testInfo.project.name === 'mobile') {
+      await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, 'account-joined-backup-mobile-top.png') });
+      await panel.getByRole('button', { name: 'Télécharger la sauvegarde' }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, 'account-joined-backup-mobile-bottom.png') });
+    }
     await panel.getByRole('checkbox', { name: 'Inclure les reçus privés' }).uncheck();
     const downloadPromise = page.waitForEvent('download');
     await panel.getByRole('button', { name: 'Télécharger la sauvegarde' }).click();
