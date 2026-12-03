@@ -49,6 +49,15 @@ test('builds an explicitly partial manifest with exact hashes and verifies all b
   await rejects(verifyBackupPackageV1({ ...packageValue, receipts: [] }), /invalide/);
 });
 
+test('V1 backup without receipts omits both metadata and bytes', async () => {
+  const denied = (async () => { throw new Error('Le reçu ne doit pas être appelé'); }) as typeof fetch;
+  const backup = await buildBackupPackageV1(reader, user, 'group_test', 'https://worker.example', denied, false);
+  strictEqual(backup.receipts.length, 0);
+  strictEqual(backup.manifest.receipts.length, 0);
+  strictEqual(JSON.parse(backup.groupJson).receipts.length, 0);
+  await verifyBackupPackageV1(backup);
+});
+
 test('does not return a package when a private receipt is denied', async () => {
   const denied = (async () => new Response(null, { status: 403 })) as typeof fetch;
   await rejects(buildBackupPackageV1(reader, user, 'group_test', 'https://worker.example', denied), /403/);
