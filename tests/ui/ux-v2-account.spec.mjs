@@ -176,6 +176,7 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   const requested = [];
   const previewed = [];
   const restored = [];
+  let pendingReceiptOnce = true;
   await page.route('https://worker.invalid/groups/*/backup/snapshot', route => {
     const id = new URL(route.request().url()).pathname.split('/')[2];
     requested.push(id);
@@ -191,6 +192,10 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   });
   await page.route('https://worker.invalid/groups/*/backup/preview', route => {
     previewed.push(new URL(route.request().url()).pathname.split('/')[2]);
+    if (pendingReceiptOnce) {
+      pendingReceiptOnce = false;
+      return route.fulfill({ status: 409, json: { error: 'pending_media_cleanup' } });
+    }
     return route.fulfill({ json: { create: 0, replace: 0, delete: 0 } });
   });
   await page.route('https://worker.invalid/groups/*/backup/restores/*', route => {
@@ -220,8 +225,13 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   await expect(restore.getByRole('button', { name: 'Vérifier la sauvegarde' })).toBeEnabled();
   await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-selected');
   await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
+  await expect(restore.getByText('Un transfert de reçu est en cours ou attend un nettoyage', { exact: false })).toBeVisible();
+  await expect(restore.locator('input[type=file]')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(restore.getByText('Pour confirmer la restauration des groupes sélectionnés')).toHaveCount(0);
+  await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-pending-receipt');
+  await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
   await expect(restore.getByText('Pour confirmer la restauration des groupes sélectionnés')).toBeVisible();
-  expect(previewed).toEqual(['famille', 'voyage']);
+  expect(previewed).toEqual(['famille', 'famille', 'voyage']);
   await restore.locator('[name=restoreConfirmation]').fill('RESTAURER');
   await restore.getByRole('button', { name: 'Remplacer les données du groupe' }).click();
   await expect(restore.getByText('Famille recette · Restauration terminée.', { exact: false })).toBeVisible();

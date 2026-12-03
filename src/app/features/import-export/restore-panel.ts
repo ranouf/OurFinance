@@ -46,6 +46,11 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
             }
           </fieldset>
         }
+        @if (message()) {
+          <app-ui-alert id="restoreFeedback" [variant]="feedbackVariant()" class="block">{{ t(message()!) }}
+            @if (outcomePending() || message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') { <span class="break-all">{{ attemptId() }}</span> }
+          </app-ui-alert>
+        }
         <app-ui-button variant="outline" class="ui-form-action" type="button"
           [disabled]="busy() || batchBusy() || outcomePending() || !selectedIds().length || !selectedFile || !user?.emailVerified" (click)="previewFile()">
           {{ busy() || batchBusy() ? t('exportPreparing') : t('restorePreview') }}
@@ -102,9 +107,6 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
           </ul>
         }
         @if (message()) {
-          <app-ui-alert id="restoreFeedback" [variant]="feedbackVariant()" class="block">{{ t(message()!) }}
-            @if (outcomePending() || message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') { <span class="break-all">{{ attemptId() }}</span> }
-          </app-ui-alert>
           @if (message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') {
             <app-ui-button variant="outline" class="ui-form-action" type="button"
               [disabled]="busy()" (click)="restore()">{{ t(message() === 'restorePreparedQuota' ? 'restoreQuotaRetry' : 'restorePreparedRetry') }}</app-ui-button>
