@@ -10,7 +10,7 @@ import type { CloudinaryEnv } from './cloudinary';
 import { readMember } from './firestore';
 import { readLimitedJson, RequestBodyError } from './request-body';
 import { acceptInvitation, createInvitation, InvitationError } from './invitations';
-import { acceptQrInvitation, createQrInvitation, listQrInvitations, previewQrInvitation, revokeQrInvitation, QrInvitationError } from './qr-invitations';
+import { acceptQrInvitation, createQrInvitation, createQrInvitationLink, listQrInvitations, previewQrInvitation, revokeQrInvitation, QrInvitationError } from './qr-invitations';
 import { createSettlement, SettlementError } from './settlements';
 import { createImportBatch, undoImportBatch, ImportError } from './import-batches';
 import { writeCategory, CategoryError } from './custom-categories';
@@ -468,10 +468,8 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
       if (!body || typeof body !== 'object') throw new QrInvitationError(400, 'invalid_invitation');
       if (qrCreate) {
         const created = await createQrInvitation(body, identity.uid, qrCreate[1], qrEnv);
-        const link = new URL('/join', env.ALLOWED_ORIGIN);
-        if (link.protocol !== 'https:') throw new QrInvitationError(503, 'origin_unavailable');
-        link.hash = new URLSearchParams({ invite: created.token }).toString();
-        return new Response(JSON.stringify({ invitationId: created.invitationId, link: link.toString(), expiresAt: created.expiresAt }), { status: 201, headers });
+        const link = createQrInvitationLink(created.token, origin, env.ALLOWED_ORIGIN, env.ALLOWED_SECONDARY_ORIGIN, env.ALLOWED_PREVIEW_ORIGIN);
+        return new Response(JSON.stringify({ invitationId: created.invitationId, link, expiresAt: created.expiresAt }), { status: 201, headers });
       }
       const token = (body as Record<string, unknown>)['token'];
       if (url.pathname === '/qr-invitations/preview') {

@@ -1,8 +1,23 @@
 import { withBatchGet } from './batch-get-mock';
 import { test } from 'node:test';
-import { deepStrictEqual, rejects, strictEqual } from 'node:assert';
+import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert';
 import { exportPKCS8, generateKeyPair } from 'jose';
-import { acceptQrInvitation, createQrInvitation, listQrInvitations, previewQrInvitation, revokeQrInvitation, QrInvitationError } from '../src/qr-invitations';
+import { acceptQrInvitation, createQrInvitation, createQrInvitationLink, listQrInvitations, previewQrInvitation, revokeQrInvitation, QrInvitationError } from '../src/qr-invitations';
+
+test('QR links use the approved Hosting origin that requested them', () => {
+  const primary = 'https://ourfinance-test.web.app';
+  const secondary = 'https://ourfinance-test.firebaseapp.com';
+  const token = 'synthetic-token';
+  for (const origin of [primary, secondary]) {
+    const link = new URL(createQrInvitationLink(token, origin, primary, secondary));
+    strictEqual(link.origin, origin);
+    strictEqual(link.pathname, '/join');
+    strictEqual(link.hash, '#invite=synthetic-token');
+  }
+  strictEqual(new URL(createQrInvitationLink(token, null, primary)).origin, primary);
+  throws(() => createQrInvitationLink(token, 'https://ourfinance-test.firebaseapp.com.evil.example', primary, secondary),
+    (error: unknown) => error instanceof QrInvitationError && error.code === 'origin_forbidden');
+});
 
 type Fields = Record<string, { stringValue?: string; timestampValue?: string; integerValue?: string }>;
 async function fixture() {

@@ -6,6 +6,15 @@ export interface QrInvitationEnv { readonly FIREBASE_PROJECT_ID: string; readonl
 export class QrInvitationError extends Error {
   constructor(readonly status: 400 | 403 | 409 | 503, readonly code: string) { super(code); }
 }
+/** Keep a generated invite on the exact approved Hosting domain used by its creator. */
+export function createQrInvitationLink(token: string, requestOrigin: string | null, primaryOrigin: string, secondaryOrigin?: string, previewOrigin?: string): string {
+  const origin = requestOrigin ?? primaryOrigin;
+  if (![primaryOrigin, secondaryOrigin, previewOrigin].includes(origin)) throw new QrInvitationError(403, 'origin_forbidden');
+  const link = new URL('/join', origin);
+  if (link.protocol !== 'https:') throw new QrInvitationError(503, 'origin_unavailable');
+  link.hash = new URLSearchParams({ invite: token }).toString();
+  return link.toString();
+}
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const string = (stringValue: string) => ({ stringValue });
