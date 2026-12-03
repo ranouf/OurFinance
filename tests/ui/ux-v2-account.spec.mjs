@@ -87,8 +87,8 @@ test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même 
   await page.locator('app-profile-panel button[type=submit]').click();
   await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
   for (const choice of [
-    { option: 'English', lang: 'en', account: 'My account', balances: 'Settle up', backup: 'Back up' },
-    { option: '日本語', lang: 'ja', account: 'アカウント', balances: '精算する', backup: 'バックアップ' },
+    { option: 'English', lang: 'en', account: 'My account', balances: 'Settle up', backup: 'Back up', dataIntro: 'Choose an action for your data.' },
+    { option: '日本語', lang: 'ja', account: 'アカウント', balances: '精算する', backup: 'バックアップ', dataIntro: 'データの操作を選択してください。' },
   ]) {
     await page.goto('/account/preferences');
     await page.locator('#profile-language').click();
@@ -104,6 +104,7 @@ test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même 
       await expect(page.locator('main').last().getByRole('navigation', { name: choice.account })).toBeVisible();
     }
     await expect(page.locator('main').last().getByRole('link', { name: choice.backup })).toBeVisible();
+    await expect(page.locator('main').last()).toContainText(choice.dataIntro);
     await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
   }
 });
