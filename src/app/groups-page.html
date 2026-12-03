@@ -7,7 +7,7 @@
     <span class="pointer-events-none absolute -bottom-16 right-0 size-52 rounded-full bg-white/10" aria-hidden="true"></span>
   </section>
   @if (app.groupsBusy()) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
-  @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline" type="button" (click)="app.refreshGroups()">{{ t('refresh') }}</app-ui-button> }
+  @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline" type="button" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button> }
   @else if (showCreate() || (!activeGroups().length && !archivedGroups().length)) {
     @if (!activeGroups().length && !archivedGroups().length) { <form class="max-w-2xl space-y-2 rounded-2xl border border-pop-border bg-white p-4" (submit)="joinFromLink($event)"><label class="block text-sm font-bold" for="groups-empty-invite-link">{{ ux().join }}</label><input appUiControl id="groups-empty-invite-link" class="w-full" type="url" [value]="inviteLink" (input)="inviteLink = $any($event.target).value" required />@if (inviteLinkError()) { <app-ui-alert variant="error">{{ t('invitationLinkInvalid') }}</app-ui-alert> }<app-ui-button variant="primary" type="submit">{{ t('joinGroupAction') }}</app-ui-button></form> }
     @if (activeGroups().length || archivedGroups().length) { <app-ui-button variant="ghost" type="button" (click)="showCreate.set(false); detailOpen.set(false)">← {{ ux().back }}</app-ui-button> }

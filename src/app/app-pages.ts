@@ -35,7 +35,7 @@ import { validateInviteLink } from './core/firebase/pending-invite';
         <app-ui-alert variant="info" class="mt-6">{{ t('loadingGroupList') }}</app-ui-alert>
       } @else if (app.groupsError()) {
         <app-ui-alert variant="error" class="mt-6">{{ t('groupsUnavailable') }}</app-ui-alert>
-        <app-ui-button variant="outline" type="button" class="mt-3" (click)="app.refreshGroups()">{{ t('refresh') }}</app-ui-button>
+        <app-ui-button variant="outline" type="button" class="mt-3" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button>
       } @else if (app.selectedGroup(); as group) {
         <section class="dashboard-cloud relative mt-3 overflow-hidden rounded-[1.8rem] bg-pop-primary text-white shadow-[0_12px_30px_#6455ec30] sm:mt-5" [attr.aria-label]="t('myBalance')">
           <div class="relative h-44 sm:hidden">

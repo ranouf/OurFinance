@@ -47,7 +47,7 @@
                 }
                 @case ('restore') {
                   @if (app.workerUrl) {
-                    <app-restore-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
+                    <app-restore-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (restored)="app.refreshGroups(); app.onExpenseSaved(); app.onSettlementSaved()" />
                     <app-receipt-cleanup-panel [groups]="app.groups()" [user]="user" [workerUrl]="app.workerUrl" />
                   } @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
