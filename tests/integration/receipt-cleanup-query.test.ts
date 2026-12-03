@@ -34,3 +34,36 @@ test('la requête de nettoyage reste dans le groupe et trouve un reçu supprimé
     await Promise.all([groupId, otherId].map(group => fetch(`http://${emulator}/v1/${root}/${path(group)}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } })));
   }
 });
+
+test('les reçus des autres groupes ne masquent pas un nettoyage au-delà de la limite globale', { skip: !emulator }, async () => {
+  const suffix = crypto.randomUUID();
+  const groupId = `cleanup-${suffix}`;
+  const otherId = `${groupId}-other`;
+  const names = [
+    ...Array.from({ length: 101 }, (_, index) => `groups/${otherId}/expenses/e/attachments/a${index}`),
+    `groups/${groupId}/expenses/e/attachments/a`,
+  ];
+  const put = async (name: string) => {
+    const parts = name.split('/');
+    const group = parts[1];
+    const attachment = parts[5];
+    const response = await fetch(`http://${emulator}/v1/${root}/${name}`, {
+      method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { status: { stringValue: 'deleted' }, type: { stringValue: 'authenticated' },
+        cleanupPending: { booleanValue: true }, publicId: { stringValue: `${project}/${group}/e/${attachment}` } } }),
+    });
+    strictEqual(response.status, 200, await response.text());
+  };
+  const transport = (async (resource: string | URL | Request, init?: RequestInit) =>
+    fetch(String(resource).replace('https://firestore.googleapis.com/v1/', `http://${emulator}/v1/`), {
+      ...init, headers: { ...init?.headers, Authorization: 'Bearer owner' },
+    })) as typeof fetch;
+  try {
+    await Promise.all(names.map(put));
+    strictEqual(await pendingDeletedReceipts(groupId, 'token', env, transport), 1);
+  } finally {
+    await Promise.all(names.map(name => fetch(`http://${emulator}/v1/${root}/${name}`, {
+      method: 'DELETE', headers: { Authorization: 'Bearer owner' },
+    })));
+  }
+});
