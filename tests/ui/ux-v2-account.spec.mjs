@@ -65,6 +65,49 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   }
 });
 
+test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même sans groupe', async ({ page }) => {
+  const address = `lang-${crypto.randomUUID()}@example.invalid`;
+  const authApi = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const signup = await fetch(`${authApi}accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: address, password }),
+  });
+  expect(signup.ok).toBe(true);
+  const { localId } = await signup.json();
+  const verified = await fetch(`${authApi}accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(address);
+  await page.locator('#login-password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/account/profile');
+  await page.locator('app-profile-panel [name=profileName]').fill('Profil de recette');
+  await page.locator('app-profile-panel button[type=submit]').click();
+  await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
+  for (const choice of [
+    { option: 'English', lang: 'en', account: 'My account', balances: 'Settle up', backup: 'Back up' },
+    { option: '日本語', lang: 'ja', account: 'アカウント', balances: '精算する', backup: 'バックアップ' },
+  ]) {
+    await page.goto('/account/preferences');
+    await page.locator('#profile-language').click();
+    await page.getByRole('option', { name: choice.option }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', choice.lang);
+    await page.locator('app-profile-panel button[type=submit]').click();
+    await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
+    await page.goto('/balances');
+    await expect(page.locator('main').last().getByRole('heading', { name: choice.balances })).toBeVisible();
+    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Choose or create a group' : 'グループを選択または作成');
+    await page.goto('/account/data?view=backup');
+    if ((page.viewportSize()?.width ?? 0) >= 768) {
+      await expect(page.locator('main').last().getByRole('navigation', { name: choice.account })).toBeVisible();
+    }
+    await expect(page.locator('main').last().getByRole('link', { name: choice.backup })).toBeVisible();
+    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
+  }
+});
+
 test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({ page }) => {
   await login(page);
   await page.goto('/account#activity');
