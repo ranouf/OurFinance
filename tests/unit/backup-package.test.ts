@@ -58,6 +58,21 @@ test('V1 backup without receipts omits both metadata and bytes', async () => {
   await verifyBackupPackageV1(backup);
 });
 
+test('an active joined member can include an authorized private receipt in a consultation archive', async () => {
+  const joinedMember = { id: 'member_a', data: { role: 'member', status: 'active' } };
+  const owner = { id: 'owner_b', data: { role: 'owner', status: 'active' } };
+  const joined: ExportReader = {
+    ...reader,
+    read: async path => path === `${root}/members/member_a` ? joinedMember : reader.read(path),
+    list: async path => path === `${root}/members` ? [owner, joinedMember] : reader.list(path),
+  };
+  const backup = await buildBackupPackageV1(joined, user, 'group_test', 'https://worker.example', transport);
+  strictEqual(backup.manifest.receipts.length, 1);
+  strictEqual(backup.receipts[0].byteLength, png.byteLength);
+  strictEqual(JSON.parse(backup.groupJson).members.find((row: { userId: string }) => row.userId === 'member_a').role, 'member');
+  await verifyBackupPackageV1(backup);
+});
+
 test('does not return a package when a private receipt is denied', async () => {
   const denied = (async () => new Response(null, { status: 403 })) as typeof fetch;
   await rejects(buildBackupPackageV1(reader, user, 'group_test', 'https://worker.example', denied), /403/);
