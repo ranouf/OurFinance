@@ -180,7 +180,7 @@ export class RestorePanel implements OnChanges {
   outcomePending(): boolean { return ['restoreUncertain', 'restoreQuotaUncertain', 'restoreStillLocked', 'restoreOutcomeUnavailable'].includes(this.message() ?? ''); }
   feedbackVariant(): 'error' | 'warning' | 'success' {
     const message = this.message();
-    return message === 'restoreDone' ? 'success' : message?.includes('Quota') || message?.includes('Uncertain') || message === 'restoreStillLocked' || message === 'restoreCleanupPending' ? 'warning' : 'error';
+    return message === 'restoreDone' ? 'success' : message?.includes('Quota') || message?.includes('Uncertain') || message === 'restoreStillLocked' || message === 'restoreCleanupPending' || message === 'restorePendingUploads' ? 'warning' : 'error';
   }
   clearPreview(): void {
     if (this.outcomePending()) { this.groupId = this.attemptGroupId ?? this.groupId; return; }
@@ -259,7 +259,7 @@ export class RestorePanel implements OnChanges {
       this.diff.set(changes);
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      this.message.set(message === 'restoreQuota' ? 'restoreQuota' : message === 'restoreUnavailable' ? 'restoreUnavailable' : 'restoreInvalid');
+      this.message.set(message === 'restoreQuota' ? 'restoreQuota' : message === 'restoreUnavailable' ? 'restoreUnavailable' : message === 'restorePendingUploads' ? 'restorePendingUploads' : 'restoreInvalid');
       if (this.message() === 'restoreInvalid') this.fileInput?.nativeElement.focus();
     }
     finally { this.busy.set(false); }

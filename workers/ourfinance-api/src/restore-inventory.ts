@@ -60,7 +60,8 @@ export async function collectLiveRestoreInventory(uid: string, groupId: string, 
       } while (pageToken);
       return documents;
     };
-    const assertCollections = async (path: string, allowed: ReadonlySet<string>): Promise<void> => {
+    const assertCollections = async (path: string, allowed: ReadonlySet<string>): Promise<ReadonlySet<string>> => {
+      const found = new Set<string>();
       let pageToken: string | undefined;
       let pages = 0;
       do {
@@ -70,11 +71,13 @@ export async function collectLiveRestoreInventory(uid: string, groupId: string, 
           method: 'POST', headers, body: JSON.stringify(body),
         }));
         if (response['collectionIds'] !== undefined && !Array.isArray(response['collectionIds'])) throw new RestoreInventoryError(503, 'invalid_inventory');
-        if (((response['collectionIds'] ?? []) as unknown[]).some(id => typeof id !== 'string' || !allowed.has(id))) {
-          throw new RestoreInventoryError(409, 'unknown_collection');
+        for (const id of (response['collectionIds'] ?? []) as unknown[]) {
+          if (typeof id !== 'string' || !allowed.has(id)) throw new RestoreInventoryError(409, 'unknown_collection');
+          found.add(id);
         }
         pageToken = typeof response['nextPageToken'] === 'string' ? response['nextPageToken'] : undefined;
       } while (pageToken);
+      return found;
     };
     const group = await read(`groups/${groupId}`);
     const caller = await read(`groups/${groupId}/members/${uid}`);
@@ -83,7 +86,14 @@ export async function collectLiveRestoreInventory(uid: string, groupId: string, 
         (restoreId && group.fields['restoreId']?.stringValue !== restoreId) ||
         caller?.fields?.['status']?.stringValue !== 'active' || caller.fields['role']?.stringValue !== 'owner') throw new RestoreInventoryError(403, 'owner_required');
     const groupCollections = ['members', 'categories', 'expenses', 'settlements', 'importedRecords', 'activity', 'balances', 'statistics', 'invitations'];
-    await assertCollections(`groups/${groupId}`, new Set([...groupCollections, 'restoreJobs']));
+    const presentCollections = await assertCollections(`groups/${groupId}`, new Set([...groupCollections, 'restoreJobs', 'receiptUploadJobs']));
+    if (presentCollections.has('receiptUploadJobs')) {
+      // A receipt upload journal is server-owned transient state. Never replace
+      // group documents while a private asset may still need recovery/deletion.
+      const journal = await checked(await listCollectionPageInTransaction(root, `groups/${groupId}/receiptUploadJobs`, 1, transaction, headers, transport));
+      if (journal['documents'] !== undefined && !Array.isArray(journal['documents'])) throw new RestoreInventoryError(503, 'invalid_inventory');
+      if ((journal['documents'] as unknown[] | undefined)?.length || journal['nextPageToken']) throw new RestoreInventoryError(409, 'pending_media_cleanup');
+    }
     const pages = await Promise.all(groupCollections.map(name => list(`groups/${groupId}/${name}`)));
     const groupDocuments = [`groups/${groupId}`, ...pages.flatMap(page => page.map(row => row.name!.slice(`${root}/`.length)))];
     const members = pages[0].map(row => row.name!.slice(row.name!.lastIndexOf('/') + 1));
