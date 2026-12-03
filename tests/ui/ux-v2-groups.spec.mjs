@@ -3,6 +3,47 @@ import { email, password } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+test('G1 · une icône et une couleur choisies peuvent être effacées', async ({ page }, testInfo) => {
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const groupId = `metadata-${crypto.randomUUID()}`;
+  const groupName = `Métadonnées ${groupId.slice(-8)}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents`;
+  const patch = async (path, fields) => {
+    const response = await fetch(`${root}/${path}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    expect(response.ok).toBe(true);
+  };
+  await patch(`groups/${groupId}`, { name: { stringValue: groupName }, currencyCode: { stringValue: 'CAD' },
+    ownerId: { stringValue: localId }, status: { stringValue: 'active' }, iconId: { stringValue: 'home' }, color: { stringValue: 'violet' } });
+  await patch(`groups/${groupId}/members/${localId}`, { role: { stringValue: 'owner' }, status: { stringValue: 'active' } });
+  await patch(`users/${localId}/groupMemberships/${groupId}`, { groupId: { stringValue: groupId }, status: { stringValue: 'active' } });
+  const updates = [];
+  await page.route(`https://worker.invalid/groups/${groupId}/metadata`, async route => {
+    updates.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await login(page);
+  await page.goto('/groups');
+  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await page.locator('#metadata-icon').click();
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`), fullPage: true });
+  }
+  await page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' }).click();
+  await page.locator('#metadata-color').click();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-color-${testInfo.project.name}.png`), fullPage: true });
+  await page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' }).click();
+  await page.locator('app-group-metadata-panel').getByRole('button', { name: /Enregistrer/ }).click();
+  await expect.poll(() => updates.length).toBe(1);
+  expect(updates[0]).toMatchObject({ iconId: null, color: null });
+});
+
 test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser', async ({ page }, testInfo) => {
   const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
