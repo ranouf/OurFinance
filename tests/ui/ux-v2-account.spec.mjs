@@ -128,7 +128,11 @@ test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte'
     await write(`groups/${id}/members/${localId}`, { status: { stringValue: 'active' }, role: { stringValue: 'owner' } });
     await write(`users/${localId}/groupMemberships/${id}`, { status: { stringValue: 'active' }, groupId: { stringValue: id } });
     await login(page);
-    await page.goto('/account/data?view=backup');
+    await page.goto('/groups');
+    await page.getByRole('button', { name: /Groupes archivés/ }).click();
+    await page.locator(`#group-card-${id}`).click();
+    await page.getByRole('link', { name: 'Sauvegarder' }).click();
+    await expect(page).toHaveURL(/\/account\/data\?view=backup/);
     await expect(page.locator('app-export-panel')).toContainText('Archives recette · CAD');
   } finally {
     for (const path of [`users/${localId}/groupMemberships/${id}`, `groups/${id}/members/${localId}`, `groups/${id}`]) {
