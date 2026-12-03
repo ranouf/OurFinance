@@ -109,6 +109,13 @@ test('portfolio ZIP includes a joined group without exposing member preferences 
   strictEqual((await decodeBackupZipV2(await archiveForGroup(bytes, 'g'))).manifest.groupId, 'g');
   strictEqual((await decodeBackupZipV1(bundle.groups.get('joined')!)).manifest.groupId, 'joined');
   await rejects(archiveForGroup(bytes, 'joined'), /réservée au propriétaire/);
+  await rejects(archiveForGroup(bytes, 'absent'), /absent/);
+  await rejects(encodePortfolioBundle([], [], true), /Nombre de groupes/);
+  const joinedOnly = await decodePortfolioBundle(await encodePortfolioBundle([], [joined], false));
+  strictEqual(joinedOnly.manifest.groups[0].access, 'member-consultation');
+  const corrupted = bytes.slice();
+  corrupted[corrupted.length - 30] ^= 1;
+  await rejects(decodePortfolioBundle(corrupted));
   await rejects(encodePortfolioBundle([owned], [joined], false), /Reçus inattendus/);
   await rejects(encodePortfolioBundle([owned], [{ ...joined, manifest: { ...joined.manifest, groupId: 'g' } }], true), /invalides/);
 });
