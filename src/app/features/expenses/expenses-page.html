@@ -1,6 +1,12 @@
     <div class="mx-auto max-w-6xl pb-44 xl:pb-0">
-      <header class="mb-5 flex flex-wrap items-center justify-between gap-4" [class.max-xl:hidden]="detailOpen() && !showEditor()">
-        <div [class.max-xl:sr-only]="showEditor()"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-3xl font-black">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
+      <header class="mb-5 flex flex-wrap items-center justify-between gap-3 xl:gap-4" [class.max-xl:hidden]="detailOpen() && !showEditor()">
+        <div class="min-w-0 flex-1" [class.max-xl:sr-only]="showEditor()"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
+        @if (!showEditor()) {
+          <picture class="block w-[44%] max-w-[11rem] shrink-0 xl:order-3 xl:w-full xl:max-w-none" aria-hidden="true">
+            <source media="(max-width: 1279px)" srcset="/illustrations/expenses-checkout-mobile.webp" width="1254" height="1254" />
+            <img class="block h-auto w-full" src="/illustrations/expenses-checkout-desktop.webp" width="1205" height="247" alt="" fetchpriority="high" />
+          </picture>
+        }
         @if (showEditor()) { <div class="flex w-full items-center justify-between gap-3 xl:hidden"><app-ui-button variant="ghost" type="button" (click)="closeEditor()">← {{ t('navExpenses') }}</app-ui-button><span class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</span></div> }
       </header>
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
