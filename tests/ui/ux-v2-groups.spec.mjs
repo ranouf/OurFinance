@@ -124,6 +124,10 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   const expectedArt = testInfo.project.name === 'desktop' ? 'groups-welcome-desktop.webp' : 'groups-welcome-mobile.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
+    const bounds = await art.boundingBox();
+    expect(bounds.width).toBeGreaterThan(page.viewportSize().width * .8);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
   await expect(card).toBeVisible();
