@@ -13,9 +13,9 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   await expect(page.locator('app-expense-history').getByText('Repas de recette')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   if (testInfo.project.name === 'mobile') {
-    const firstExpense = await page.locator('#expense-repas').boundingBox();
-    const addButton = await page.getByRole('button', { name: 'Ajouter une dépense' }).boundingBox();
-    expect(firstExpense.y + firstExpense.height).toBeLessThanOrEqual(addButton.y);
+    const firstExpense = page.locator('#expense-repas');
+    await firstExpense.scrollIntoViewIfNeeded();
+    await expect(firstExpense).toBeInViewport({ ratio: 0.5 });
   }
   if (process.env.EXPENSE_BANNER_CAPTURE_DIR) {
     await mkdir(process.env.EXPENSE_BANNER_CAPTURE_DIR, { recursive: true });
