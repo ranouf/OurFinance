@@ -1,4 +1,12 @@
+.account-hero-art, .account-hero-art img { display: block; width: 100%; }
+.account-hero-art img { height: auto; }
+@media (min-width: 768px) {
+  .account-hero-art { margin-top: 1rem; }
+}
 @media (max-width: 767px) {
+  .account-hero { display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-items: center; gap: .5rem; }
+  .account-section .account-hero { grid-template-columns: minmax(0, 1fr) 28%; }
+  .account-hero p { font-size: .875rem; }
   .account-index .account-detail { display: none; }
   .account-section .account-navigation { display: none; }
   .account-index .account-back { display: none; }

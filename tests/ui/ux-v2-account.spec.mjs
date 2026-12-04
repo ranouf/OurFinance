@@ -19,6 +19,12 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await expect(page).toHaveURL(/\/account\/profile$/);
   await page.goto('/account');
   const account = page.locator('main').last();
+  const art = account.locator('.account-hero-art img');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = testInfo.project.name === 'desktop' ? 'account-park-desktop.webp' : 'account-park-mobile.webp';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
   await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
   if (testInfo.project.name === 'mobile') await capture(page, testInfo.project.name, 'index');
@@ -26,6 +32,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
   await expect(account.locator('[name=profileName]')).toBeVisible();
+  await expect(account.locator('img[src*="profile-settings.webp"]')).toHaveCount(0);
   await expect(account.locator('#profile-language')).toHaveCount(0);
   await capture(page, testInfo.project.name, 'profile');
 

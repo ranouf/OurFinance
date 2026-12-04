@@ -17,13 +17,6 @@ import { accountText } from '../account/account-text';
   imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
     <section [attr.aria-label]="t('myProfile')">
-      @if (mode === 'profile') { <div class="relative min-h-40 overflow-hidden rounded-[1.7rem] bg-pop-primary p-6 text-white shadow-[0_12px_30px_#6455ec30] sm:min-h-48 sm:p-8">
-        <div class="relative z-10 max-w-[63%] sm:max-w-md">
-          <h2 class="text-2xl font-black leading-tight sm:text-3xl">{{ t('myProfile') }}</h2>
-          <p class="mt-2 text-sm font-medium text-white/90 sm:text-base">{{ t('profileIntro') }}</p>
-        </div>
-        <img class="pointer-events-none absolute -bottom-5 -right-8 h-40 w-40 object-contain sm:-bottom-14 sm:right-2 sm:h-64 sm:w-64" src="/illustrations/profile-settings.webp" alt="" />
-      </div> }
       @if (loading()) { <app-ui-alert variant="info" class="mt-5">{{ t('loadingProfile') }}</app-ui-alert> }
       @else {
         <div class="mt-5 grid grid-cols-1 gap-5 lg:items-start">
