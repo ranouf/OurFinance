@@ -22,7 +22,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   const art = account.locator('.account-hero-art img');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = testInfo.project.name === 'desktop' ? 'account-park-desktop.webp' : 'account-park-mobile.webp';
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'account-park-desktop.webp' : 'account-park-mobile.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
