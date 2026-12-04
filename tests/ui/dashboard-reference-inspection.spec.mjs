@@ -5,9 +5,16 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   await page.setViewportSize({ width: 1536, height: 1024 });
   await login(page);
   await expect(page.getByRole('heading', { name: 'Bonjour !' })).toBeVisible();
-  await expect(page.getByText('On te doit', { exact: true }).filter({ visible: true })).toBeVisible();
-  await expect(page.getByText('Repas de recette', { exact: true })).toBeVisible();
+  const cloud = page.locator('img[src="/illustrations/dashboard-greeting-cloud.svg"]');
+  await expect(cloud).toBeVisible();
+  const frieze = page.locator('img[src="/illustrations/footer-paris-houses.png"]');
+  await expect(frieze).toBeVisible();
+  expect(await frieze.evaluate(element => getComputedStyle(element).position)).toBe('fixed');
+  expect(await frieze.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.locator('.pop-sidebar').evaluate(element => getComputedStyle(element).backgroundImage)).toContain('gradient');
   const banner = page.locator('.dashboard-cloud');
+  await expect(banner.locator('app-ui-alert')).toHaveCount(0);
+  await expect(page.locator('.dashboard-summary-grid section:nth-child(2) app-ui-alert')).toHaveCount(0);
   await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-desktop-v5.png');
   expect(await banner.evaluate(element => getComputedStyle(element).borderTopWidth)).toBe('0px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -19,4 +26,22 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   expect(shellHeader.y + shellHeader.height).toBeLessThanOrEqual(greeting.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.screenshot({ path: testInfo.outputPath('dashboard-1024.png'), fullPage: false });
+});
+
+test('la frise reste visible sur les pages connectées', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop' && testInfo.project.name !== 'mobile');
+  await login(page);
+  for (const route of ['/dashboard', '/groups', '/expenses', '/balances', '/statistics', '/account/profile']) {
+    await page.goto(route);
+    await expect(page.locator('header details summary')).not.toContainText('@');
+    const frieze = page.locator('img[src="/illustrations/footer-paris-houses.png"]');
+    await expect(frieze).toBeVisible();
+    expect(await frieze.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    if (route === '/dashboard') {
+      await expect(page.locator('.dashboard-cloud')).toBeVisible();
+      await expect(page.locator('.dashboard-cloud app-ui-alert')).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath(`dashboard-shell-${testInfo.project.name}.png`), fullPage: false });
+    }
+  }
 });

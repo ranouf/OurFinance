@@ -22,9 +22,10 @@ class NavIcon { @Input({ required: true }) name = ''; }
   selector: 'app-shell',
   imports: [RouterLink, RouterLinkActive, NavIcon],
   template: `
-    <div class="min-h-screen bg-pop-background text-pop-text">
+    <div class="pop-app-shell min-h-screen text-pop-text">
       @if (signedIn) {
-        <aside class="fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border bg-white px-4 py-7 lg:flex lg:flex-col" [class.lg:w-64]="dashboardLayout" [attr.aria-label]="t('navLabel')">
+        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 z-0 h-auto w-[min(90vw,34rem)] sm:w-[min(48vw,42rem)] lg:bottom-0" src="/illustrations/footer-paris-houses.png" alt="" aria-hidden="true" />
+        <aside class="pop-sidebar fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border px-4 py-7 lg:flex lg:flex-col" [class.lg:w-64]="dashboardLayout" [attr.aria-label]="t('navLabel')">
           <a class="mb-10 flex items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/dashboard">
             <img src="/illustrations/ourfinance-mark.svg" width="40" height="40" alt="" />
             <span class="text-lg font-black tracking-tight text-pop-primary-dark">ourfinance.</span>
@@ -40,9 +41,9 @@ class NavIcon { @Input({ required: true }) name = ''; }
           <img class="pointer-events-none absolute bottom-0 left-0 w-56" [class.w-64]="dashboardLayout" src="/illustrations/sidebar-paris-cafe.webp" alt="" />
         </aside>
       }
-      <div [class.lg:pl-56]="signedIn && !dashboardLayout" [class.lg:pl-64]="signedIn && dashboardLayout">
+      <div class="relative z-10" [class.lg:pl-56]="signedIn && !dashboardLayout" [class.lg:pl-64]="signedIn && dashboardLayout">
         @if (signedIn) {
-          <header class="relative z-40 bg-white/90" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
+          <header class="relative z-40 bg-white/35" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.lg:max-w-none]="dashboardLayout" [class.max-lg:flex-nowrap]="compactGroupsHeader">
               @if (compactGroupsHeader) {
                 <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
@@ -64,7 +65,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
               <details #profileMenu class="relative order-2 group lg:order-none">
                 <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-1 focus-visible:outline-2 focus-visible:outline-pop-primary [&::-webkit-details-marker]:hidden">
                   <span class="sr-only">{{ t('navAccount') }}</span>
-                  <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pop-coral font-black text-white" aria-hidden="true">{{ userInitial }}</span><span class="hidden max-w-40 truncate text-sm font-bold sm:inline">{{ userName }}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden size-4 shrink-0 self-center text-pop-primary-dark sm:block"><path d="m6 9 6 6 6-6" /></svg>
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pop-coral font-black text-white" aria-hidden="true">{{ userInitial }}</span>
                 </summary>
                 <div class="absolute right-0 top-full z-50 mt-2 min-w-44 max-[195px]:min-w-0 max-[195px]:w-[calc(100vw-2rem)] rounded-2xl border border-pop-border bg-white p-2 shadow-xl">
                   <a class="block rounded-xl px-3 py-2 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/account/profile">{{ t('navAccount') }}</a>
@@ -91,6 +92,9 @@ class NavIcon { @Input({ required: true }) name = ''; }
     </div>
   `,
   styles: [`
+    .pop-app-shell { background:linear-gradient(115deg,#f4edff 0%,#ece5ff 48%,#f7efff 100%); }
+    .pop-sidebar { background:linear-gradient(180deg,#fffaff 0%,#f6edff 55%,#f0e4ff 100%); }
+    .pop-footer-frieze { max-height:40vh; object-fit:contain; object-position:right bottom; }
     .pop-nav-link { display:flex; align-items:center; gap:.75rem; min-height:2.75rem; border-radius:.75rem; padding:0 .75rem; color:var(--color-pop-text); font-weight:750; font-size:.9rem; }
     .pop-nav-link:hover, .pop-nav-link:focus-visible, .pop-nav-active { background:var(--color-pop-lavender); color:var(--color-pop-primary-dark); }
     .pop-nav-link app-nav-icon { display:flex; width:1.35rem; justify-content:center; }
