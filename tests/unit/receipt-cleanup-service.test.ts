@@ -34,3 +34,15 @@ test('le contrôle en lecture seule signale les fichiers privés en attente avan
   await assert.rejects(status(200, { pending: -1 }).pending(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
   await assert.rejects(status(403, {}).pending(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
 });
+test('le contrôle de restauration refuse un statut incomplet et reconnaît la fin du transfert', async () => {
+  let body: object = { receiptUploadJobs: { uploading: 1, cleanupPending: 0, more: false } };
+  const service = new ReceiptCleanupService('https://ourfinance-api-dev.example.test', async (_url, init) => {
+    assert.equal(init?.method, 'GET');
+    return Response.json(body);
+  });
+  assert.deepEqual(await service.uploadStatus(user, 'fictional-group'), { uploading: 1, cleanupPending: 0, more: false });
+  body = { receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } };
+  assert.equal((await service.uploadStatus(user, 'fictional-group')).uploading, 0);
+  body = { pending: 0 };
+  await assert.rejects(service.uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
+});

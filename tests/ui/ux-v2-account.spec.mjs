@@ -10,6 +10,8 @@ async function capture(page, project, name) {
 }
 
 test('A1 · Compte sépare profil, préférences, sécurité et données', async ({ page }, testInfo) => {
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route =>
+    route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } } }));
   await login(page);
   await page.locator('header details summary').click();
   await capture(page, testInfo.project.name, 'profile-menu');
@@ -73,6 +75,28 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
     }
     await capture(page, testInfo.project.name, view);
   }
+});
+
+test('A1 · la restauration attend le transfert puis affiche le ZIP sans recharger la page', async ({ page }, testInfo) => {
+  await page.clock.install();
+  let uploading = true;
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route => {
+    const groupId = new URL(route.request().url()).pathname.split('/')[2];
+    return route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: uploading && groupId === 'famille' ? 1 : 0, cleanupPending: 0, more: false } } });
+  });
+  await login(page);
+  await page.goto('/account/data?view=restore');
+  const panel = page.locator('app-restore-panel');
+  await expect(panel).toContainText('Un reçu est en cours de transfert');
+  await expect(panel.locator('input[type=file]')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Vérifier la sauvegarde' })).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'restore-upload-blocked');
+  uploading = false;
+  await page.clock.fastForward(15000);
+  await expect(panel.locator('input[type=file]')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Vérifier la sauvegarde' })).toBeVisible();
+  await expect(panel).not.toContainText('Un reçu est en cours de transfert');
+  await capture(page, testInfo.project.name, 'restore-upload-ready');
 });
 
 test('A1 · un nettoyage privé en attente ouvre une étape temporaire au prochain login', async ({ page }, testInfo) => {
