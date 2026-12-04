@@ -139,6 +139,8 @@ test('S1 · annuler la période au clavier rend le focus au déclencheur', async
 });
 
 test('M3 · une archive illisible est refusée avant envoi', async ({ page }) => {
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route =>
+    route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } } }));
   await login(page);
   await page.goto('/account/data?view=restore');
   const panel = page.locator('app-restore-panel');

@@ -10,6 +10,8 @@ async function capture(page, project, name) {
 }
 
 test('A1 · Compte sépare profil, préférences, sécurité et données', async ({ page }, testInfo) => {
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route =>
+    route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } } }));
   await login(page);
   await page.locator('header details summary').click();
   await capture(page, testInfo.project.name, 'profile-menu');
@@ -57,8 +59,8 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
       await account.getByRole('checkbox', { name: 'Inclure les reçus privés' }).check();
     }
     if (view === 'restore') {
-      await expect(account.locator(panel)).toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
       await expect(account.locator(panel)).toContainText('Choisissez votre sauvegarde ZIP complète, puis sélectionnez les groupes');
+      await expect(account.locator(panel)).not.toContainText('Restaurez les données d’un groupe depuis une sauvegarde ZIP.');
       await expect(account.locator('app-restore-panel input[type=checkbox]')).toHaveCount(0);
       await expect(account.locator('app-receipt-cleanup-panel')).toHaveCount(0);
       if (process.env.PR7_CAPTURE_DIR && ['desktop', 'mobile'].includes(testInfo.project.name)) {
@@ -73,6 +75,28 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
     }
     await capture(page, testInfo.project.name, view);
   }
+});
+
+test('A1 · la restauration attend le transfert puis affiche le ZIP sans recharger la page', async ({ page }, testInfo) => {
+  await page.clock.install();
+  let uploading = true;
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route => {
+    const groupId = new URL(route.request().url()).pathname.split('/')[2];
+    return route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: uploading && groupId === 'famille' ? 1 : 0, cleanupPending: 0, more: false } } });
+  });
+  await login(page);
+  await page.goto('/account/data?view=restore');
+  const panel = page.locator('app-restore-panel');
+  await expect(panel).toContainText('Un reçu est en cours de transfert');
+  await expect(panel.locator('input[type=file]')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Vérifier la sauvegarde' })).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'restore-upload-blocked');
+  uploading = false;
+  await page.clock.fastForward(15000);
+  await expect(panel.locator('input[type=file]')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Vérifier la sauvegarde' })).toBeVisible();
+  await expect(panel).not.toContainText('Un reçu est en cours de transfert');
+  await capture(page, testInfo.project.name, 'restore-upload-ready');
 });
 
 test('A1 · un nettoyage privé en attente ouvre une étape temporaire au prochain login', async ({ page }, testInfo) => {
@@ -161,7 +185,9 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
   await expect(page).toHaveURL(/\/account\/data\?view=export$/);
 });
 
-test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async ({ page }) => {
+test('A1/M3 · sauvegarde des groupes et reprise sûre après une réponse de restauration perdue', async ({ page }) => {
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route =>
+    route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } } }));
   const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
   });
@@ -176,6 +202,10 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   const requested = [];
   const previewed = [];
   const restored = [];
+  let pendingReceiptOnce = true;
+  let interruptRestore = false;
+  let committedAttempt;
+  let outcomeChecks = 0;
   await page.route('https://worker.invalid/groups/*/backup/snapshot', route => {
     const id = new URL(route.request().url()).pathname.split('/')[2];
     requested.push(id);
@@ -191,10 +221,28 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   });
   await page.route('https://worker.invalid/groups/*/backup/preview', route => {
     previewed.push(new URL(route.request().url()).pathname.split('/')[2]);
+    if (pendingReceiptOnce) {
+      pendingReceiptOnce = false;
+      return route.fulfill({ status: 409, json: { error: 'pending_media_cleanup' } });
+    }
     return route.fulfill({ json: { create: 0, replace: 0, delete: 0 } });
   });
+  await page.route('https://worker.invalid/groups/*/backup/restores/*/outcome', route => {
+    outcomeChecks++;
+    const restoreId = new URL(route.request().url()).pathname.split('/').at(-2);
+    return route.fulfill({ status: 200, json: { restoreId, outcome: restoreId === committedAttempt ? 'committed' : 'locked' } });
+  });
   await page.route('https://worker.invalid/groups/*/backup/restores/*', route => {
-    restored.push(new URL(route.request().url()).pathname.split('/')[2]);
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'GET' && path.endsWith('/current')) {
+      return route.fulfill({ status: 200, json: { status: committedAttempt ? 'active' : 'locked', restoreId: committedAttempt } });
+    }
+    if (route.request().method() !== 'POST') return route.abort();
+    restored.push(path.split('/')[2]);
+    if (interruptRestore) {
+      committedAttempt = path.split('/').at(-1);
+      return route.abort('failed');
+    }
     return route.fulfill({ status: 200, json: { cleanupPending: false } });
   });
   await login(page);
@@ -220,8 +268,13 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   await expect(restore.getByRole('button', { name: 'Vérifier la sauvegarde' })).toBeEnabled();
   await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-selected');
   await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
+  await expect(restore.getByText('Un transfert de reçu est en cours ou attend un nettoyage', { exact: false })).toBeVisible();
+  await expect(restore.locator('input[type=file]')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(restore.getByText('Pour confirmer la restauration des groupes sélectionnés')).toHaveCount(0);
+  await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-pending-receipt');
+  await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
   await expect(restore.getByText('Pour confirmer la restauration des groupes sélectionnés')).toBeVisible();
-  expect(previewed).toEqual(['famille', 'voyage']);
+  expect(previewed).toEqual(['famille', 'famille', 'voyage']);
   await restore.locator('[name=restoreConfirmation]').fill('RESTAURER');
   await restore.getByRole('button', { name: 'Remplacer les données du groupe' }).click();
   await expect(restore.getByText('Famille recette · Restauration terminée.', { exact: false })).toBeVisible();
@@ -229,6 +282,22 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   await expect(restore.getByRole('button', { name: 'Actualiser le groupe' })).toHaveCount(0);
   expect(restored).toEqual(['famille', 'voyage']);
   await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-complete');
+
+  // A lost response after submission must preserve the attempt and never submit it again.
+  interruptRestore = true;
+  await page.goto('/account/data?view=restore');
+  await restore.locator('input[type=file]').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/zip', buffer: bytes });
+  await restore.getByRole('checkbox', { name: 'Voyage recette' }).uncheck();
+  await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
+  await expect(restore.getByText('Pour confirmer le remplacement, saisissez exactement le nom du groupe.')).toBeVisible();
+  await restore.locator('[name=restoreConfirmation]').fill('Famille recette');
+  await restore.getByRole('button', { name: 'Remplacer les données du groupe' }).click();
+  await expect(restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' })).toBeVisible();
+  await expect(restore.locator('input[type=file]')).toBeDisabled();
+  await page.reload();
+  await expect(restore.getByText('Restauration terminée.', { exact: false })).toBeVisible();
+  expect(outcomeChecks).toBe(1);
+  expect(restored).toEqual(['famille', 'voyage', 'famille']);
 });
 
 test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte', async ({ page }) => {

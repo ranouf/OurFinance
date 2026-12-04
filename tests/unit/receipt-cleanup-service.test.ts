@@ -34,3 +34,34 @@ test('le contrôle en lecture seule signale les fichiers privés en attente avan
   await assert.rejects(status(200, { pending: -1 }).pending(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
   await assert.rejects(status(403, {}).pending(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
 });
+test('le contrôle de restauration refuse un statut incomplet et reconnaît la fin du transfert', async () => {
+  let body: object = { receiptUploadJobs: { uploading: 1, cleanupPending: 0, more: false } };
+  const service = new ReceiptCleanupService('https://ourfinance-api-dev.example.test', async (_url, init) => {
+    assert.equal(init?.method, 'GET');
+    return Response.json(body);
+  });
+  assert.deepEqual(await service.uploadStatus(user, 'fictional-group'), { uploading: 1, cleanupPending: 0, more: false });
+  body = { receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } };
+  assert.equal((await service.uploadStatus(user, 'fictional-group')).uploading, 0);
+  body = { pending: 0 };
+  await assert.rejects(service.uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
+});
+test('le contrôle de restauration reste fermé si le Worker refuse ou renvoie un état mal formé', async () => {
+  await assert.rejects(new ReceiptCleanupService('http://worker.invalid').uploadStatus(user, 'fictional-group'),
+    (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
+  const status = (code: number, body: object) => new ReceiptCleanupService('https://ourfinance-api-dev.example.test',
+    async () => Response.json(body, { status: code }));
+  await assert.rejects(status(403, {}).uploadStatus(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
+  await assert.rejects(status(401, {}).uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
+  await assert.rejects(status(503, {}).uploadStatus(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
+  for (const jobs of [
+    { uploading: -1, cleanupPending: 0, more: false },
+    { uploading: 0.5, cleanupPending: 0, more: false },
+    { uploading: 0, cleanupPending: -1, more: false },
+    { uploading: 0, cleanupPending: 0.5, more: false },
+    { uploading: 0, cleanupPending: 0, more: 'false' },
+    { uploading: 0, cleanupPending: undefined, more: false },
+  ]) {
+    await assert.rejects(status(200, { receiptUploadJobs: jobs }).uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
+  }
+});
