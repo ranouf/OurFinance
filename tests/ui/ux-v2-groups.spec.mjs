@@ -3,6 +3,85 @@ import { email, password } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+test('G1 · une icône et une couleur choisies peuvent être effacées', async ({ page }, testInfo) => {
+  const address = `metadata-${crypto.randomUUID()}@example.invalid`;
+  const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+  const auth = await fetch(`${authUrl}/accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: address, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const verified = await fetch(`${authUrl}/accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  const groupId = `metadata-${crypto.randomUUID()}`;
+  const groupName = `Métadonnées ${groupId.slice(-8)}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents`;
+  const patch = async (path, fields) => {
+    const response = await fetch(`${root}/${path}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    expect(response.ok).toBe(true);
+  };
+  await patch(`groups/${groupId}`, { name: { stringValue: groupName }, currencyCode: { stringValue: 'CAD' },
+    ownerId: { stringValue: localId }, status: { stringValue: 'active' }, iconId: { stringValue: 'home' }, color: { stringValue: 'violet' } });
+  await patch(`groups/${groupId}/members/${localId}`, { role: { stringValue: 'owner' }, status: { stringValue: 'active' } });
+  await patch(`users/${localId}/groupMemberships/${groupId}`, { groupId: { stringValue: groupId }, status: { stringValue: 'active' } });
+  const updates = [];
+  await page.route(`https://worker.invalid/groups/${groupId}/metadata`, async route => {
+    updates.push(route.request().postDataJSON());
+    const cleared = await fetch(`${root}/groups/${groupId}?updateMask.fieldPaths=iconId&updateMask.fieldPaths=color`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: {} }),
+    });
+    expect(cleared.ok).toBe(true);
+    await route.fulfill({ status: 204 });
+  });
+  await login(page, address, groupName);
+  await page.goto('/groups');
+  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await page.locator('#metadata-icon').click();
+  await expect(page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
+  }
+  if (testInfo.project.name === 'mobile') {
+    await page.setViewportSize({ width: 390, height: 360 });
+    const lastIcon = page.locator('#metadata-icon-listbox').getByRole('option').last();
+    await lastIcon.scrollIntoViewIfNeeded();
+    await expect(lastIcon).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  await page.locator('#metadata-icon').press('ArrowUp');
+  await page.locator('#metadata-icon').press('ArrowUp');
+  await page.locator('#metadata-icon').press('Enter');
+  await expect(page.locator('#metadata-icon')).toContainText('Aucun');
+  await page.locator('#metadata-color').evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await page.locator('#metadata-color').click();
+  await expect(page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-color-${testInfo.project.name}.png`) });
+  await page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' }).click();
+  const saved = page.waitForResponse(response => response.url() === `https://worker.invalid/groups/${groupId}/metadata` && response.request().method() === 'PATCH');
+  await page.locator('app-group-metadata-panel').getByRole('button', { name: /Enregistrer/ }).click();
+  await saved;
+  await expect.poll(() => updates.length).toBe(1);
+  expect(updates[0]).toMatchObject({ iconId: null, color: null });
+  const stored = await fetch(`${root}/groups/${groupId}`, { headers: { Authorization: 'Bearer owner' } });
+  expect(stored.ok).toBe(true);
+  const document = await stored.json();
+  expect(document.fields.iconId).toBeUndefined();
+  expect(document.fields.color).toBeUndefined();
+  await page.reload();
+  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await expect(page.locator('#metadata-icon')).toContainText('Aucun');
+  await expect(page.locator('#metadata-color')).toContainText('Aucun');
+});
+
 test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser', async ({ page }, testInfo) => {
   const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

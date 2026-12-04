@@ -14,7 +14,7 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { Group, GroupMember } from './group-model';
-import type { GroupMetadata } from './group-metadata';
+import type { GroupMetadata, GroupMetadataUpdate } from './group-metadata';
 
 export interface GroupRepository {
   memberships(app: FirebaseApp, uid: string): Promise<readonly string[]>;
@@ -96,7 +96,7 @@ export class GroupService {
     return result.groupId;
   }
 
-  async updateMetadata(user: User, groupId: string, metadata: GroupMetadata): Promise<void> {
+  async updateMetadata(user: User, groupId: string, metadata: GroupMetadataUpdate): Promise<void> {
     if (!user.emailVerified || !this.workerUrl || !/^[A-Za-z0-9_-]{1,128}$/.test(groupId)) throw new Error('Modification indisponible');
     const url = new URL(`/groups/${encodeURIComponent(groupId)}/metadata`, this.workerUrl);
     if (url.protocol !== 'https:') throw new Error('URL Worker non sécurisée');
