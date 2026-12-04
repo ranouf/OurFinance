@@ -7,6 +7,11 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   await expect(groupPicker).toHaveValue('famille');
   await expect(page.getByText('On te doit', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Ma part ce mois-ci').filter({ visible: true })).toBeVisible();
+  const banner = page.locator('.dashboard-cloud img:visible');
+  await expect(banner).toHaveCount(1);
+  await expect(banner).toHaveJSProperty('complete', true);
+  expect(await banner.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   await page.addStyleTag({ content: '.firebase-emulator-warning { display: none !important; }' });
   await page.screenshot({ path: testInfo.outputPath('dashboard-real.png') });
   await groupPicker.selectOption('voyage');
