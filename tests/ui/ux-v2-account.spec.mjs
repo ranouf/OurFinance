@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { email, password } from './seed.mjs';
 
 async function capture(page, project, name) {
-  if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'mobile'].includes(project)) return;
+  if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'tablette', 'mobile'].includes(project)) return;
   await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
   await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-${name}-${project}.png`), fullPage: true });
 }
@@ -27,7 +27,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
   await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
-  if (testInfo.project.name === 'mobile') await capture(page, testInfo.project.name, 'index');
+  if (['tablette', 'mobile'].includes(testInfo.project.name)) await capture(page, testInfo.project.name, 'index');
   if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
