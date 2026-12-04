@@ -31,6 +31,11 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   const updates = [];
   await page.route(`https://worker.invalid/groups/${groupId}/metadata`, async route => {
     updates.push(route.request().postDataJSON());
+    const cleared = await fetch(`${root}/groups/${groupId}?updateMask.fieldPaths=iconId&updateMask.fieldPaths=color`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: {} }),
+    });
+    expect(cleared.ok).toBe(true);
     await route.fulfill({ status: 204 });
   });
   await login(page, address, groupName);
@@ -51,7 +56,10 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
     await expect(lastIcon).toBeInViewport();
     await page.setViewportSize({ width: 390, height: 844 });
   }
-  await page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' }).click();
+  await page.locator('#metadata-icon').press('ArrowUp');
+  await page.locator('#metadata-icon').press('ArrowUp');
+  await page.locator('#metadata-icon').press('Enter');
+  await expect(page.locator('#metadata-icon')).toContainText('Aucun');
   await page.locator('#metadata-color').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-color').click();
   await expect(page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
@@ -60,6 +68,16 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   await page.locator('app-group-metadata-panel').getByRole('button', { name: /Enregistrer/ }).click();
   await expect.poll(() => updates.length).toBe(1);
   expect(updates[0]).toMatchObject({ iconId: null, color: null });
+  const stored = await fetch(`${root}/groups/${groupId}`, { headers: { Authorization: 'Bearer owner' } });
+  expect(stored.ok).toBe(true);
+  const document = await stored.json();
+  expect(document.fields.iconId).toBeUndefined();
+  expect(document.fields.color).toBeUndefined();
+  await page.reload();
+  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await expect(page.locator('#metadata-icon')).toContainText('Aucun');
+  await expect(page.locator('#metadata-color')).toContainText('Aucun');
 });
 
 test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser', async ({ page }, testInfo) => {
