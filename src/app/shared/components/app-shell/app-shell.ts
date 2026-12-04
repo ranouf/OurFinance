@@ -24,7 +24,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
   template: `
     <div class="min-h-screen bg-pop-background text-pop-text">
       @if (signedIn) {
-        <aside class="fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border bg-white px-4 py-7 lg:flex lg:flex-col" [attr.aria-label]="t('navLabel')">
+        <aside class="fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border bg-white px-4 py-7 lg:flex lg:flex-col" [class.lg:w-64]="dashboardLayout" [attr.aria-label]="t('navLabel')">
           <a class="mb-10 flex items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/dashboard">
             <img src="/illustrations/ourfinance-mark.svg" width="40" height="40" alt="" />
             <span class="text-lg font-black tracking-tight text-pop-primary-dark">ourfinance.</span>
@@ -37,19 +37,19 @@ class NavIcon { @Input({ required: true }) name = ''; }
             <a class="pop-nav-link" routerLink="/statistics" routerLinkActive="pop-nav-active"><app-nav-icon name="statistics" />{{ t('navStatistics') }}</a>
           </nav>
           <div class="mt-auto h-36" aria-hidden="true"></div>
-          <img class="pointer-events-none absolute bottom-0 left-0 w-56" src="/illustrations/sidebar-paris-cafe.webp" alt="" />
+          <img class="pointer-events-none absolute bottom-0 left-0 w-56" [class.w-64]="dashboardLayout" src="/illustrations/sidebar-paris-cafe.webp" alt="" />
         </aside>
       }
-      <div [class.lg:pl-56]="signedIn">
+      <div [class.lg:pl-56]="signedIn && !dashboardLayout" [class.lg:pl-64]="signedIn && dashboardLayout">
         @if (signedIn) {
-          <header class="relative z-40 bg-white/90" [class.groups-mobile-header]="compactGroupsHeader">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.max-lg:flex-nowrap]="compactGroupsHeader">
+          <header class="relative z-40 bg-white/90" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.lg:max-w-none]="dashboardLayout" [class.max-lg:flex-nowrap]="compactGroupsHeader">
               @if (compactGroupsHeader) {
                 <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
               } @else {
                 <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               }
-              <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span>
+              @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span> }
               @if (groups.length) {
                 <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1" [class.max-lg:hidden]="compactGroupsHeader">
                   @if (showExpenseSearch) { <form class="pop-header-search" role="search" (submit)="submitSearch($event)">
@@ -75,7 +75,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
             </div>
           </header>
         }
-        <main class="mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:pb-8]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
+        <main class="mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:pb-8]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
       </div>
       @if (signedIn) {
         <nav class="fixed max-[240px]:static inset-x-0 bottom-0 z-30 border-t border-pop-border bg-white px-2 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_#30275212] lg:hidden" [attr.aria-label]="t('navLabel')">
@@ -104,12 +104,14 @@ class NavIcon { @Input({ required: true }) name = ''; }
     .pop-header-search input { min-width:0; width:100%; background:transparent; outline:none; font-size:.82rem; }
     .pop-group-picker { min-width:0; max-width:13rem; border:1px solid var(--color-pop-border); border-radius:999px; background:white; padding:.45rem .7rem; }
     .pop-group-picker select { max-width:100%; background:transparent; font-size:.78rem; font-weight:800; outline:none; }
+    @media (min-width:1280px) { .dashboard-shell-header { position:absolute; top:0; right:0; left:16rem; background:transparent; } .dashboard-shell-header > div { justify-content:flex-end; } }
     @media (max-width:1023px) { .groups-mobile-header { background:transparent; } }
     @media (max-width:639px) { .pop-header-search { max-width:none; } .pop-group-picker { max-width:none; } }
   `],
 })
 export class AppShell {
   @Input() signedIn = false;
+  @Input() dashboardLayout = false;
   @Input() hasGroups = false;
   @Input() userInitial = '?';
   @Input() userName = '';
