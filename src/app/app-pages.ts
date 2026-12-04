@@ -31,7 +31,7 @@ import { validateInviteLink } from './core/firebase/pending-invite';
   imports: [UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel],
   template: `
     <div class="dashboard-page relative mx-auto max-w-[78rem]">
-      <img class="pointer-events-none absolute left-[33%] top-2 hidden w-32 xl:block" src="/illustrations/dashboard-greeting-cloud.svg" alt="" aria-hidden="true" />
+      <img class="pointer-events-none absolute right-0 top-2 hidden w-24 md:block xl:left-[33%] xl:right-auto xl:w-32" src="/illustrations/dashboard-greeting-cloud.svg" alt="" aria-hidden="true" />
       <header class="dashboard-greeting"><h1>{{ t('dashboardHello') }} !</h1><p>{{ t('dashboardIntro') }}</p></header>
       @if (app.groupsBusy()) {
         <app-ui-alert variant="info" class="mt-6">{{ t('loadingGroupList') }}</app-ui-alert>

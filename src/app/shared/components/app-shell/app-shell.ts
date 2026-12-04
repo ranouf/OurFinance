@@ -43,7 +43,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
       }
       <div [class.lg:pl-56]="signedIn && !dashboardLayout" [class.lg:pl-64]="signedIn && dashboardLayout">
         @if (signedIn) {
-          <header class="relative z-40 bg-white/35" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
+          <header class="relative z-40 bg-transparent" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.lg:max-w-none]="dashboardLayout" [class.max-lg:flex-nowrap]="compactGroupsHeader">
               @if (compactGroupsHeader) {
                 <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
@@ -76,7 +76,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
             </div>
           </header>
         }
-        <main class="mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:pb-8]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
+        <main class="mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
       </div>
       @if (signedIn) {
         <nav class="fixed max-[240px]:static inset-x-0 bottom-0 z-30 border-t border-pop-border bg-white px-2 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_#30275212] lg:hidden" [attr.aria-label]="t('navLabel')">
@@ -92,8 +92,8 @@ class NavIcon { @Input({ required: true }) name = ''; }
     </div>
   `,
   styles: [`
-    .pop-app-shell { position:relative; isolation:isolate; background:linear-gradient(115deg,#f4edff 0%,#ece5ff 48%,#f7efff 100%); }
-    .pop-sidebar { background:linear-gradient(180deg,#fffaff 0%,#f6edff 55%,#f0e4ff 100%); }
+    .pop-app-shell { position:relative; isolation:isolate; background:linear-gradient(115deg,#efe9ff 0%,#ebe3fc 48%,#f4eafa 100%); }
+    .pop-sidebar { background:linear-gradient(180deg,#faf4fd 0%,#f5ecfc 55%,#f0e5fb 100%); }
     .pop-footer-frieze { max-height:40vh; object-fit:contain; object-position:right bottom; }
     .pop-nav-link { display:flex; align-items:center; gap:.75rem; min-height:2.75rem; border-radius:.75rem; padding:0 .75rem; color:var(--color-pop-text); font-weight:750; font-size:.9rem; }
     .pop-nav-link:hover, .pop-nav-link:focus-visible, .pop-nav-active { background:var(--color-pop-lavender); color:var(--color-pop-primary-dark); }

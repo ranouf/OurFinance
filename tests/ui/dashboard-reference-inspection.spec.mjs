@@ -21,6 +21,7 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   await page.screenshot({ path: testInfo.outputPath('dashboard-1536.png'), fullPage: false });
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-mobile.webp');
+  await expect(cloud).toBeVisible();
   const shellHeader = await page.locator('.dashboard-shell-header').boundingBox();
   const greeting = await page.locator('.dashboard-greeting').boundingBox();
   expect(shellHeader.y + shellHeader.height).toBeLessThanOrEqual(greeting.y);
@@ -42,6 +43,8 @@ test('la frise reste visible sur les pages connectées', async ({ page }, testIn
       await expect(page.locator('.dashboard-cloud')).toBeVisible();
       await expect(page.locator('.dashboard-cloud app-ui-alert')).toHaveCount(0);
       await page.screenshot({ path: testInfo.outputPath(`dashboard-shell-${testInfo.project.name}.png`), fullPage: false });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.screenshot({ path: testInfo.outputPath(`dashboard-bottom-${testInfo.project.name}.png`), fullPage: false });
     }
   }
 });
