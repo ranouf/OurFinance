@@ -161,7 +161,7 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
   await expect(page).toHaveURL(/\/account\/data\?view=export$/);
 });
 
-test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async ({ page }) => {
+test('A1/M3 · sauvegarde des groupes et reprise sûre après une réponse de restauration perdue', async ({ page }) => {
   const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
   });
@@ -177,6 +177,7 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   const previewed = [];
   const restored = [];
   let pendingReceiptOnce = true;
+  let interruptRestore = false;
   await page.route('https://worker.invalid/groups/*/backup/snapshot', route => {
     const id = new URL(route.request().url()).pathname.split('/')[2];
     requested.push(id);
@@ -199,7 +200,9 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
     return route.fulfill({ json: { create: 0, replace: 0, delete: 0 } });
   });
   await page.route('https://worker.invalid/groups/*/backup/restores/*', route => {
+    if (route.request().method() !== 'POST') return route.abort();
     restored.push(new URL(route.request().url()).pathname.split('/')[2]);
+    if (interruptRestore) return route.abort('failed');
     return route.fulfill({ status: 200, json: { cleanupPending: false } });
   });
   await login(page);
@@ -239,6 +242,22 @@ test('A1 · Sauvegarder télécharge un seul ZIP pour les deux groupes', async (
   await expect(restore.getByRole('button', { name: 'Actualiser le groupe' })).toHaveCount(0);
   expect(restored).toEqual(['famille', 'voyage']);
   await capture(page, (page.viewportSize()?.width ?? 0) < 768 ? 'mobile' : 'desktop', 'restore-full-zip-complete');
+
+  // A lost response after submission must preserve the attempt and never submit it again.
+  interruptRestore = true;
+  await page.goto('/account/data?view=restore');
+  await restore.locator('input[type=file]').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/zip', buffer: bytes });
+  await restore.getByRole('checkbox', { name: 'Voyage recette' }).uncheck();
+  await restore.getByRole('button', { name: 'Vérifier la sauvegarde' }).click();
+  await expect(restore.getByText('Pour confirmer le remplacement, saisissez exactement le nom du groupe.')).toBeVisible();
+  await restore.locator('[name=restoreConfirmation]').fill('Famille recette');
+  await restore.getByRole('button', { name: 'Remplacer les données du groupe' }).click();
+  await expect(restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' })).toBeVisible();
+  await expect(restore.locator('input[type=file]')).toBeDisabled();
+  await page.reload();
+  await expect(restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' })).toBeVisible();
+  await restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' }).click();
+  expect(restored).toEqual(['famille', 'voyage', 'famille']);
 });
 
 test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte', async ({ page }) => {
