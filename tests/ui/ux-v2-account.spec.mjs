@@ -186,6 +186,8 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
 });
 
 test('A1/M3 · sauvegarde des groupes et reprise sûre après une réponse de restauration perdue', async ({ page }) => {
+  await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route =>
+    route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } } }));
   const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
   });
