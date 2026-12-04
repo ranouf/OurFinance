@@ -53,6 +53,12 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   })), localId);
   await page.goto('/statistics');
   const summary = page.locator('app-statistics-summary');
+  const art = summary.locator('header picture img');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = testInfo.project.name === 'desktop' ? 'statistics-family-desktop.webp' : 'statistics-family-mobile.webp';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(page.locator('app-balance-summary, app-settlement-form, app-settlement-history')).toHaveCount(0);
   await expect(summary.getByText('10,01', { exact: false }).first()).toBeVisible();
   await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
