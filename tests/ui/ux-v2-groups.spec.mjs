@@ -132,6 +132,7 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
   await expect(card).toBeVisible();
   if (process.env.GROUPS_BANNER_CAPTURE_DIR) {
+    await expect(page.locator('#group-detail')).not.toContainText('…', { timeout: 15000 });
     await mkdir(process.env.GROUPS_BANNER_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.GROUPS_BANNER_CAPTURE_DIR, `groups-${testInfo.project.name}.png`) });
   }
