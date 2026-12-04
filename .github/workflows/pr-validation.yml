@@ -63,3 +63,14 @@ jobs:
           name: auto-refresh-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/auto-refresh-media
           if-no-files-found: error
+      - name: Capture imported balances desktop and mobile for QA-02
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'fix(import)')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/import-balance-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/qa02-import-balance.spec.mjs --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'fix(import)') && always()
+        with:
+          name: import-balance-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/import-balance-media
+          if-no-files-found: error
