@@ -44,6 +44,13 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
   }
+  if (testInfo.project.name === 'mobile') {
+    await page.setViewportSize({ width: 390, height: 360 });
+    const lastIcon = page.locator('#metadata-icon-listbox').getByRole('option').last();
+    await lastIcon.scrollIntoViewIfNeeded();
+    await expect(lastIcon).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   await page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' }).click();
   await page.locator('#metadata-color').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-color').click();
