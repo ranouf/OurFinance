@@ -178,6 +178,8 @@ test('A1/M3 · sauvegarde des groupes et reprise sûre après une réponse de re
   const restored = [];
   let pendingReceiptOnce = true;
   let interruptRestore = false;
+  let committedAttempt;
+  let outcomeChecks = 0;
   await page.route('https://worker.invalid/groups/*/backup/snapshot', route => {
     const id = new URL(route.request().url()).pathname.split('/')[2];
     requested.push(id);
@@ -199,10 +201,22 @@ test('A1/M3 · sauvegarde des groupes et reprise sûre après une réponse de re
     }
     return route.fulfill({ json: { create: 0, replace: 0, delete: 0 } });
   });
+  await page.route('https://worker.invalid/groups/*/backup/restores/*/outcome', route => {
+    outcomeChecks++;
+    const restoreId = new URL(route.request().url()).pathname.split('/').at(-2);
+    return route.fulfill({ status: 200, json: { restoreId, outcome: restoreId === committedAttempt ? 'committed' : 'locked' } });
+  });
   await page.route('https://worker.invalid/groups/*/backup/restores/*', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'GET' && path.endsWith('/current')) {
+      return route.fulfill({ status: 200, json: { status: committedAttempt ? 'active' : 'locked', restoreId: committedAttempt } });
+    }
     if (route.request().method() !== 'POST') return route.abort();
-    restored.push(new URL(route.request().url()).pathname.split('/')[2]);
-    if (interruptRestore) return route.abort('failed');
+    restored.push(path.split('/')[2]);
+    if (interruptRestore) {
+      committedAttempt = path.split('/').at(-1);
+      return route.abort('failed');
+    }
     return route.fulfill({ status: 200, json: { cleanupPending: false } });
   });
   await login(page);
@@ -255,8 +269,8 @@ test('A1/M3 · sauvegarde des groupes et reprise sûre après une réponse de re
   await expect(restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' })).toBeVisible();
   await expect(restore.locator('input[type=file]')).toBeDisabled();
   await page.reload();
-  await expect(restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' })).toBeVisible();
-  await restore.getByRole('button', { name: 'Vérifier le résultat de cette tentative' }).click();
+  await expect(restore.getByText('Restauration terminée.', { exact: false })).toBeVisible();
+  expect(outcomeChecks).toBe(1);
   expect(restored).toEqual(['famille', 'voyage', 'famille']);
 });
 
