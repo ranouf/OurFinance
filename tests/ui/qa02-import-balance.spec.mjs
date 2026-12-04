@@ -1,5 +1,5 @@
-import { test, expect, login } from './fixtures.mjs';
-import { email, password, projectId } from './seed.mjs';
+import { test, expect } from './fixtures.mjs';
+import { password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -12,21 +12,30 @@ async function write(path, fields) {
 }
 
 test('M1 · un impact CSV confirmé apparaît dans Soldes puis son annulation rétablit zéro', async ({ page }, testInfo) => {
-  const signin = await fetch(`${auth}accounts:signInWithPassword?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, returnSecureToken: true }) });
-  expect(signin.ok).toBe(true);
-  const { localId: ownerId } = await signin.json();
-  const peerSignin = await fetch(`${auth}accounts:signInWithPassword?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'alex@example.invalid', password, returnSecureToken: true }) });
-  expect(peerSignin.ok).toBe(true);
-  const { localId: peerId } = await peerSignin.json();
+  const ownerEmail = `qa02-import-${crypto.randomUUID()}@example.invalid`;
+  async function createUser(email) {
+    const signup = await fetch(`${auth}accounts:signUp?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }) });
+    expect(signup.ok).toBe(true);
+    const { localId } = await signup.json();
+    const verified = await fetch(`${auth}accounts:update?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ localId, emailVerified: true }) });
+    expect(verified.ok).toBe(true);
+    return localId;
+  }
+  const ownerId = await createUser(ownerEmail);
+  const peerId = await createUser(`qa02-peer-${crypto.randomUUID()}@example.invalid`);
   const groupId = `qa02_import_${crypto.randomUUID().replaceAll('-', '')}`;
   const s = value => ({ stringValue: value });
   await write(`groups/${groupId}`, { name: s('Import QA-02'), currencyCode: s('CAD'), ownerId: s(ownerId), status: s('active') });
   await write(`groups/${groupId}/members/${ownerId}`, { status: s('active'), role: s('owner') });
   await write(`groups/${groupId}/members/${peerId}`, { status: s('active'), role: s('member') });
   await write(`users/${ownerId}/groupMemberships/${groupId}`, { groupId: s(groupId), status: s('active') });
-  await login(page);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(ownerEmail);
+  await page.locator('#login-password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
   await picker.selectOption(groupId);
   await page.goto('/balances');
