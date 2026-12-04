@@ -1,6 +1,6 @@
 # Accueil — scènes Everyday Pop
 
-Le bandeau du groupe actif utilise deux compositions distinctes : le panorama du prototype `DesignBase` sur desktop et la scène mobile approuvée avec les quatre amis au café. Le personnage de la scène mobile porte maintenant les cheveux visibles, sans casquette. Ces images décoratives ne contiennent aucun montant ni libellé d'interface.
+Le bandeau du groupe actif utilise deux compositions distinctes : un panorama desktop adapté du prototype `DesignBase` et la scène mobile approuvée avec les quatre amis au café. Le personnage apparaît avec les cheveux visibles, sans casquette, dans les deux versions. La variante desktop de cette illustration attend encore la validation visuelle du propriétaire. Ces images décoratives ne contiennent aucun montant ni libellé d'interface.
 
 L'illustration est affichée entière (`object-contain`) dans les deux formats. Le nom du groupe, les membres, le solde et les indicateurs restent des éléments HTML liés aux données du groupe actif. L'état sans groupe ne montre aucun montant fictif.
 

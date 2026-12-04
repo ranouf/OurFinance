@@ -50,7 +50,7 @@ import { validateInviteLink } from './core/firebase/pending-invite';
               <div class="mt-3 grid grid-cols-3 gap-2 border-t border-white/25 pt-2 text-left"><div><span class="block text-[10px] text-white/80">{{ t('groupSpentThisMonth') }}</span><strong class="text-xs">{{ app.monthlySpent() }}</strong></div><div><span class="block text-[10px] text-white/80">{{ t('myShareThisMonth') }}</span><strong class="text-xs">{{ app.monthlyOwed() }}</strong></div><div><span class="block text-[10px] text-white/80">{{ t('paidByMeThisMonth') }}</span><strong class="text-xs">{{ app.monthlyPaid() }}</strong></div></div> }
           </div>
           <div class="relative hidden min-h-64 grid-cols-[52%_48%] sm:grid">
-            <img class="pointer-events-none absolute inset-0 h-full w-full object-contain object-left" style="mask-image: linear-gradient(to right, black 45%, transparent 78%)" src="/illustrations/dashboard-welcome-desktop.webp" alt="" />
+            <img class="pointer-events-none absolute inset-0 h-full w-full object-contain object-left" style="mask-image: linear-gradient(to right, black 45%, transparent 78%)" src="/illustrations/dashboard-welcome-desktop-v2.webp" alt="" />
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-pop-primary/20 to-pop-primary" aria-hidden="true"></div>
             <div aria-hidden="true"></div>
             <div class="relative flex min-w-0 flex-col justify-center px-5 py-6 lg:px-8"><p class="text-xs font-bold uppercase tracking-wider text-white">{{ t('myGroups') }} · {{ group.currency }}</p><h1 class="mt-1 break-words text-2xl font-black lg:text-3xl">{{ group.name }}</h1><p class="mt-1 text-sm text-white/80">{{ groupMemberCountLabel(group.memberCount ?? 1) }}</p>
