@@ -37,14 +37,18 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   await page.goto('/groups');
   await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
   await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-icon').click();
+  await expect(page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`), fullPage: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
   }
   await page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' }).click();
+  await page.locator('#metadata-color').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-color').click();
-  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-color-${testInfo.project.name}.png`), fullPage: true });
+  await expect(page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-color-${testInfo.project.name}.png`) });
   await page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' }).click();
   await page.locator('app-group-metadata-panel').getByRole('button', { name: /Enregistrer/ }).click();
   await expect.poll(() => updates.length).toBe(1);
