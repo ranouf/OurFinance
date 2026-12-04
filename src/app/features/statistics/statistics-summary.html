@@ -1,9 +1,13 @@
 <section class="min-w-0 text-pop-text" [attr.aria-label]="text('title')">
-      <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1></div>
-        <div class="flex flex-wrap items-end gap-3">
+      <header class="grid grid-cols-[minmax(0,1fr)_minmax(0,42%)] items-center gap-3 lg:flex lg:flex-wrap lg:items-start lg:justify-between">
+        <div class="min-w-0 lg:flex-1"><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ t('navStatistics') }}</h1></div>
+        <div class="col-span-2 row-start-2 flex flex-wrap items-end gap-3 lg:order-2 lg:col-auto lg:row-auto">
         @if (selectedGroupId) { <app-ui-period-range [compact]="true" [range]="range" (rangeChange)="setRange($event)" /> }
         </div>
+        <picture class="col-start-2 row-start-1 block w-full lg:order-3 lg:col-auto lg:row-auto" aria-hidden="true">
+          <source media="(max-width: 1023px)" srcset="/illustrations/statistics-family-mobile.webp" width="1254" height="1254" />
+          <img class="block h-auto w-full" src="/illustrations/statistics-family-desktop.webp" width="1205" height="247" alt="" fetchpriority="high" />
+        </picture>
       </header>
       @if (selectedGroupId) {
         @for (row of statistics(); track row.currency) {
