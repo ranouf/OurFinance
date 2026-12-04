@@ -4,7 +4,7 @@ import { FirebaseError, type FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, DocumentSnapshot, QueryDocumentSnapshot, QuerySnapshot } from 'firebase/firestore';
 import { GroupService, type GroupRepository } from '../../src/app/core/firebase/group-service';
-import { BalanceService, type BalanceRepository } from '../../src/app/core/firebase/balance-service';
+import { BalanceService, importedImpact, type BalanceRepository } from '../../src/app/core/firebase/balance-service';
 import { loadSharedMemberProfiles } from '../../src/app/core/firebase/member-profile-service';
 
 const app = {} as FirebaseApp;
@@ -88,6 +88,7 @@ test('balance service ignores deleted entries, reports incomplete data and deriv
       row('deleted', { deleted: true }), row('settlement', { currency: 'CAD', date: '2026-11-18', amountMinor: 20,
         fromUserId: 'bob', toUserId: 'alice' }),
     ]); },
+    importedRecords: async (_app, groupId) => { calls.push(`imports:${groupId}`); return page([]); },
   };
   const service = new BalanceService(app, repository);
   const entries = await service.entries('group-a');
@@ -96,7 +97,32 @@ test('balance service ignores deleted entries, reports incomplete data and deriv
   strictEqual(entries.incompleteCount, 1);
   const result = await service.load('group-a');
   deepStrictEqual(result.totals.map(item => [item.userId, item.balanceMinor]), [['alice', 31n], ['bob', -31n]]);
-  deepStrictEqual(calls, ['expenses:group-a', 'settlements:group-a', 'expenses:group-a', 'settlements:group-a']);
+  deepStrictEqual(calls, ['expenses:group-a', 'settlements:group-a', 'imports:group-a', 'expenses:group-a', 'settlements:group-a', 'imports:group-a']);
+});
+
+test('exact CSV impacts convert to minor units without rounding historical fractions', () => {
+  deepStrictEqual(importedImpact('g', { currency: 'CAD', date: '2026-11-18', status: 'active', sourcePrecision: 2,
+    netImpactsExact: { alice: '6.00', bob: '-6.00' } })?.netImpactsMinor, { alice: 600n, bob: -600n });
+  strictEqual(importedImpact('g', { currency: 'JPY', date: '2026-11-18', status: 'active', sourcePrecision: 2,
+    netImpactsExact: { alice: '50.75', bob: '-50.75' } }), null);
+  strictEqual(importedImpact('g', { currency: 'CAD', date: '2026-11-18', status: 'undone', sourcePrecision: 2,
+    netImpactsExact: { alice: '6.00', bob: '-6.00' } }), null);
+});
+
+test('balance service includes only active imports for its group and reflects undo on reload', async () => {
+  let active = true;
+  const repository: BalanceRepository = {
+    expenses: async () => page([]),
+    settlements: async () => page([]),
+    importedRecords: async () => page([
+      row('csv', { currency: 'CAD', date: '2026-11-18', status: active ? 'active' : 'undone', sourcePrecision: 2,
+        netImpactsExact: { alice: '6.00', bob: '-6.00' } }),
+    ]),
+  };
+  const service = new BalanceService(app, repository);
+  deepStrictEqual((await service.load('group-a')).totals.map(item => [item.userId, item.balanceMinor]), [['alice', 600n], ['bob', -600n]]);
+  active = false;
+  deepStrictEqual((await service.load('group-a')).totals, []);
 });
 
 test('shared member profiles expose only valid active peer names through HTTPS Worker', async () => {

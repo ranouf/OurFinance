@@ -35,7 +35,7 @@
             @else {
               @switch (view()) {
                 @case ('import') {
-                  @if (app.workerUrl) { <app-import-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" /> }
+                  @if (app.workerUrl) { <app-import-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onImportChanged()" /> }
                   @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
                 @case ('export') {
