@@ -65,7 +65,9 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   await expect(page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
   if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-color-${testInfo.project.name}.png`) });
   await page.locator('#metadata-color-listbox').getByRole('option', { name: 'Aucun' }).click();
+  const saved = page.waitForResponse(response => response.url() === `https://worker.invalid/groups/${groupId}/metadata` && response.request().method() === 'PATCH');
   await page.locator('app-group-metadata-panel').getByRole('button', { name: /Enregistrer/ }).click();
+  await saved;
   await expect.poll(() => updates.length).toBe(1);
   expect(updates[0]).toMatchObject({ iconId: null, color: null });
   const stored = await fetch(`${root}/groups/${groupId}`, { headers: { Authorization: 'Bearer owner' } });
