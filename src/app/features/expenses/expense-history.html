@@ -2,7 +2,7 @@
       @if (opened().size) { <app-ui-button variant="ghost" type="button" (click)="closeDetail()">← {{ text('history') }}</app-ui-button> }
       @if (selectedGroupId) {
         <div class="flex flex-wrap items-end gap-2" [class.hidden]="opened().size > 0">
-          <label class="min-w-full flex-1 text-sm font-bold sm:min-w-0"><span class="sr-only">{{ text('searchAll') }}</span>
+          <label class="min-w-0 flex-1 text-sm font-bold"><span class="sr-only">{{ text('searchAll') }}</span>
             <input appUiControl class="w-full" type="search" name="historySearch" [(ngModel)]="search" [placeholder]="text('searchPlaceholder')" />
           </label>
           <app-ui-button variant="primary" type="button" [disabled]="busy()" (click)="refresh()">{{ text('search') }}</app-ui-button>
