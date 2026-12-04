@@ -115,12 +115,22 @@ test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser'
   }
 });
 
-test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }) => {
+test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/groups');
   await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
+  const art = page.locator('picture img[src*="groups-welcome"]');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = testInfo.project.name === 'desktop' ? 'groups-welcome-desktop.webp' : 'groups-welcome-mobile.webp';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
   await expect(card).toBeVisible();
+  if (process.env.GROUPS_BANNER_CAPTURE_DIR) {
+    await mkdir(process.env.GROUPS_BANNER_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.GROUPS_BANNER_CAPTURE_DIR, `groups-${testInfo.project.name}.png`) });
+  }
   await card.click();
   await expect(page.locator('#group-detail')).toBeFocused();
   await expect(card.locator('button')).toHaveAttribute('aria-pressed', 'true');
