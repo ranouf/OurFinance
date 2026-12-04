@@ -34,17 +34,19 @@ test('la frise reste visible sur les pages connectées', async ({ page }, testIn
   await login(page);
   for (const route of ['/dashboard', '/groups', '/expenses', '/balances', '/statistics', '/account/profile']) {
     await page.goto(route);
+    await expect(page.locator('.pop-group-picker select option').first()).toContainText('Famille recette');
     await expect(page.locator('header details summary')).not.toContainText('@');
     const frieze = page.locator('img[src="/illustrations/footer-paris-houses.png"]');
     await expect(frieze).toBeVisible();
     expect(await frieze.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    expect(await page.locator('app-shell > div > div > main').evaluate(element => Number.parseFloat(getComputedStyle(element).paddingBottom))).toBeGreaterThanOrEqual(100);
     if (route === '/dashboard') {
       await expect(page.locator('.dashboard-cloud')).toBeVisible();
       await expect(page.locator('.dashboard-cloud app-ui-alert')).toHaveCount(0);
       await page.screenshot({ path: testInfo.outputPath(`dashboard-shell-${testInfo.project.name}.png`), fullPage: false });
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await page.screenshot({ path: testInfo.outputPath(`dashboard-bottom-${testInfo.project.name}.png`), fullPage: false });
     }
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.screenshot({ path: testInfo.outputPath(`bottom-${route.replaceAll('/', '-')}-${testInfo.project.name}.png`), fullPage: false });
   }
 });
