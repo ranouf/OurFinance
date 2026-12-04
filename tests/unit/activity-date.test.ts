@@ -8,8 +8,12 @@ test('activity time follows the saved profile zone in French, English and Japane
   for (const locale of ['fr-CA', 'en-CA', 'ja-JP']) {
     const toronto = formatActivityDate(event, locale, 'America/Toronto');
     const utc = formatActivityDate(event, locale, 'UTC');
-    assert.match(toronto, /11\D+04/);
-    assert.match(utc, /(?:16\D+04|4:04 p\.m\.)/);
+    const expected = (timeZone: string) => new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium', timeStyle: 'short', timeZone,
+    }).format(event);
+    assert.equal(toronto, expected('America/Toronto'));
+    assert.equal(utc, expected('UTC'));
+    assert.notEqual(toronto, utc);
   }
 });
 
