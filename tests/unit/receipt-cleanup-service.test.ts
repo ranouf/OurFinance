@@ -47,6 +47,8 @@ test('le contrôle de restauration refuse un statut incomplet et reconnaît la f
   await assert.rejects(service.uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
 });
 test('le contrôle de restauration reste fermé si le Worker refuse ou renvoie un état mal formé', async () => {
+  await assert.rejects(new ReceiptCleanupService('http://worker.invalid').uploadStatus(user, 'fictional-group'),
+    (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
   const status = (code: number, body: object) => new ReceiptCleanupService('https://ourfinance-api-dev.example.test',
     async () => Response.json(body, { status: code }));
   await assert.rejects(status(403, {}).uploadStatus(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
