@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { deepStrictEqual, rejects, strictEqual } from 'node:assert';
+import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert';
 import { FirebaseError, type FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, DocumentSnapshot, QueryDocumentSnapshot, QuerySnapshot } from 'firebase/firestore';
@@ -107,6 +107,16 @@ test('exact CSV impacts convert to minor units without rounding historical fract
     netImpactsExact: { alice: '50.75', bob: '-50.75' } }), null);
   strictEqual(importedImpact('g', { currency: 'CAD', date: '2026-11-18', status: 'undone', sourcePrecision: 2,
     netImpactsExact: { alice: '6.00', bob: '-6.00' } }), null);
+});
+
+test('legacy imports remain balanced and malformed exact data cannot silently alter balances', () => {
+  const base = { currency: 'CAD', date: '2026-11-18', status: 'active' };
+  deepStrictEqual(importedImpact('g', { ...base, netImpactsMinor: { alice: 600, bob: -600 } })?.netImpactsMinor,
+    { alice: 600n, bob: -600n });
+  throws(() => importedImpact('g', { ...base, netImpactsMinor: { alice: 600.5, bob: -600.5 } }), /Impact importé invalide/);
+  throws(() => importedImpact('g', { ...base, sourcePrecision: 2, netImpactsExact: { alice: '6.001', bob: '-6.001' } }), /Précision importée incohérente/);
+  throws(() => importedImpact('g', { ...base, sourcePrecision: 13, netImpactsExact: { alice: '6', bob: '-6' } }), /Précision importée invalide/);
+  throws(() => importedImpact('g', { ...base, sourcePrecision: 2, netImpactsExact: { alice: 'invalid', bob: '-6' } }), /Impact importé invalide/);
 });
 
 test('balance service includes only active imports for its group and reflects undo on reload', async () => {
