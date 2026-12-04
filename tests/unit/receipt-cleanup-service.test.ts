@@ -50,6 +50,7 @@ test('le contrôle de restauration reste fermé si le Worker refuse ou renvoie u
   const status = (code: number, body: object) => new ReceiptCleanupService('https://ourfinance-api-dev.example.test',
     async () => Response.json(body, { status: code }));
   await assert.rejects(status(403, {}).uploadStatus(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'denied');
+  await assert.rejects(status(401, {}).uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
   await assert.rejects(status(503, {}).uploadStatus(user, 'fictional-group'), (error: unknown) => error instanceof ReceiptCleanupError && error.code === 'unavailable');
   for (const jobs of [
     { uploading: -1, cleanupPending: 0, more: false },
@@ -57,6 +58,7 @@ test('le contrôle de restauration reste fermé si le Worker refuse ou renvoie u
     { uploading: 0, cleanupPending: -1, more: false },
     { uploading: 0, cleanupPending: 0.5, more: false },
     { uploading: 0, cleanupPending: 0, more: 'false' },
+    { uploading: 0, cleanupPending: undefined, more: false },
   ]) {
     await assert.rejects(status(200, { receiptUploadJobs: jobs }).uploadStatus(user, 'fictional-group'), ReceiptCleanupError);
   }

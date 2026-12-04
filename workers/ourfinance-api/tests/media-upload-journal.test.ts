@@ -27,6 +27,8 @@ test('restore gate blocks unknown jobs and truncated Firestore pages', async () 
   const transport = (async () => Response.json({ documents: [{ fields: { status: { stringValue: 'unknown' } } }], nextPageToken: 'next' })) as typeof fetch;
   deepStrictEqual(await uploadJournalStatus('g', 'token', env, transport), { uploading: 0, cleanupPending: 1, more: true });
   await rejects(uploadJournalStatus('g', 'token', env, (async () => Response.json({ documents: {} })) as typeof fetch));
+  deepStrictEqual(await uploadJournalStatus('g', 'token', env, (async () => Response.json({})) as typeof fetch),
+    { uploading: 0, cleanupPending: 0, more: false });
 });
 import { ProviderQuotaError } from '../src/provider-quota';
 
