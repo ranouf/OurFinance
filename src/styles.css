@@ -25,6 +25,13 @@ html { scroll-behavior: smooth; }
 button:disabled { cursor: not-allowed; }
 .login-page button:focus-visible { outline: 3px solid var(--color-pop-primary); outline-offset: 3px; }
 .dashboard-action { position: relative; display: flex; min-width: 0; min-height: 6.25rem; align-items: center; gap: .9rem; overflow: hidden; border: 2px solid #fff; border-radius: 1.8rem; padding: .85rem 1.1rem; box-shadow: 0 9px 22px #6a52ca29, inset 0 1px 0 #ffffffb8; transition: transform .15s ease, box-shadow .15s ease; }
+.dashboard-greeting { margin: 0 0 1.1rem; }
+.dashboard-greeting h1 { color: #2d1d67; font-size: clamp(2rem, 4vw, 3rem); font-weight: 1000; line-height: 1.05; }
+.dashboard-greeting p { margin-top: .35rem; color: #38277a; font-size: clamp(.95rem, 1.35vw, 1.15rem); font-weight: 800; }
+.dashboard-summary-grid > section { min-height: 18rem; border: 0; border-radius: 1.8rem; padding: 1.3rem; box-shadow: 0 9px 20px #5136a527; }
+.dashboard-summary-grid h2 { color: #291365; font-weight: 900; }
+.dashboard-page .dashboard-action { min-height: 5.7rem; border-width: 4px; box-shadow: 0 6px 0 #d5c6f3, 0 12px 21px #6a52ca29, inset 0 1px 0 #ffffffb8; }
+@media (max-width: 639px) { .dashboard-greeting { margin-bottom: .9rem; } .dashboard-summary-grid > section { min-height: 0; } }
 .dashboard-action:hover { transform: translateY(-3px); box-shadow: 0 13px 26px #6a52ca38, inset 0 1px 0 #ffffffb8; }
 .dashboard-action:focus-visible { outline: 3px solid var(--color-pop-primary-dark); outline-offset: 3px; }
 .dashboard-action strong { min-width: 0; max-width: 13ch; font-size: clamp(1rem, 1.55vw, 1.35rem); font-weight: 900; line-height: 1.14; }
