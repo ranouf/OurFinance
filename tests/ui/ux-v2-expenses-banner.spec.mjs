@@ -5,11 +5,17 @@ import { join } from 'node:path';
 test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/expenses');
-  const art = page.locator('header picture img');
+  const art = page.locator('header img[src*="expenses-checkout"]:visible');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expected = testInfo.project.name === 'desktop' ? 'expenses-checkout-desktop.webp' : 'expenses-checkout-mobile.webp';
+  const expected = testInfo.project.name === 'desktop' ? 'expenses-checkout-desktop.webp' : 'expenses-checkout-mobile-landscape.png';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expected);
+  if (testInfo.project.name !== 'desktop') {
+    const imageBounds = await art.boundingBox();
+    const titleBounds = await page.locator('header h1:visible').boundingBox();
+    expect(imageBounds.width / imageBounds.height).toBeGreaterThan(2.2);
+    expect(titleBounds.x + titleBounds.width).toBeLessThan(imageBounds.x + imageBounds.width * .48);
+  }
   await expect(page.locator('app-expense-history').getByText('Repas de recette')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   if (testInfo.project.name === 'mobile') {
