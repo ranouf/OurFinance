@@ -4,8 +4,9 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 async function selectFixtureGroup(page) {
-  const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
-  await picker.selectOption('famille');
+  const picker = page.locator('header select');
+  if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Famille recette/ }).click();
+  else await picker.selectOption('famille');
   await expect(picker).toHaveValue('famille');
 }
 

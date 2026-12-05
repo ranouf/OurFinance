@@ -1,7 +1,6 @@
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
 import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
-import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { Component, Input, OnChanges, computed, signal } from '@angular/core';
@@ -10,12 +9,13 @@ import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { QrInvitationService, type QrInviteCreated, type QrInviteEntry } from '../../core/firebase/qr-invitation-service';
 import { InviteQrCode } from '../../shared/components/invite-qr-code/invite-qr-code';
+import { codeInviteUrl } from '../../core/firebase/pending-invite';
 import { language, locale } from '../../shared/utils/i18n';
 import { qrInvitationText } from './qr-invitation-text';
 
 @Component({
   selector: 'app-qr-invitation-panel',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule, InviteQrCode],
+  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, InviteQrCode],
   template: `
     <section class="mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7" [attr.aria-label]="text().heading">
       <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2>
@@ -23,10 +23,7 @@ import { qrInvitationText } from './qr-invitation-text';
       @if (ownedGroups().length) {
         <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="create()">
           <app-field class="block" controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
-          <label class="text-sm font-bold text-pop-text">{{ text().target }}
-            <input appUiControl class="mt-1 w-full" type="email" name="qrTarget" [(ngModel)]="targetEmail" autocomplete="off" />
-          </label>
-          @if (!targetEmail.trim()) { <p class="text-sm text-pop-muted sm:col-span-2">{{ text().openWarning }}</p> }
+          <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p>
           <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button>
           @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert> }
         </form>
@@ -34,7 +31,15 @@ import { qrInvitationText } from './qr-invitation-text';
           <div class="mt-5 rounded-2xl bg-pop-lavender p-4 text-pop-text" role="status">
             <p class="text-sm font-bold">{{ text().created }}</p>
             <p class="mt-1 text-sm">{{ text().expires }} : {{ formatDate(invite.expiresAt) }}</p>
-            <app-invite-qr-code class="mt-4 block" [link]="invite.link" [label]="text().qrLabel" [copyLabel]="text().copy" [shareLabel]="text().share" [copiedLabel]="text().copied" [failedLabel]="text().copyFailed" />
+            <app-invite-qr-code class="mt-4 block" [link]="invite.link" [label]="text().qrLabel" [copyLabel]="text().copy" shareLabel="" [copiedLabel]="text().copied" [failedLabel]="text().copyFailed" />
+            <div class="mt-4 text-center">
+              <p class="text-sm font-bold">{{ text().shortCode }}</p>
+              <div class="mt-2 flex items-center justify-center gap-2">
+                <strong class="rounded-xl bg-white px-3 py-2 font-mono text-lg tracking-[0.12em]" data-testid="invitation-short-code">{{ invite.code }}</strong>
+                <button class="min-h-11 rounded-xl bg-pop-primary px-3 py-2 font-bold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button>
+              </div>
+            </div>
+            @if (shareMessage()) { <p class="mt-2 text-center text-sm" role="status">{{ shareMessage() }}</p> }
             <app-ui-button variant="outline" class="mt-3" type="button" (click)="created.set(null)">{{ text().close }}</app-ui-button>
           </div>
         }
@@ -75,7 +80,7 @@ export class QrInvitationPanel implements OnChanges {
   protected readonly messageKey = signal<keyof typeof qrInvitationText.fr | null>(null);
   readonly message = computed(() => this.messageKey() ? this.text()[this.messageKey()!] : '');
   selectedGroupId = '';
-  targetEmail = '';
+  readonly shareMessage = signal('');
 
   ngOnChanges(): void {
     if (this.preferredGroupId && this.ownedGroups().some(group => group.id === this.preferredGroupId) && this.selectedGroupId !== this.preferredGroupId) {
@@ -94,10 +99,20 @@ export class QrInvitationPanel implements OnChanges {
     if (!this.user || !this.selectedGroupId || this.busy()) return;
     this.busy.set(true); this.messageKey.set(null); this.created.set(null);
     try {
-      this.created.set(await this.service().create(this.user, this.selectedGroupId, this.targetEmail.trim() || undefined));
+      this.created.set(await this.service().create(this.user, this.selectedGroupId));
       await this.loadMore(true);
     } catch { this.messageKey.set('createFailed'); }
     finally { this.busy.set(false); }
+  }
+
+  async shareCode(code: string): Promise<void> {
+    const url = codeInviteUrl(window.location.origin, code);
+    const message = this.text().shareMessage.replace('{url}', url);
+    try {
+      if (navigator.share) await navigator.share({ text: message, url });
+      else await navigator.clipboard.writeText(message);
+      this.shareMessage.set(this.text().copied);
+    } catch { this.shareMessage.set(this.text().copyFailed); }
   }
 
   async loadMore(reset = false): Promise<void> {
