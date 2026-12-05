@@ -118,11 +118,12 @@ test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser'
 test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/groups');
-  await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
+  if (testInfo.project.name === 'desktop') await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
+  else await expect(page.getByRole('link', { name: 'ourfinance.' }).first()).toBeVisible();
   const art = page.locator('picture img[src*="groups-welcome"]');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = testInfo.project.name === 'desktop' ? 'groups-welcome-desktop.webp' : 'groups-welcome-mobile.webp';
+  const expectedArt = testInfo.project.name === 'desktop' ? 'groups-welcome-desktop-v2.webp' : 'groups-welcome-mobile-landscape.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
     const bounds = await art.boundingBox();
@@ -161,7 +162,10 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await login(page);
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toHaveCount(0);
-  if (page.viewportSize().width >= 1024) await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+  if (page.viewportSize().width >= 1024) {
+    await expect(page.getByRole('heading', { name: 'Mes groupes' }).locator('..').locator('..').getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+    await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
+  }
   await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();

@@ -45,7 +45,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
           <header class="relative z-40 bg-white/90" [class.groups-mobile-header]="compactGroupsHeader">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.max-lg:flex-nowrap]="compactGroupsHeader">
               @if (compactGroupsHeader) {
-                <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
+                <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               } @else {
                 <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               }
@@ -104,7 +104,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
     .pop-header-search input { min-width:0; width:100%; background:transparent; outline:none; font-size:.82rem; }
     .pop-group-picker { min-width:0; max-width:13rem; border:1px solid var(--color-pop-border); border-radius:999px; background:white; padding:.45rem .7rem; }
     .pop-group-picker select { max-width:100%; background:transparent; font-size:.78rem; font-weight:800; outline:none; }
-    @media (max-width:1023px) { .groups-mobile-header { background:transparent; } }
+    @media (max-width:1023px) { .groups-mobile-header { background:white; } }
     @media (max-width:639px) { .pop-header-search { max-width:none; } .pop-group-picker { max-width:none; } }
   `],
 })
