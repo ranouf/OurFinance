@@ -2,6 +2,7 @@ import { test, expect, login } from './fixtures.mjs';
 test.use({ video: 'on' });
 
 test('D1 · groupe global, recherche et montants du mois restent dans la devise du groupe', async ({ page }, testInfo) => {
+  test.skip(page.viewportSize()?.width < 640, 'La composition mobile utilise les cartes de groupe');
   await login(page);
   const groupPicker = page.locator('header select');
   await expect(groupPicker).toHaveValue('famille');
@@ -29,9 +30,23 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   await page.screenshot({ path: testInfo.outputPath('dashboard-search.png'), fullPage: true });
 });
 
+test('D1 mobile · bannière compacte et changement de groupe par carte', async ({ page }) => {
+  test.skip(page.viewportSize()?.width >= 640, 'Composition mobile uniquement');
+  await login(page);
+  const hero = page.locator('.dashboard-mobile-hero');
+  await expect(hero).toBeVisible();
+  const box = await hero.boundingBox();
+  expect(box.width / box.height).toBeGreaterThan(2);
+  await expect(page.getByRole('button', { name: /Famille recette/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /Voyage recette/ }).click();
+  await expect(page.getByRole('button', { name: /Voyage recette/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('header select')).toHaveValue('voyage');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
+
 test.describe('preuves visuelles Dashboard', () => {
   test('D5 · visite commentée des actions principales', async ({ page }) => {
-    test.skip(![390, 1280].includes(page.viewportSize()?.width ?? 0));
+    test.skip(page.viewportSize()?.width !== 1280, 'Le sélecteur mobile est remplacé par les cartes de groupe');
     await login(page);
     await page.addStyleTag({ content: '.firebase-emulator-warning { display: none !important; }' });
     await page.waitForTimeout(600);
@@ -143,7 +158,8 @@ test('D2b · quitter le formulaire demande de conserver ou abandonner le brouill
   await page.getByRole('navigation', { name: 'Navigation principale' }).filter({ visible: true }).first().getByRole('link', { name: 'Accueil' }).click();
   await dialog.getByRole('button', { name: 'Abandonner et quitter' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await page.locator('header select').selectOption('voyage');
+  if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Voyage recette/ }).click();
+  else await page.locator('header select').selectOption('voyage');
   await expect(page.locator('header select')).toHaveValue('voyage');
   await expect(page.getByRole('dialog', { name: 'Changer de groupe ?' })).toBeHidden();
 });

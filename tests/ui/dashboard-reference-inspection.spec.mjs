@@ -30,7 +30,6 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
 });
 
 test('la frise reste visible sur les pages connectées', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop' && testInfo.project.name !== 'mobile');
   await login(page);
   for (const route of ['/dashboard', '/groups', '/expenses', '/balances', '/statistics', '/account/profile']) {
     await page.goto(route);
@@ -42,8 +41,14 @@ test('la frise reste visible sur les pages connectées', async ({ page }, testIn
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     expect(await page.locator('app-shell > div > div > main').evaluate(element => Number.parseFloat(getComputedStyle(element).paddingBottom))).toBeGreaterThanOrEqual(100);
     if (route === '/dashboard') {
-      await expect(page.locator('.dashboard-cloud')).toBeVisible();
+      const banner = ['mobile', 'petit-mobile'].includes(testInfo.project.name) ? page.locator('.dashboard-mobile-hero') : page.locator('.dashboard-cloud');
+      await expect(banner).toBeVisible();
       await expect(page.locator('.dashboard-cloud app-ui-alert')).toHaveCount(0);
+      if (['mobile', 'petit-mobile'].includes(testInfo.project.name)) {
+        const box = await banner.boundingBox();
+        expect(box.width / box.height).toBeGreaterThan(2);
+        await expect(page.locator('.dashboard-summary-grid [aria-label="Dépenses récentes"]')).toBeVisible();
+      }
       await page.screenshot({ path: testInfo.outputPath(`dashboard-shell-${testInfo.project.name}.png`), fullPage: false });
     }
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
