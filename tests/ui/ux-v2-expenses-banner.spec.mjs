@@ -22,7 +22,9 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
     await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expenses-${testInfo.project.name}.png`) });
   }
   if (testInfo.project.name !== 'desktop') {
-    await page.getByRole('button', { name: 'Ajouter une dépense' }).click();
+    await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Ajouter une dépense' }).click();
     await expect(page.locator('app-expense-form')).toBeVisible();
     await expect(art).toHaveCount(0);
   }

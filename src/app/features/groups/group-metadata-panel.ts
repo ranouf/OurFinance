@@ -36,8 +36,6 @@ export class GroupMetadataPanel implements OnChanges {
     { value: '', label: this.text().none },
     ...this.colors.map((color, index) => ({ value: color.id, swatch: color.swatch, label: this.text().colors[index] })),
   ]);
-  editableIconOptions(): DropdownOption[] { return this.group.iconId ? this.iconOptions().slice(1) : this.iconOptions(); }
-  editableColorOptions(): DropdownOption[] { return this.group.color ? this.colorOptions().slice(1) : this.colorOptions(); }
   readonly busy = signal(false);
   readonly failed = signal(false);
   readonly message = signal('');
@@ -68,8 +66,8 @@ export class GroupMetadataPanel implements OnChanges {
     this.busy.set(true); this.failed.set(false); this.message.set('');
     try {
       await new GroupService(this.firebaseApp, this.workerUrl).updateMetadata(this.user, this.group.id, {
-        name: this.name.trim(), ...(this.iconId ? { iconId: this.iconId } : {}),
-        ...(this.color ? { color: this.color } : {}), description: this.description.trim(),
+        name: this.name.trim(), iconId: this.iconId || null,
+        color: this.color || null, description: this.description.trim(),
       });
       this.message.set(this.text().saved);
       this.changed.emit();
