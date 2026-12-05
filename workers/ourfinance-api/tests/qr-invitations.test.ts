@@ -82,6 +82,20 @@ test('QR and short code use the same single-use invitation', async () => {
     (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_unavailable');
 });
 
+test('a short-code index cannot point to another invitation or outlive its stored code', async () => {
+  const f = await fixture();
+  const created = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
+  const codeIndex = f.docs.get(`invitationCodes/${created.code}`)!;
+  codeIndex['invitationId'] = { stringValue: 'another-invitation' };
+  await rejects(previewQrInvitation(created.code, 'guest', 'guest@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_unavailable');
+  codeIndex['invitationId'] = { stringValue: created.invitationId };
+  f.docs.get(`groups/g1/invitations/${created.invitationId}`)!['shortCode'] = { stringValue: 'A0B1C2' };
+  await rejects(previewQrInvitation(created.code, 'guest', 'guest@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_unavailable');
+  strictEqual(f.docs.has('groups/g1/members/guest'), false);
+});
+
 test('a create conflict retries with a fresh short code without leaving a partial invitation', async () => {
   const f = await fixture();
   f.conflict();
