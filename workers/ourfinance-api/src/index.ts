@@ -469,9 +469,9 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
       if (qrCreate) {
         const created = await createQrInvitation(body, identity.uid, qrCreate[1], qrEnv);
         const link = createQrInvitationLink(created.token, origin, env.ALLOWED_ORIGIN, env.ALLOWED_SECONDARY_ORIGIN, env.ALLOWED_PREVIEW_ORIGIN);
-        return new Response(JSON.stringify({ invitationId: created.invitationId, link, expiresAt: created.expiresAt }), { status: 201, headers });
+        return new Response(JSON.stringify({ invitationId: created.invitationId, link, code: created.code, expiresAt: created.expiresAt }), { status: 201, headers });
       }
-      const token = (body as Record<string, unknown>)['token'];
+      const token = (body as Record<string, unknown>)['token'] ?? (body as Record<string, unknown>)['code'];
       if (url.pathname === '/qr-invitations/preview') {
         const preview = await previewQrInvitation(token, identity.uid, identity.email, qrEnv);
         return new Response(JSON.stringify(preview), { status: 200, headers });

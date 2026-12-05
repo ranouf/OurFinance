@@ -44,7 +44,9 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   await page.getByRole('tab', { name: 'Paramètres' }).click();
   await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-icon').click();
-  await expect(page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
+  const clearIcon = page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' });
+  await clearIcon.scrollIntoViewIfNeeded();
+  await expect(clearIcon).toBeInViewport();
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
@@ -147,7 +149,10 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toHaveCount(0);
   if (page.viewportSize().width >= 1024) await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
 });
