@@ -87,7 +87,7 @@
     <div class="sticky top-0 z-20 h-0"><button class="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-pop-background text-pop-text focus-visible:outline-2 focus-visible:outline-pop-primary sm:right-6 sm:top-6" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeInvite()"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></div>
     @if (detailGroup(); as group) {
       @if (group.status === 'active' && app.workerUrl && app.auth?.user(); as user) {
-        <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl" [inDialog]="true" />
+        <app-qr-invitation-panel [groups]="app.groups()" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl" [inDialog]="true" [autoCreate]="true" />
       }
     }
   </dialog>
