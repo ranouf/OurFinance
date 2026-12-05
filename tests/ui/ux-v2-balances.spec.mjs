@@ -3,6 +3,11 @@ import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+async function openRepaymentViaQuickMenu(page) {
+  await page.getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Rembourser une dette' }).click();
+}
+
 test('B1 · sans groupe, Soldes affiche l’état vide sans séparateur isolé', async ({ page }) => {
   const address = `soldes-vide-${crypto.randomUUID()}@example.invalid`;
   const api = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
@@ -41,6 +46,10 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   await expect.poll(() => heroArt.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   const expectedArt = testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile' ? 'balances-scooter-mobile-landscape.png' : 'balances-scooter-desktop-v2.webp';
   expect(await heroArt.evaluate((image, filename) => new URL(image.currentSrc).pathname.endsWith(filename), expectedArt)).toBe(true);
+  if (testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile') {
+    const heroBox = await content.locator('.balances-hero').boundingBox();
+    expect(heroBox.width / heroBox.height).toBeGreaterThan(2);
+  }
   await expect(content).toContainText('Famille recette · CAD');
   await expect(content.locator('#balanceGroup')).toHaveCount(0);
   await expect(content.locator('#settlementHistoryGroup')).toHaveCount(0);
@@ -48,6 +57,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   const summary = content.locator('app-balance-summary');
   const metricCards = summary.locator('.balance-metrics dl > div');
   await expect(metricCards).toHaveCount(3);
+  await expect(metricCards.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const metricTops = await metricCards.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().top));
   expect(Math.max(...metricTops) - Math.min(...metricTops)).toBeLessThan(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
@@ -71,12 +81,11 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
 test('B2 · le remboursement mobile ouvre un écran dédié et prévisualise le paiement', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/balances');
-  const record = page.getByRole('link', { name: 'Enregistrer un remboursement' });
   if (testInfo.project.name === 'desktop') {
-    await expect(record).toBeHidden();
     await expect(page.locator('app-settlement-form')).toBeVisible();
   } else {
-    await record.click();
+    await expect(page.getByRole('link', { name: 'Enregistrer un remboursement' })).toHaveCount(0);
+    await openRepaymentViaQuickMenu(page);
     await expect(page).toHaveURL(/\/balances\?view=form/);
     await expect(page.locator('app-balance-summary')).toBeHidden();
     const backBottom = await page.getByRole('link', { name: 'Soldes du groupe' }).evaluate(element => element.getBoundingClientRect().bottom);
@@ -196,7 +205,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
       await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
       await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-after-repayment-${testInfo.project.name}.png`), fullPage: true });
     }
-    if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Enregistrer un remboursement' }).click();
+    if (testInfo.project.name !== 'desktop') await openRepaymentViaQuickMenu(page);
     await form.locator('[name=settlementAmount]').fill('4,00');
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
