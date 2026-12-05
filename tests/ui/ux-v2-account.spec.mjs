@@ -22,7 +22,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   const art = account.locator('.account-hero-art img');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'account-park-desktop.webp' : 'account-park-mobile.webp';
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'account-park-desktop.webp' : 'account-park-mobile-wide.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
@@ -32,6 +32,21 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
   await expect(account.locator('[name=profileName]')).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    for (const section of ['profile', 'preferences', 'security', 'data']) {
+      await page.goto(`/account/${section}`);
+      await expect.poll(() => account.locator('.account-hero-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+      const firstContent = section === 'profile' || section === 'preferences'
+        ? account.locator('.account-detail form').first()
+        : account.locator('.account-detail > p').first();
+      await expect(firstContent).toBeVisible();
+      const navigationTop = (await account.locator('.account-navigation').boundingBox()).y;
+      const detailTop = (await firstContent.boundingBox()).y;
+      expect(Math.abs(detailTop - navigationTop), section).toBeLessThan(2);
+    }
+    await page.goto('/account/profile');
+    await expect(account.locator('[name=profileName]')).toBeVisible();
+  }
   await expect(account.locator('img[src*="profile-settings.webp"]')).toHaveCount(0);
   await expect(account.locator('#profile-language')).toHaveCount(0);
   await capture(page, testInfo.project.name, 'profile');

@@ -17,9 +17,9 @@ import { accountText } from '../account/account-text';
   imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
     <section [attr.aria-label]="t('myProfile')">
-      @if (loading()) { <app-ui-alert variant="info" class="mt-5">{{ t('loadingProfile') }}</app-ui-alert> }
+      @if (loading()) { <app-ui-alert variant="info">{{ t('loadingProfile') }}</app-ui-alert> }
       @else {
-        <div class="mt-5 grid grid-cols-1 gap-5 lg:items-start">
+        <div class="grid grid-cols-1 gap-5 lg:items-start">
           @if (mode !== 'security') {
           <form class="space-y-5 rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7" (ngSubmit)="save()">
             <h3 class="text-lg font-black">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h3>

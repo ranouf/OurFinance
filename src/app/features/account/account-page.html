@@ -2,9 +2,9 @@
   <header class="mb-5">
     <a class="account-back mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden" routerLink="/account">← {{ text('back') }}</a>
     <div class="account-hero">
-      <div class="min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
+      <div class="account-hero-copy min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
       <picture class="account-hero-art" aria-hidden="true">
-        <source media="(max-width: 767px)" srcset="/illustrations/account-park-mobile.webp" width="1254" height="1254" />
+        <source media="(max-width: 767px)" srcset="/illustrations/account-park-mobile-wide.webp" width="2022" height="778" />
         <img src="/illustrations/account-park-desktop.webp" width="1205" height="247" alt="" fetchpriority="high" />
       </picture>
     </div>
