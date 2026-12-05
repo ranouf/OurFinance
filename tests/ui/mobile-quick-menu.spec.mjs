@@ -48,10 +48,13 @@ test('rejoindre par le + propose le scan QR et le lien de secours', async ({ pag
 test('invitation mobile présente un QR et un code partagé de la même invitation', async ({ page }, testInfo) => {
   test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name), 'Capture aux largeurs principales');
   const token = 'x'.repeat(43);
+  const createdFor = [];
   await page.route('https://worker.invalid/**', async route => {
     const url = route.request().url();
     if (route.request().method() === 'POST' && url.endsWith('/qr-invitations')) {
-      return route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2026-12-06T12:00:00.000Z' } });
+      const groupId = url.includes('/voyage/') ? 'voyage' : 'famille';
+      createdFor.push(groupId);
+      return route.fulfill({ json: { invitationId: `fixture-${groupId}`, link: `http://127.0.0.1:4207/join#invite=${token}`, code: groupId === 'famille' ? 'A3F91B' : 'B4E82C', expiresAt: '2099-12-06T12:00:00.000Z' } });
     }
     return route.fulfill({ json: { invitations: [], nextPageToken: null } });
   });
@@ -67,7 +70,7 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
     expect(bounds.height).toBe(page.viewportSize().height);
   }
   await expect(page.locator('app-qr-invitation-panel')).toBeVisible();
-  await page.locator('app-qr-invitation-panel form button[type=submit]').click();
+  await expect(page.locator('app-qr-invitation-panel form button[type=submit]')).toHaveCount(0);
   await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
   await expect(page.locator('app-invite-qr-code')).toBeVisible();
   const qr = await page.locator('app-invite-qr-code qrcode').boundingBox();
@@ -76,6 +79,13 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   expect(qr.x + qr.width).toBeLessThanOrEqual(panel.x + panel.width);
   await capture(page, 'invite-code', testInfo);
   if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'invite-code-mobile-viewport.png') });
+  await page.locator('#qrGroup').click();
+  await page.getByRole('option', { name: /Voyage recette/ }).click();
+  await expect(page.getByTestId('invitation-short-code')).toHaveText('B4E82C');
+  await page.locator('#qrGroup').click();
+  await page.getByRole('option', { name: /Famille recette/ }).click();
+  await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  expect(createdFor).toEqual(['famille', 'voyage']);
   if (testInfo.project.name !== 'desktop') {
     await inviteDialog.getByRole('button', { name: 'Fermer la fenêtre', exact: true }).click();
     await expect(inviteDialog).toBeHidden();
