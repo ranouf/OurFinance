@@ -7,7 +7,7 @@ import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group } from '../../core/firebase/group-model';
 import { formatMinorExact } from '../../shared/utils/currency';
 import { locale, t } from '../../shared/utils/i18n';
-import { type ExpenseLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
+import { type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
 import { type ChartData } from './chart-data';
 import { UiPeriodRange, type UiAppliedRange } from '../../shared/components/ui-period-range/ui-period-range';
 import { localDateIso } from '../../shared/components/ui-period-range/ui-period-range-model';
@@ -43,6 +43,7 @@ export class StatisticsSummary implements OnChanges {
   private readonly statisticsService = new StatisticsService();
   private expenses: ExpenseLedgerEntry[] = [];
   private settlements: SettlementLedgerEntry[] = [];
+  private importedImpacts: ImportedImpactLedgerEntry[] = [];
   private requestId = 0;
   readonly text = statisticsText;
   readonly t = t;
@@ -72,13 +73,13 @@ export class StatisticsSummary implements OnChanges {
   async refresh(): Promise<void> {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;
-    this.statistics.set([]); this.charts.set({}); this.incompleteCount.set(0); this.message.set(''); this.expenses = []; this.settlements = [];
+    this.statistics.set([]); this.charts.set({}); this.incompleteCount.set(0); this.message.set(''); this.expenses = []; this.settlements = []; this.importedImpacts = [];
     if (!groupId || !this.service) { this.busy.set(false); return; }
     this.busy.set(true);
     try {
       const result = await this.service.entries(groupId);
       if (requestId !== this.requestId) return;
-      this.expenses = result.expenses; this.settlements = result.settlements; this.incompleteCount.set(result.incompleteCount);
+      this.expenses = result.expenses; this.settlements = result.settlements; this.importedImpacts = result.importedImpacts; this.incompleteCount.set(result.incompleteCount);
       this.recompute();
     } catch { if (requestId === this.requestId) this.message.set('unavailable'); }
     finally { if (requestId === this.requestId) this.busy.set(false); }
@@ -87,7 +88,7 @@ export class StatisticsSummary implements OnChanges {
     if (!this.selectedGroupId) return;
     const group = this.groups.find(item => item.id === this.selectedGroupId);
     const view = group && this.statisticsService.summarize(group.id, group.currency, this.user?.uid ?? '',
-      this.expenses, this.settlements, this.range.start, this.range.end, this.range.unit ?? 'months');
+      this.expenses, this.settlements, this.range.start, this.range.end, this.range.unit ?? 'months', this.importedImpacts);
     this.statistics.set(view ? [view.totals] : []);
     this.charts.set(view ? { [view.totals.currency]: view.chart } : {});
   }

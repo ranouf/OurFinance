@@ -51,3 +51,13 @@ test('statistics service records a repayment-only period without inventing expen
   deepStrictEqual(result?.chart.categories, []);
   deepStrictEqual(result?.chart.members.map(row => [row.userId, row.balanceMinor]), [['alice', -25n], ['bob', 25n]]);
 });
+test('statistics show imported net impacts for the selected period without inventing spending', () => {
+  const imported = [{ groupId: 'a', currency: 'CAD', date: '2026-11-18', status: 'active' as const,
+    netImpactsMinor: { alice: 600, bob: -600 } }];
+  const service = new StatisticsService();
+  const result = service.summarize('a', 'CAD', 'alice', [], [], '2026-11-01', '2026-11-30', 'months', imported);
+  deepStrictEqual(result?.totals, { currency: 'CAD', spentMinor: 0n, settledMinor: 0n,
+    myPaidMinor: 0n, myOwedMinor: 0n, myBalanceMinor: 600n });
+  deepStrictEqual(result?.chart.members.map(row => [row.userId, row.balanceMinor]), [['alice', 600n], ['bob', -600n]]);
+  strictEqual(service.summarize('a', 'CAD', 'alice', [], [], '2026-12-01', '2026-12-31', 'months', imported), undefined);
+});

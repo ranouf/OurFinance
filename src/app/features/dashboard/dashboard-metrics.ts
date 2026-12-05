@@ -1,4 +1,4 @@
-import { calculateBalances, type ExpenseLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
+import { calculateBalances, type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
 import { suggestTransfers } from '../../shared/utils/suggested-transfers';
 
 export interface DashboardMetrics {
@@ -13,15 +13,17 @@ export interface DashboardMetrics {
   readonly categories: readonly { id: string; label?: string; amountMinor: bigint }[];
 }
 
-/** Totals for the selected group only. Historical imports never enter active balances. */
+/** Totals for the selected group only. Imported net impacts affect balances, never inferred spending. */
 export function dashboardMetrics(
   expenses: readonly ExpenseLedgerEntry[], settlements: readonly SettlementLedgerEntry[],
   groupId: string, currency: string, userId: string, month: string,
+  importedImpacts: readonly ImportedImpactLedgerEntry[] = [],
 ): DashboardMetrics {
   if (!/^\d{4}-\d{2}$/.test(month)) throw new Error('Période du dashboard invalide');
   const groupExpenses = expenses.filter(row => row.groupId === groupId && row.currency === currency && !row.deleted);
   const groupSettlements = settlements.filter(row => row.groupId === groupId && row.currency === currency && !row.deleted);
-  const memberBalances = calculateBalances(groupExpenses, groupSettlements)
+  const memberBalances = calculateBalances(groupExpenses, groupSettlements, undefined, undefined,
+    importedImpacts.filter(row => row.groupId === groupId && row.currency === currency))
     .map(row => ({ userId: row.userId, balanceMinor: row.balanceMinor }));
   const suggestedTransfers = suggestTransfers(memberBalances);
   const balanceMinor = memberBalances
