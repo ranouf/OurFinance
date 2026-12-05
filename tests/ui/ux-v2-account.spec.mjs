@@ -35,6 +35,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   if ((page.viewportSize()?.width ?? 0) >= 768) {
     for (const section of ['profile', 'preferences', 'security', 'data']) {
       await page.goto(`/account/${section}`);
+      if (page.viewportSize().width >= 1024) await expect(page.getByTestId('page-title')).toHaveText('Profil');
       await expect.poll(() => account.locator('.account-hero-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
       const firstContent = section === 'profile' || section === 'preferences'
         ? account.locator('.account-detail form').first()

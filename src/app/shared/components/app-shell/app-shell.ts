@@ -50,7 +50,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
               } @else {
                 <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               }
-              @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span> }
+              @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block" data-testid="page-title">{{ pageTitle }}</span> }
               @if (groups.length) {
                 <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1" [class.max-lg:hidden]="compactGroupsHeader" [class.max-sm:hidden]="dashboardLayout">
                   @if (showExpenseSearch) { <form class="pop-header-search" role="search" (submit)="submitSearch($event)">
