@@ -21,6 +21,24 @@ test('H1 · les liens de l’Accueil ont une cible tactile de 44 px', async ({ p
   }
 });
 
+test('H1 · le logo et le menu du profil offrent une cible tactile de 44 px', async ({ page }, testInfo) => {
+  test.skip(![320, 390].includes(page.viewportSize()?.width ?? 0));
+  await login(page);
+  const logo = page.locator('header a[routerlink="/dashboard"]');
+  await expect(logo).toBeVisible();
+  const logoBox = await logo.boundingBox();
+  expect(logoBox?.height).toBeGreaterThanOrEqual(44);
+  await page.locator('header details summary').click();
+  const actions = page.locator('header details a, header details button');
+  await expect(actions).toHaveCount(3);
+  await page.screenshot({ path: testInfo.outputPath('profile-menu-touch-targets.png') });
+  for (const action of await actions.all()) {
+    const box = await action.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('D1 · groupe global, recherche et montants du mois restent dans la devise du groupe', async ({ page }, testInfo) => {
   await login(page);
   const groupPicker = page.locator('header select');
