@@ -36,8 +36,7 @@ test('M1 · un impact CSV confirmé apparaît dans Soldes puis son annulation r�
   await page.locator('#login-password').fill(password);
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
-  await picker.selectOption(groupId);
+  // This owner has a single group; the app selects it automatically on sign-in.
   await page.goto('/balances');
   const balance = page.locator('app-balance-summary .balance-metrics dd').first();
   await expect(balance).toContainText('0,00');
