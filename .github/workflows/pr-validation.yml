@@ -63,3 +63,14 @@ jobs:
           name: auto-refresh-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/auto-refresh-media
           if-no-files-found: error
+      - name: Capture date validation for Dépenses UI PR
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Dépenses')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/expense-date-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/recette.spec.mjs --grep='D1 · une date vide' --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Dépenses') && always()
+        with:
+          name: expense-date-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/expense-date-media
+          if-no-files-found: error
