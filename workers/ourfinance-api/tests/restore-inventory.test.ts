@@ -77,6 +77,32 @@ test('unknown group subcollection blocks a destructive restore inventory', async
   strictEqual(state.rollbacks, 1);
 });
 
+test('an empty receipt upload journal does not block a valid restore preview', async () => {
+  const state = await fixture();
+  const transport = (async (resource: string | URL | Request, init?: RequestInit) => {
+    const url = String(resource);
+    if (url.includes('/groups/g:listCollectionIds')) return Response.json({ collectionIds: ['members', 'expenses', 'receiptUploadJobs'] });
+    if (url.includes('/groups/g/receiptUploadJobs?')) return Response.json({ documents: [] });
+    return state.transport(resource, init);
+  }) as typeof fetch;
+  const inventory = await collectLiveRestoreInventory('alice', 'g', state.env, withBatchGet(transport));
+  strictEqual(inventory.groupDocuments.includes('groups/g'), true);
+  strictEqual(state.rollbacks, 1);
+});
+
+test('a pending receipt upload journal blocks restore before any write', async () => {
+  const state = await fixture();
+  const transport = (async (resource: string | URL | Request, init?: RequestInit) => {
+    const url = String(resource);
+    if (url.includes('/groups/g:listCollectionIds')) return Response.json({ collectionIds: ['members', 'expenses', 'receiptUploadJobs'] });
+    if (url.includes('/groups/g/receiptUploadJobs?')) return Response.json({ documents: [{ name: 'projects/ourfinance-test/databases/(default)/documents/groups/g/receiptUploadJobs/a' }] });
+    return state.transport(resource, init);
+  }) as typeof fetch;
+  await rejects(collectLiveRestoreInventory('alice', 'g', state.env, withBatchGet(transport)),
+    (error: unknown) => error instanceof RestoreInventoryError && error.status === 409 && error.code === 'pending_media_cleanup');
+  strictEqual(state.rollbacks, 1);
+});
+
 test('locked inventory requires the exact restore ID', async () => {
   const state = await fixture('owner', false, true);
   await rejects(collectLiveRestoreInventory('alice', 'g', state.env, state.transport),

@@ -1,11 +1,12 @@
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
-import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
+import { ReceiptCleanupService } from '../../core/firebase/receipt-cleanup-service';
 import { t } from '../../shared/utils/i18n';
 import { decodeBackupZipV2 } from './backup-zip-read';
 import { archiveForGroup, backupGroupChoices, type BackupGroupChoice } from './backup-bundle';
@@ -24,16 +25,27 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
   template: `
     <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
       <h2 class="text-lg font-semibold">{{ t('restoreHeading') }}</h2>
-      <p class="mt-2 text-sm text-slate-700">{{ t('restoreIntro') }}</p>
       <p class="mt-2 text-sm text-slate-700">{{ t('restoreBundleHelp') }}</p>
 @if (!ownedGroups().length && !outcomePending()) {
         <p class="mt-4 text-sm">{{ t('restoreOwnerOnly') }}</p>
       } @else {
       <div class="mt-4 space-y-3">
+        @if (uploadGate() === 'checking') {
+          <p class="text-sm text-pop-muted" role="status">{{ t('restoreCheckingReceipts') }}</p>
+        } @else if (uploadGate() === 'uploading' || uploadGate() === 'cleanup') {
+          <app-ui-alert variant="warning" class="block" role="status">
+            {{ t(uploadGate() === 'uploading' ? 'restoreUploadInProgress' : 'restoreUploadCleanupPending') }}
+            @if (blockedGroupNames()) { <span class="block font-semibold">{{ blockedGroupNames() }}</span> }
+          </app-ui-alert>
+        } @else if (uploadGate() === 'unavailable') {
+          <app-ui-alert variant="warning" class="block" role="status">{{ t('restoreReceiptCheckUnavailable') }}</app-ui-alert>
+        }
+        @if (uploadGate() === 'ready') {
         <label class="block text-sm font-medium">{{ t('restoreFile') }}
           <input #restoreFileInput appUiControl class="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark" type="file" [disabled]="outcomePending() || busy() || batchBusy()"
             accept=".zip,application/zip" [attr.aria-invalid]="message() === 'restoreInvalid' ? 'true' : null" [attr.aria-describedby]="message() === 'restoreInvalid' ? 'restoreFeedback' : null" (change)="selectFile($event)" />
         </label>
+        }
         @if (selectedFile && archiveChoices().length) {
           <fieldset class="space-y-2 rounded-xl border border-pop-border p-3">
             <legend class="px-1 font-bold">{{ t('group') }}</legend>
@@ -46,10 +58,17 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
             }
           </fieldset>
         }
-        <app-ui-button variant="outline" class="ui-form-action" type="button"
-          [disabled]="busy() || batchBusy() || outcomePending() || !selectedIds().length || !selectedFile || !user?.emailVerified" (click)="previewFile()">
-          {{ busy() || batchBusy() ? t('exportPreparing') : t('restorePreview') }}
-        </app-ui-button>
+        @if (message()) {
+          <app-ui-alert id="restoreFeedback" [variant]="feedbackVariant()" class="block">{{ t(message()!) }}
+            @if (outcomePending() || message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') { <span class="break-all">{{ attemptId() }}</span> }
+          </app-ui-alert>
+        }
+        @if (uploadGate() === 'ready') {
+          <app-ui-button variant="outline" class="ui-form-action" type="button"
+            [disabled]="busy() || batchBusy() || outcomePending() || !selectedIds().length || !selectedFile || !user?.emailVerified" (click)="previewFile()">
+            {{ busy() || batchBusy() ? t('exportPreparing') : t('restorePreview') }}
+          </app-ui-button>
+        }
         @if (plans().length > 1) {
           <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
             <p class="font-semibold">{{ t('restoreReplace') }}</p>
@@ -102,9 +121,6 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
           </ul>
         }
         @if (message()) {
-          <app-ui-alert id="restoreFeedback" [variant]="feedbackVariant()" class="block">{{ t(message()!) }}
-            @if (outcomePending() || message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') { <span class="break-all">{{ attemptId() }}</span> }
-          </app-ui-alert>
           @if (message() === 'restorePreparedUncertain' || message() === 'restorePreparedQuota') {
             <app-ui-button variant="outline" class="ui-form-action" type="button"
               [disabled]="busy()" (click)="restore()">{{ t(message() === 'restorePreparedQuota' ? 'restoreQuotaRetry' : 'restorePreparedRetry') }}</app-ui-button>
@@ -124,7 +140,7 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
     </section>
   `,
 })
-export class RestorePanel implements OnChanges {
+export class RestorePanel implements OnChanges, OnDestroy {
   @ViewChild('restoreFileInput') private fileInput?: ElementRef<HTMLInputElement>;
   readonly t = t;
   @Input({ required: true }) groups: Group[] = [];
@@ -134,6 +150,8 @@ export class RestorePanel implements OnChanges {
   @Output() restored = new EventEmitter<void>();
 
   readonly busy = signal(false);
+  readonly uploadGate = signal<'checking' | 'ready' | 'uploading' | 'cleanup' | 'unavailable'>('checking');
+  readonly blockedGroupNames = signal('');
   readonly batchBusy = signal(false);
   readonly archiveChoices = signal<readonly BackupGroupChoice[]>([]);
   readonly selectedIds = signal<readonly string[]>([]);
@@ -154,9 +172,17 @@ export class RestorePanel implements OnChanges {
   private commitAttemptId?: string;
   private readonly attemptStore = new RestoreAttemptStore();
   private recoveredUid?: string;
+  private gateKey = '';
+  private gateGeneration = 0;
+  private gateTimer?: ReturnType<typeof setTimeout>;
 
   ngOnChanges(): void {
     const user = this.user;
+    const key = `${user?.uid ?? ''}:${this.workerUrl ?? ''}:${this.ownedGroups().map(group => group.id).sort().join(',')}`;
+    if (key !== this.gateKey) {
+      this.gateKey = key;
+      void this.checkUploadGate();
+    }
     if (!user?.emailVerified || !this.workerUrl || !this.groups.length || this.recoveredUid === user.uid) return;
     this.recoveredUid = user.uid;
     const pending = this.attemptStore.find(user.uid, this.groups.map(group => group.id));
@@ -166,6 +192,42 @@ export class RestorePanel implements OnChanges {
     this.attemptGroupId = pending.groupId;
     this.message.set('restoreUncertain');
     void this.checkOutcome();
+  }
+
+  ngOnDestroy(): void {
+    this.gateGeneration++;
+    if (this.gateTimer) clearTimeout(this.gateTimer);
+  }
+
+  private async checkUploadGate(): Promise<void> {
+    const generation = ++this.gateGeneration;
+    if (this.gateTimer) clearTimeout(this.gateTimer);
+    const groups = this.ownedGroups().filter(group => group.status === 'active');
+    const user = this.user;
+    if (!user?.emailVerified || !this.workerUrl || !groups.length) return;
+    this.uploadGate.set('checking');
+    try {
+      const service = new ReceiptCleanupService(this.workerUrl);
+      const statuses = await Promise.all(groups.map(async group => ({ group, jobs: await service.uploadStatus(user, group.id) })));
+      if (generation !== this.gateGeneration) return;
+      const blocked = statuses.filter(item => item.jobs.uploading || item.jobs.cleanupPending || item.jobs.more);
+      this.blockedGroupNames.set(blocked.map(item => item.group.name).join(', '));
+      if (blocked.length) {
+        this.selectedFile = undefined;
+        this.archiveChoices.set([]);
+        this.selectedIds.set([]);
+        this.clearPreview();
+        this.uploadGate.set(blocked.some(item => item.jobs.cleanupPending || item.jobs.more) ? 'cleanup' : 'uploading');
+      } else {
+        this.uploadGate.set('ready');
+      }
+    } catch {
+      if (generation !== this.gateGeneration) return;
+      this.uploadGate.set('unavailable');
+    }
+    if (generation === this.gateGeneration && this.uploadGate() !== 'ready') {
+      this.gateTimer = setTimeout(() => void this.checkUploadGate(), 15000);
+    }
   }
 
   ownedGroups(): Group[] { return this.groups.filter(group => group.ownerId === this.user?.uid); }
@@ -180,7 +242,7 @@ export class RestorePanel implements OnChanges {
   outcomePending(): boolean { return ['restoreUncertain', 'restoreQuotaUncertain', 'restoreStillLocked', 'restoreOutcomeUnavailable'].includes(this.message() ?? ''); }
   feedbackVariant(): 'error' | 'warning' | 'success' {
     const message = this.message();
-    return message === 'restoreDone' ? 'success' : message?.includes('Quota') || message?.includes('Uncertain') || message === 'restoreStillLocked' || message === 'restoreCleanupPending' ? 'warning' : 'error';
+    return message === 'restoreDone' ? 'success' : message?.includes('Quota') || message?.includes('Uncertain') || message === 'restoreStillLocked' || message === 'restoreCleanupPending' || message === 'restorePendingUploads' ? 'warning' : 'error';
   }
   clearPreview(): void {
     if (this.outcomePending()) { this.groupId = this.attemptGroupId ?? this.groupId; return; }
@@ -259,7 +321,7 @@ export class RestorePanel implements OnChanges {
       this.diff.set(changes);
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      this.message.set(message === 'restoreQuota' ? 'restoreQuota' : message === 'restoreUnavailable' ? 'restoreUnavailable' : 'restoreInvalid');
+      this.message.set(message === 'restoreQuota' ? 'restoreQuota' : message === 'restoreUnavailable' ? 'restoreUnavailable' : message === 'restorePendingUploads' ? 'restorePendingUploads' : 'restoreInvalid');
       if (this.message() === 'restoreInvalid') this.fileInput?.nativeElement.focus();
     }
     finally { this.busy.set(false); }

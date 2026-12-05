@@ -28,7 +28,7 @@ import { detectLanguage, language, locale, setLanguage, t } from './shared/utils
   imports: [AppShell, UiDialog, RouterOutlet, ReceiptCleanupGate],
   template: `
     @if (isComponentsGallery()) { <router-outlet /> }
-    @else { <app-shell [signedIn]="!!auth?.user()" [hasGroups]="groups().length > 0" [groups]="groups()" [selectedGroupId]="selectedGroupId()" [showExpenseSearch]="!isExpensesRoute() && !isGroupsRoute() && !isBalancesRoute()" [compactGroupsHeader]="isGroupsRoute()" [userInitial]="userInitial()" [userName]="auth?.user()?.displayName || auth?.user()?.email || ''" [pageTitle]="pageTitle()" (groupSelected)="requestGroupSelection($event)" (searchRequested)="searchExpenses($event)" (signOut)="logout()">
+    @else { <app-shell [signedIn]="!!auth?.user()" [dashboardLayout]="isDashboardRoute()" [hasGroups]="groups().length > 0" [canInvite]="selectedGroup()?.ownerId === auth?.user()?.uid && !!workerUrl" [groups]="groups()" [selectedGroupId]="selectedGroupId()" [showExpenseSearch]="!isExpensesRoute() && !isGroupsRoute() && !isBalancesRoute()" [compactGroupsHeader]="isGroupsRoute()" [userInitial]="userInitial()" [userName]="auth?.user()?.displayName || auth?.user()?.email || ''" [pageTitle]="pageTitle()" (groupSelected)="requestGroupSelection($event)" (searchRequested)="searchExpenses($event)" (signOut)="logout()">
       @if (!online()) { <p class="mx-auto max-w-6xl rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">{{ t('offline') }}</p> }
       @if (state() === 'loading') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('loadingConfig') }}</p> }
       @else if (state() === 'unconfigured') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('missingConfig') }}</p> }
@@ -39,7 +39,7 @@ import { detectLanguage, language, locale, setLanguage, t } from './shared/utils
           <span class="mt-4 h-1.5 w-28 overflow-hidden rounded-full bg-pop-lavender" aria-hidden="true"><span class="block h-full w-1/2 animate-pulse rounded-full bg-pop-primary"></span></span>
         </div>
       }
-      @else { <router-outlet />@defer (on idle) { <app-receipt-cleanup-gate [groups]="groups()" [groupsBusy]="groupsBusy()" [user]="auth?.user() ?? undefined" [workerUrl]="workerUrl" /> } }
+      @else { <router-outlet />@defer (on immediate) { <app-receipt-cleanup-gate [groups]="groups()" [groupsBusy]="groupsBusy()" [user]="auth?.user() ?? undefined" [workerUrl]="workerUrl" /> } }
     </app-shell><app-ui-dialog #switchGroupDialog [title]="t('discardDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="pendingGroupId.set(''); pendingExpenseEdit = undefined"><p class="text-sm">{{ t('discardDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="switchGroupDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="confirmGroupSelection()">{{ t('discardDraft') }}</button></div></app-ui-dialog><app-ui-dialog #leaveExpenseDialog [title]="t('leaveDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="onLeaveExpenseDialogClosed()"><p class="text-sm">{{ t('leaveDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="leaveExpenseDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="acceptLeaveExpensePage()">{{ t('leaveDraft') }}</button></div></app-ui-dialog> }
   `
 })
@@ -68,6 +68,7 @@ export class App implements OnInit, OnDestroy {
     return path === '/groups' ? t('navGroups') : path === '/expenses' ? t('navExpenses') : path === '/statistics' ? t('navStatistics') : path === '/balances' ? t('settleAction') : path === '/account' ? t('navAccount') : t('navHome');
   });
   readonly isExpensesRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/expenses'; });
+  readonly isDashboardRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/dashboard'; });
   readonly isGroupsRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/groups'; });
   readonly isBalancesRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/balances'; });
   readonly qrText = computed(() => qrInvitationText[language()]);

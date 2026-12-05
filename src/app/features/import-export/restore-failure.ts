@@ -1,5 +1,5 @@
 export type RestoreFailureMessage = 'restoreInvalid' | 'restoreUnavailable' | 'restoreUncertain' |
-  'restorePreparedUncertain' | 'restoreQuota' | 'restorePreparedQuota' | 'restoreQuotaUncertain';
+  'restorePreparedUncertain' | 'restoreQuota' | 'restorePreparedQuota' | 'restoreQuotaUncertain' | 'restorePendingUploads';
 
 export async function restoreFailure(response: Response, prepared: boolean, committing = false): Promise<RestoreFailureMessage> {
   const body = await response.json().catch(() => null) as { error?: string } | null;
@@ -7,5 +7,6 @@ export async function restoreFailure(response: Response, prepared: boolean, comm
   if (body?.error === 'recovery_required') return 'restoreUncertain';
   if (committing) return 'restoreUncertain';
   if (prepared) return 'restorePreparedUncertain';
+  if (body?.error === 'pending_media_cleanup') return 'restorePendingUploads';
   return response.status === 503 ? 'restoreUnavailable' : 'restoreInvalid';
 }

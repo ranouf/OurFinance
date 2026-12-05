@@ -25,3 +25,8 @@ test('les autres refus restent distincts du quota', async () => {
   assert.equal(await restoreFailure(failure(503, 'group_creation_disabled'), true, true), 'restoreUncertain');
   assert.equal(await restoreFailure(new Response('not-json', { status: 400 }), false), 'restoreInvalid');
 });
+
+test('un journal de reçu en attente indique un nettoyage avant la restauration', async () => {
+  assert.equal(await restoreFailure(failure(409, 'pending_media_cleanup'), false), 'restorePendingUploads');
+  assert.equal(await restoreFailure(failure(409, 'unknown_collection'), false), 'restoreInvalid');
+});
