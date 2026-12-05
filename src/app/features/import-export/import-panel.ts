@@ -5,7 +5,7 @@ import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-
 import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbox.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { Component, Input, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -33,6 +33,7 @@ interface ActiveBatch { readonly id: string; readonly recordCount: number; }
   templateUrl: './import-panel.html',
 })
 export class ImportPanel {
+  @Output() readonly changed = new EventEmitter<void>();
   readonly groupDropdownOptions = groupDropdownOptions;
   memberOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseColumn') }, ...this.members().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   headerOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseColumn') }, ...this.headers().map(header => ({ value: header, label: header }))]; }
@@ -173,16 +174,18 @@ export class ImportPanel {
 
   async save(): Promise<void> {
     if (!this.canImport() || !this.user || !this.workerUrl) return;
+    let created = false;
     if (this.nativeSource()) {
       this.busy.set(true); this.message.set('');
       try {
         const service = new ImportService(this.workerUrl);
         for (const batch of this.nativeBatches()) {
           await service.create(this.user, batch);
+          created = true;
           for (const record of batch.body.records) this.existingSourceIds.add(record.sourceId);
         }
         await this.refreshAfterImport();
-      } catch (error) { await this.loadGroup(); if (this.message() !== 'unavailable') this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); }
+      } catch (error) { if (created) this.changed.emit(); await this.loadGroup(); if (this.message() !== 'unavailable') this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); }
       finally { this.busy.set(false); }
       return;
     }
@@ -196,10 +199,11 @@ export class ImportPanel {
         const preview: ImportPreviewV1 = { version: 1, records: records.slice(index, index + 10), duplicateIds: [], errors: [] };
         const batch = prepareImportBatch(preview, this.sourceGroupId, group.id, group.currency, mapping, crypto.randomUUID());
         await service.create(this.user, batch);
+        created = true;
         for (const record of preview.records) this.existingSourceIds.add(record.sourceId);
       }
       await this.refreshAfterImport();
-    } catch (error) { this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); await this.refreshBatches().catch(() => {}); }
+    } catch (error) { if (created) this.changed.emit(); this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); await this.refreshBatches().catch(() => {}); }
     finally { this.busy.set(false); }
   }
 
@@ -231,13 +235,14 @@ export class ImportPanel {
   async undo(batchId: string): Promise<void> {
     if (!this.user || !this.workerUrl || !this.groupId || this.busy()) return;
     this.busy.set(true); this.message.set('');
-    try { await new ImportService(this.workerUrl).undo(this.user, this.groupId, batchId); this.undoConfirmId.set(''); await this.loadGroup(); if (this.message() !== 'unavailable') this.message.set('undone'); }
+    try { await new ImportService(this.workerUrl).undo(this.user, this.groupId, batchId); this.changed.emit(); this.undoConfirmId.set(''); await this.loadGroup(); if (this.message() !== 'unavailable') this.message.set('undone'); }
     catch { this.message.set('undoFailed'); }
     finally { this.busy.set(false); }
   }
 
   private async refreshAfterImport(): Promise<void> {
     this.clearPreview();
+    this.changed.emit();
     try { await this.refreshBatches(); this.message.set('importedOk'); }
     catch { this.message.set('importedRefreshFailed'); }
   }

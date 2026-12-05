@@ -6,6 +6,7 @@ import type { User } from 'firebase/auth';
 import { ActivityService, type ActivityEntry } from '../../core/firebase/activity-service';
 import type { Group } from '../../core/firebase/group-model';
 import { locale, t, type MessageKey } from '../../shared/utils/i18n';
+import { formatActivityDate } from '../activity/activity-date';
 
 const actions: Record<string, MessageKey> = {
   expense_created: 'expenseCreated',
@@ -28,7 +29,7 @@ const actions: Record<string, MessageKey> = {
     <section class="mt-6 rounded-2xl border border-pop-border bg-white p-5 sm:p-6" [attr.aria-label]="t('recentActivity')">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-extrabold">{{ t('recentActivity') }}</h2>
-        <a class="rounded-xl px-3 py-2 text-sm font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/groups">{{ t('showMore') }}</a>
+        <a class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/groups">{{ t('showMore') }}</a>
       </div>
       <p class="mt-1 break-words text-sm font-semibold text-pop-muted">{{ group.name }} · {{ group.currency }}</p>
       @if (busy()) {
@@ -58,6 +59,7 @@ export class GroupOverview implements OnChanges {
   @Input({ required: true }) user!: User;
   @Input({ required: true }) firebaseApp!: FirebaseApp;
   @Input() revision = 0;
+  @Input() timeZone = 'UTC';
   readonly t = t;
   readonly entries = signal<ActivityEntry[]>([]);
   readonly busy = signal(false);
@@ -67,7 +69,7 @@ export class GroupOverview implements OnChanges {
   ngOnChanges(): void { void this.load(); }
   label(action: string): string { return t(actions[action] ?? 'activityRecorded'); }
   date(entry: ActivityEntry): string {
-    return entry.at?.toDate ? new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(entry.at.toDate()) : '';
+    return entry.at?.toDate ? formatActivityDate(entry.at.toDate(), locale(), this.timeZone, false) : '';
   }
   private async load(): Promise<void> {
     const requestId = ++this.requestId;
