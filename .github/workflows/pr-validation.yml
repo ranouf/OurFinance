@@ -127,5 +127,7 @@ jobs:
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Groupes') && contains(github.event.pull_request.title, 'QA-04') && always()
         with:
           name: groups-width-media-${{ github.event.pull_request.head.sha }}
-          path: ${{ runner.temp }}/groups-width-media
+          path: |
+            ${{ runner.temp }}/groups-width-media
+            test-results
           if-no-files-found: error

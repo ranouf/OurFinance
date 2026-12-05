@@ -3,6 +3,8 @@ import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+test.use({ video: 'on' });
+
 test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, testInfo) => {
   test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name));
   const address = `group-width-${crypto.randomUUID()}@example.invalid`;
@@ -37,6 +39,10 @@ test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, 
   await expect(card).toBeVisible();
   await expect(card.locator('strong').nth(1)).toContainText('$');
   await page.screenshot({ path: testInfo.outputPath('groups-viewport-width.png'), fullPage: true });
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-viewport-width-${testInfo.project.name}.png`), fullPage: true });
+  }
   const width = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
   expect(width.document).toBeLessThanOrEqual(width.viewport + 1);
 });
