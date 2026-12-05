@@ -7,7 +7,8 @@ import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { App } from './app';
 import { LoginPage } from './login-page';
 import { groupMemberCountLabel, language, t } from './shared/utils/i18n';
@@ -21,11 +22,12 @@ import { GroupMetadataPanel } from './features/groups/group-metadata-panel';
 import { groupMetadataText } from './features/groups/group-metadata-text';
 import { groupsPageText } from './features/groups/groups-page-text';
 import { QrInvitationPanel } from './features/groups/qr-invitation-panel';
+import { QrJoinScanner } from './features/groups/qr-join-scanner';
 import { InviteAcceptanceCard } from './features/groups/invite-acceptance-card';
 import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
-import { validateInviteLink } from './core/firebase/pending-invite';
+import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
 
 @Component({
   imports: [UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel],
@@ -64,16 +66,15 @@ import { validateInviteLink } from './core/firebase/pending-invite';
           </div>
         </section>
         <div class="flex flex-col">
-        <nav class="order-3 mt-5 grid grid-cols-3 gap-2 sm:order-1 sm:gap-3 lg:gap-5 2xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(7rem,.65fr)]" [attr.aria-label]="t('quickActions')">
+        <nav class="order-3 mt-5 hidden gap-2 sm:order-1 sm:grid sm:grid-cols-3 sm:gap-3 lg:gap-5 2xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(7rem,.65fr)]" [attr.aria-label]="t('quickActions')">
           <a class="dashboard-action dashboard-action-coral" routerLink="/expenses" [queryParams]="{ group: app.selectedGroupId(), action: 'add' }"><span class="dashboard-action-icon dashboard-action-icon-coral" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 10v28M10 24h28" stroke="currentColor" stroke-width="5" stroke-linecap="round" /></svg></span><strong>{{ t('addExpenseAction') }}</strong></a>
           @if (app.auth?.user()?.uid === group.ownerId && app.workerUrl) { <button class="dashboard-action dashboard-action-lavender text-left" type="button" (click)="openInvite()"><span class="dashboard-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6"/><path d="M22 19h-6"/></svg></span><strong>{{ t('inviteQrAction') }}</strong><svg class="dashboard-action-qr" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M2 2h12v12H2zM22 2h12v12H22zM2 22h12v12H2z" stroke="currentColor" stroke-width="3"/><path d="M22 22h4v4h-4zM30 22h4v4h-4zM22 30h4v4h-4zM30 30h4v4h-4z" fill="currentColor"/></svg></button> } @else { <a class="dashboard-action dashboard-action-lavender" routerLink="/groups" fragment="qr-invitations"><span class="dashboard-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6"/><path d="M22 19h-6"/></svg></span><span><strong class="block">{{ t('inviteQrAction') }}</strong><small class="text-xs font-normal">{{ t('inviteOwnerHelp') }}</small></span></a> }
-          <a class="dashboard-action dashboard-action-lavender sm:hidden" routerLink="/statistics"><span class="dashboard-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 20v-5m7 5V9m7 11V4"/></svg></span><strong>{{ t('viewStats') }}</strong></a>
-          <a class="dashboard-action dashboard-action-lavender hidden sm:flex" routerLink="/balances"><span class="dashboard-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 16h25l-6-6m6 6-6 6M37 32H12l6-6m-6 6 6 6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>{{ t('settleAction') }}</strong></a>
+          <a class="dashboard-action dashboard-action-lavender" routerLink="/balances"><span class="dashboard-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 16h25l-6-6m6 6-6 6M37 32H12l6-6m-6 6 6 6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>{{ t('settleAction') }}</strong></a>
           <img class="hidden h-24 w-full object-contain 2xl:block" src="/illustrations/dashboard-calendar.svg" alt="" aria-hidden="true" />
         </nav>
         <section class="order-1 mt-5 sm:order-3 lg:mt-8" [attr.aria-label]="t('myGroups')"><h2 class="mb-2 text-lg font-black">{{ t('myGroups') }}</h2><div class="flex max-w-full min-w-0 snap-x gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
           @for (item of app.groups(); track item.id) { <app-ui-group-card class="shrink-0 snap-start sm:w-full" [class.w-full]="app.groups().length === 1" [class.w-[80%]]="app.groups().length > 1" [name]="item.name" [detail]="groupMemberCountLabel(item.memberCount ?? 1) + ' · ' + item.currency" [amount]="app.formatGroupBalance(item)" [amountTone]="app.groupBalanceTone(item)" [icon]="categoryDropdownIcon(item.iconId || 'home') || 'house'" [selected]="app.selectedGroupId() === item.id" [interactive]="true" (activated)="app.requestGroupSelection(item.id)" /> }
-        </div><a class="mt-2 flex min-h-11 items-center justify-center rounded-2xl bg-pop-lavender text-sm font-extrabold text-pop-primary-dark sm:hidden" routerLink="/groups">+ {{ t('createGroup') }}</a></section>
+        </div></section>
         <div class="dashboard-summary-grid contents sm:order-2 sm:mt-5 sm:grid sm:gap-4 lg:mt-6 lg:grid-cols-[.95fr_1.08fr_1.08fr] lg:gap-5">
           <section class="order-4 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
             <h2 class="flex items-center gap-2 text-lg font-black"><svg class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 7h14M4 7l-3 7h6L4 7Zm16 0-3 7h6l-3-7ZM7 20h10" /></svg>{{ t('whoOwes') }}</h2>
@@ -132,7 +133,7 @@ import { validateInviteLink } from './core/firebase/pending-invite';
         <section class="mt-5 grid gap-3 sm:grid-cols-2" [attr.aria-label]="t('gettingStarted')">
           <form class="rounded-2xl border border-pop-border bg-white p-4" (submit)="joinFromLink($event)">
             <label class="block text-sm font-bold" for="dashboard-invite-link">{{ t('joinGroupAction') }}</label>
-            <input id="dashboard-invite-link" class="mt-2 min-h-11 w-full rounded-xl border border-pop-border px-3 focus-visible:outline-2 focus-visible:outline-pop-primary" type="url" [value]="inviteLink" (input)="inviteLink = $any($event.target).value" [placeholder]="t('invitationLinkPlaceholder')" required />
+            <input id="dashboard-invite-link" class="mt-2 min-h-11 w-full rounded-xl border border-pop-border px-3 focus-visible:outline-2 focus-visible:outline-pop-primary" type="text" autocomplete="off" autocapitalize="characters" [value]="inviteLink" (input)="inviteLink = $any($event.target).value; inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" [placeholder]="t('invitationLinkPlaceholder')" required />
             @if (inviteLinkError()) { <p class="mt-2 text-sm text-red-700" role="alert">{{ t('invitationLinkInvalid') }}</p> }
             <button class="mt-3 min-h-11 rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="submit">{{ t('joinGroupAction') }}</button>
           </form>
@@ -152,7 +153,11 @@ export class DashboardPage {
   readonly inviteLinkError = signal(false);
   joinFromLink(event: Event): void {
     event.preventDefault();
-    try { window.location.assign(validateInviteLink(this.inviteLink.trim(), window.location.origin)); }
+    try {
+      const input = this.inviteLink.trim().toUpperCase();
+      const link = /^[A-F0-9]{6}$/.test(input) ? codeInviteUrl(window.location.origin, input) : validateInviteLink(this.inviteLink.trim(), window.location.origin);
+      window.location.assign(link);
+    }
     catch { this.inviteLinkError.set(true); }
   }
   @ViewChild('inviteDialog') inviteDialog?: ElementRef<HTMLDialogElement>;
@@ -180,7 +185,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
@@ -196,10 +201,29 @@ export class GroupsPage {
   readonly showCreate = signal(false);
   readonly showArchived = signal(false);
   readonly showJoin = signal(false);
+  readonly showScanner = signal(false);
   readonly tab = signal<'overview' | 'members' | 'categories' | 'settings'>('overview');
   readonly detailGroupId = signal('');
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
   readonly showDetail = computed(() => this.detailOpen() && !!this.detailGroup());
+  private readonly route = inject(ActivatedRoute);
+  private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly actionEffect = effect(() => {
+    const params = this.actionParams();
+    const action = params.get('action');
+    if (action === 'create') { this.showCreate.set(true); this.detailOpen.set(false); this.showJoin.set(false); return; }
+    if (action === 'join') { this.showJoin.set(true); this.showScanner.set(true); this.showCreate.set(false); this.detailOpen.set(false); return; }
+    if (action === 'invite') {
+      const groupId = params.get('group') || this.app.selectedGroupId();
+      if (!this.app.groups().some(group => group.id === groupId)) return;
+      this.detailGroupId.set(groupId);
+      this.detailOpen.set(true);
+      this.showCreate.set(false);
+      this.showJoin.set(false);
+      this.tab.set('members');
+      this.focusDetail();
+    }
+  });
   private readonly detailSelectionEffect = effect(() => {
     const target = this.pendingDetailGroupId();
     if (!target) return;
@@ -219,7 +243,11 @@ export class GroupsPage {
   readonly inviteLinkError = signal(false);
   joinFromLink(event: Event): void {
     event.preventDefault();
-    try { window.location.assign(validateInviteLink(this.inviteLink.trim(), window.location.origin)); }
+    try {
+      const input = this.inviteLink.trim().toUpperCase();
+      const link = /^[A-F0-9]{6}$/.test(input) ? codeInviteUrl(window.location.origin, input) : validateInviteLink(this.inviteLink.trim(), window.location.origin);
+      window.location.assign(link);
+    }
     catch { this.inviteLinkError.set(true); }
   }
   openGroup(groupId: string): void {
