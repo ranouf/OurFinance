@@ -1,3 +1,17 @@
+.balances-hero { position: relative; isolation: isolate; }
+.balances-hero-art, .balances-hero-art img { display: block; width: 100%; }
+.balances-hero-art img { height: auto; }
+@media (min-width: 768px) {
+  .balances-hero-art img { margin-top: -6%; margin-bottom: -2.2%; }
+}
+.balances-hero-copy { position: absolute; top: 50%; right: 1.5%; width: 36%; transform: translateY(-50%); padding: 1rem 1.25rem; border-radius: 1.25rem; background: rgb(246 245 255 / 86%); box-shadow: 0 4px 18px rgb(48 39 82 / 8%); }
+.balances-hero-copy p { overflow-wrap: anywhere; }
+.balances-hero-copy > p:last-child { font-size: .9rem; line-height: 1.4; }
+.balances-hero-group { margin-bottom: .25rem; color: var(--color-pop-primary-dark); font-size: .8rem; font-weight: 800; }
+@media (max-width: 767px) {
+  .balances-hero-copy { position: static; width: auto; transform: none; margin: -.35rem .2rem 0; padding: .9rem 1rem 1rem; background: var(--color-pop-lavender); box-shadow: none; }
+  .balances-hero-copy > p:last-child { font-size: .875rem; }
+}
 @media (max-width: 1023px) {
   .mobile-hidden { display: none; }
 }

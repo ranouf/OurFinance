@@ -1,9 +1,15 @@
 <main class="mx-auto max-w-6xl text-pop-text">
   @if (viewForm()) { <a class="flex min-h-11 items-center font-bold text-pop-primary-dark lg:hidden" routerLink="/balances">← {{ text('back') }}</a> }
-  <header [class.mobile-hidden]="viewForm()">
-    @if (app.selectedGroup(); as group) { <p class="text-sm font-bold text-pop-muted">{{ group.name }} · {{ group.currency }}</p> }
-    <h1 class="text-3xl font-black">{{ text('title') }}</h1>
-    <p class="mt-1 text-pop-muted">{{ text('intro') }}</p>
+  <header class="balances-hero" [class.mobile-hidden]="viewForm()">
+    <picture class="balances-hero-art" aria-hidden="true">
+      <source media="(max-width: 767px)" srcset="/illustrations/balances-scooter-mobile-approved.webp" width="1254" height="1254" />
+      <img src="/illustrations/balances-scooter-desktop-v2.webp" width="2159" height="728" alt="" fetchpriority="high" />
+    </picture>
+    <div class="balances-hero-copy">
+      @if (app.selectedGroup(); as group) { <p class="balances-hero-group">{{ group.name }} · {{ group.currency }}</p> }
+      <h1 class="text-3xl font-black">{{ text('title') }}</h1>
+      <p class="mt-1">{{ text('intro') }}</p>
+    </div>
   </header>
   @if (app.firebaseApp && app.auth?.user(); as user) {
     @if (app.groups().length) {
