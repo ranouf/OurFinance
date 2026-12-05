@@ -1,7 +1,51 @@
 import { test, expect, login } from './fixtures.mjs';
-import { email, password } from './seed.mjs';
+import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+
+test.use({ video: 'on' });
+
+test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, testInfo) => {
+  test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name));
+  const address = `group-width-${crypto.randomUUID()}@example.invalid`;
+  const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+  const signUp = await fetch(`${authUrl}/accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: address, password, returnSecureToken: true }),
+  });
+  expect(signUp.ok).toBe(true);
+  const { localId } = await signUp.json();
+  const verified = await fetch(`${authUrl}/accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  const groupId = `group-width-${crypto.randomUUID()}`;
+  const groupName = 'Famille validation 264';
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents`;
+  const patch = async (path, fields) => {
+    const response = await fetch(`${root}/${path}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }),
+    });
+    expect(response.ok).toBe(true);
+  };
+  await patch(`groups/${groupId}`, { name: { stringValue: groupName }, currencyCode: { stringValue: 'CAD' }, ownerId: { stringValue: localId }, status: { stringValue: 'active' } });
+  await patch(`groups/${groupId}/members/${localId}`, { role: { stringValue: 'owner' }, status: { stringValue: 'active' } });
+  await patch(`users/${localId}/groupMemberships/${groupId}`, { groupId: { stringValue: groupId }, status: { stringValue: 'active' } });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { get: () => ['ja-JP'] }));
+  await login(page, address, groupName);
+  await page.goto('/groups');
+  const card = page.locator('app-ui-group-card').filter({ hasText: groupName });
+  await expect(card).toBeVisible();
+  await expect(card.locator('strong').nth(1)).toContainText('$');
+  await page.screenshot({ path: testInfo.outputPath('groups-viewport-width.png'), fullPage: true });
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-viewport-width-${testInfo.project.name}.png`), fullPage: true });
+  }
+  const width = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
+  expect(width.document).toBeLessThanOrEqual(width.viewport + 1);
+});
 
 test('G1 · une icône et une couleur choisies peuvent être effacées', async ({ page }, testInfo) => {
   const address = `metadata-${crypto.randomUUID()}@example.invalid`;
