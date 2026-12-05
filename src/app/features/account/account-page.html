@@ -16,7 +16,7 @@
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @switch (section()) {
           @case ('profile') { <app-profile-panel mode="profile" [user]="user" [firebaseApp]="app.firebaseApp" /> }
-          @case ('preferences') { <app-profile-panel mode="preferences" [user]="user" [firebaseApp]="app.firebaseApp" /> }
+          @case ('preferences') { <app-profile-panel mode="preferences" [user]="user" [firebaseApp]="app.firebaseApp" (preferencesSaved)="app.profileTimeZone.set($event.timeZone)" /> }
           @case ('security') {
             <p class="mb-4 text-pop-muted">{{ text('securityIntro') }}</p>
             <app-profile-panel mode="security" [user]="user" [firebaseApp]="app.firebaseApp" />
@@ -35,7 +35,7 @@
             @else {
               @switch (view()) {
                 @case ('import') {
-                  @if (app.workerUrl) { <app-import-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" /> }
+                  @if (app.workerUrl) { <app-import-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onImportChanged()" /> }
                   @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
                 @case ('export') {
