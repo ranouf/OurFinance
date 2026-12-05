@@ -1,6 +1,44 @@
 import { test, expect, login } from './fixtures.mjs';
 test.use({ video: 'on' });
 
+test('H1 · les liens de l’Accueil ont une cible tactile de 44 px', async ({ page }, testInfo) => {
+  test.skip(![320, 390, 1280].includes(page.viewportSize()?.width ?? 0));
+  await login(page);
+  await page.locator('header select').selectOption('famille');
+  const links = [
+    page.locator('main a[routerlink="/expenses"]').filter({ hasText: /Tout voir/ }),
+    page.locator('main a[routerlink="/statistics"]').filter({ hasText: /Tout voir/ }),
+    page.locator('app-group-overview a[routerlink="/groups"]'),
+  ];
+  await expect(links[0]).toBeVisible();
+  await expect(links[1]).toBeVisible();
+  await expect(links[2]).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('dashboard-touch-targets.png'), fullPage: true });
+  for (const link of links) {
+    const box = await link.boundingBox();
+    expect(box?.width, 'largeur de la cible tactile').toBeGreaterThanOrEqual(44);
+    expect(box?.height, 'hauteur de la cible tactile').toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('H1 · le logo et le menu du profil offrent une cible tactile de 44 px', async ({ page }, testInfo) => {
+  test.skip(![320, 390].includes(page.viewportSize()?.width ?? 0));
+  await login(page);
+  const logo = page.locator('header a[routerlink="/dashboard"]');
+  await expect(logo).toBeVisible();
+  const logoBox = await logo.boundingBox();
+  expect(logoBox?.height).toBeGreaterThanOrEqual(44);
+  await page.locator('header details summary').click();
+  const actions = page.locator('header details a, header details button');
+  await expect(actions).toHaveCount(3);
+  await page.screenshot({ path: testInfo.outputPath('profile-menu-touch-targets.png') });
+  for (const action of await actions.all()) {
+    const box = await action.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('D1 · groupe global, recherche et montants du mois restent dans la devise du groupe', async ({ page }, testInfo) => {
   await login(page);
   const groupPicker = page.locator('header select');
