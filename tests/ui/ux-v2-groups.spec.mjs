@@ -117,12 +117,31 @@ test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser'
   }
 });
 
-test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }) => {
+test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/groups');
-  await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
+  if (testInfo.project.name === 'desktop') await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
+  else await expect(page.getByRole('link', { name: 'ourfinance.' }).first()).toBeVisible();
+  const art = page.locator('picture img[src*="groups-welcome"]');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = testInfo.project.name === 'desktop' ? 'groups-welcome-desktop-v2.webp' : 'groups-welcome-mobile-landscape.webp';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
+    const bounds = await art.boundingBox();
+    expect(bounds.width).toBeGreaterThan(page.viewportSize().width * .8);
+    const banner = await art.locator('xpath=../..').boundingBox();
+    const help = await page.getByText('Retrouve tes proches et tes comptes au même endroit.').boundingBox();
+    expect(help.y + help.height).toBeLessThanOrEqual(banner.y + banner.height + 1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
   await expect(card).toBeVisible();
+  if (process.env.GROUPS_BANNER_CAPTURE_DIR) {
+    await expect(page.locator('#group-detail')).not.toContainText('…', { timeout: 15000 });
+    await mkdir(process.env.GROUPS_BANNER_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.GROUPS_BANNER_CAPTURE_DIR, `groups-${testInfo.project.name}.png`) });
+  }
   await card.click();
   await expect(page.locator('#group-detail')).toBeFocused();
   await expect(card.locator('button')).toHaveAttribute('aria-pressed', 'true');
@@ -148,7 +167,10 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await login(page);
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toHaveCount(0);
-  if (page.viewportSize().width >= 1024) await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+  if (page.viewportSize().width >= 1024) {
+    await expect(page.getByRole('heading', { name: 'Mes groupes' }).locator('..').locator('..').getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+    await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
+  }
   if (page.viewportSize().width < 1024) {
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Créer un groupe' }).click();
