@@ -436,28 +436,23 @@ test('D1 · le formulaire desktop est visible sans bouton d’ajout redondant', 
   await expect(page.locator('header a[href="#expense-editor"]')).toHaveCount(0);
 });
 
-test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
+test('D4 · la navigation mobile et son menu ne masquent pas la dernière dépense', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'Navigation basse réservée aux écrans étroits');
   await login(page);
   await page.goto('/expenses');
   const lastExpense = page.locator('app-expense-history li[id^="expense-"]').last();
-  const addButton = page.getByRole('button', { name: /Ajouter une dépense/ });
+  const quickButton = page.getByRole('button', { name: 'Actions rapides' });
+  const bottomNav = page.locator('nav').filter({ has: quickButton });
   await expect(lastExpense).toBeVisible();
-  await expect(addButton).toBeVisible();
-  await expect(addButton.locator('svg')).toBeVisible();
-  const style = await addButton.evaluate(button => {
-    const css = getComputedStyle(button);
-    return { background: css.backgroundColor, color: css.color, shadow: css.textShadow, stroke: css.webkitTextStrokeWidth };
-  });
-  expect(style.background).toBe('rgb(255, 128, 109)');
-  expect(style.color).toBe('rgb(255, 255, 255)');
-  expect(style.shadow).toBe('none');
-  expect(style.stroke).toBe('0px');
+  await expect(quickButton).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const expenseBounds = await lastExpense.boundingBox();
-  const buttonBounds = await addButton.boundingBox();
-  expect(expenseBounds && buttonBounds).toBeTruthy();
-  expect(expenseBounds.y + expenseBounds.height).toBeLessThan(buttonBounds.y);
+  const navBounds = await bottomNav.boundingBox();
+  expect(expenseBounds && navBounds).toBeTruthy();
+  expect(expenseBounds.y + expenseBounds.height).toBeLessThan(navBounds.y);
+  await quickButton.click();
+  await expect(page.getByRole('link', { name: 'Ajouter une dépense' })).toBeVisible();
 });
 
 test('D3 · un commentaire en échec garde le texte et reprend avec la même clé', async ({ page }) => {
