@@ -63,6 +63,17 @@ jobs:
           name: auto-refresh-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/auto-refresh-media
           if-no-files-found: error
+      - name: Capture profile time zone on desktop and mobile
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Profil et activité')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/profile-timezone-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/ux-v2-groups.spec.mjs --grep=P1 --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Profil et activité') && always()
+        with:
+          name: profile-timezone-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/profile-timezone-media
+          if-no-files-found: error
       - name: Capture date validation for Dépenses UI PR
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Dépenses')
         env:
