@@ -1,4 +1,15 @@
+.account-hero-art, .account-hero-art img { display: block; width: 100%; }
+.account-hero-art img { height: auto; }
+@media (min-width: 768px) {
+  .account-hero-art { margin-top: 1rem; }
+}
 @media (max-width: 767px) {
+  .account-hero { position: relative; display: flex; align-items: center; aspect-ratio: 1942 / 809; min-height: 120px; color: white; }
+  .account-hero-copy { position: relative; z-index: 1; width: 45%; padding: 1rem; }
+  .account-hero-copy h1 { font-size: clamp(1.3rem, 6vw, 1.8rem); line-height: 1.08; }
+  .account-hero-copy p { display: none; }
+  .account-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .account-hero-art img { width: 100%; height: 100%; object-fit: contain; }
   .account-index .account-detail { display: none; }
   .account-section .account-navigation { display: none; }
   .account-index .account-back { display: none; }

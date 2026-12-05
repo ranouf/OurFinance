@@ -1,8 +1,13 @@
 <main class="mx-auto max-w-6xl text-pop-text" [class.account-index]="!explicitSection()" [class.account-section]="explicitSection()">
   <header class="mb-5">
     <a class="account-back mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden" routerLink="/account">← {{ text('back') }}</a>
-    <h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1>
-    <p class="mt-1 text-pop-muted">{{ text('intro') }}</p>
+    <div class="account-hero">
+      <div class="account-hero-copy min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
+      <picture class="account-hero-art" aria-hidden="true">
+        <source media="(max-width: 767px)" srcset="/illustrations/account-park-mobile-landscape.png" width="1942" height="809" />
+        <img src="/illustrations/account-park-desktop.webp" width="1205" height="247" alt="" fetchpriority="high" />
+      </picture>
+    </div>
   </header>
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
     <nav class="account-navigation rounded-3xl border border-pop-border bg-white p-3 shadow-sm" [attr.aria-label]="text('title')">
