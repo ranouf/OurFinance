@@ -165,8 +165,9 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
   });
   try {
     await login(page, 'alex@example.invalid');
-    const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
-    await picker.selectOption(groupId);
+    const picker = page.locator('header select');
+    if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Groupe remboursement/ }).click();
+    else await picker.selectOption(groupId);
     await expect(picker).toHaveValue(groupId);
     await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
     const form = page.locator('app-settlement-form');

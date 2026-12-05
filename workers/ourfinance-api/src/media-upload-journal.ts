@@ -140,3 +140,23 @@ export async function pendingUploadJournals(groupId: string, token: string, env:
   }).length;
   return eligible + (page.nextPageToken ? 1 : 0);
 }
+
+/** Read-only restore gate. Any journal blocks restore, including a recent upload. */
+export async function uploadJournalStatus(groupId: string, token: string, env: UploadJournalEnv,
+  transport: typeof fetch = fetch, now = Date.now()): Promise<{ uploading: number; cleanupPending: number; more: boolean }> {
+  const base = root(env.FIREBASE_PROJECT_ID);
+  const response = await checked(await transport(`https://firestore.googleapis.com/v1/${base}/groups/${groupId}/receiptUploadJobs?pageSize=9`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }));
+  const page = await response.json() as { documents?: Array<{ fields?: Record<string, { stringValue?: string; timestampValue?: string }> }>; nextPageToken?: string };
+  if (page.documents !== undefined && !Array.isArray(page.documents)) throw new Error('Journal média invalide');
+  let uploading = 0;
+  let cleanupPending = 0;
+  for (const row of page.documents ?? []) {
+    const status = row.fields?.['status']?.stringValue;
+    const createdAt = Date.parse(row.fields?.['createdAt']?.timestampValue ?? '');
+    if (status === 'uploading' && Number.isFinite(createdAt) && now - createdAt < staleAfterMs) uploading++;
+    else cleanupPending++;
+  }
+  return { uploading, cleanupPending, more: Boolean(page.nextPageToken) };
+}

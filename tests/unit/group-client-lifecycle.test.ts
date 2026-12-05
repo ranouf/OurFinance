@@ -21,8 +21,11 @@ test('group client sends metadata through an authenticated scoped route', async 
   await service.updateMetadata(user, 'group-a', { name: 'Duplex', iconId: 'home', color: 'violet', description: '' });
   deepStrictEqual(requests, [{ method: 'PATCH', url: 'https://worker.example/groups/group-a/metadata',
     body: { name: 'Duplex', iconId: 'home', color: 'violet', description: '' } }]);
+  await service.updateMetadata(user, 'group-a', { name: 'Duplex', iconId: null, color: null, description: '' });
+  deepStrictEqual(requests[1], { method: 'PATCH', url: 'https://worker.example/groups/group-a/metadata',
+    body: { name: 'Duplex', iconId: null, color: null, description: '' } });
   await rejects(service.updateMetadata(user, '../bad', { name: 'x' }), /indisponible/);
-  strictEqual(requests.length, 1);
+  strictEqual(requests.length, 2);
 });
 
 test('group client revokes a member and archives only through scoped authenticated Worker routes', async () => {

@@ -1,5 +1,5 @@
 import { readDocumentInTransaction } from './firestore-transaction-read';
-import { validateGroupMetadata } from '../../../src/app/core/firebase/group-metadata';
+import { validateGroupMetadataUpdate } from '../../../src/app/core/firebase/group-metadata';
 import { unavailableCode } from './provider-quota';
 import { serviceAccessToken } from './service-account';
 import type { GroupEnv } from './groups';
@@ -14,8 +14,8 @@ const field = (doc: Record<string, unknown> | null, key: string) =>
 /** An owner-only metadata update; currency and accounting fields are never in the update mask. */
 export async function updateGroupMetadata(value: unknown, uid: string, groupId: string, env: GroupEnv, transport: typeof fetch = fetch): Promise<void> {
   if (!idPattern.test(uid) || !idPattern.test(groupId)) throw new GroupMetadataError(400, 'invalid_group');
-  let metadata: ReturnType<typeof validateGroupMetadata>;
-  try { metadata = validateGroupMetadata(value); }
+  let metadata: ReturnType<typeof validateGroupMetadataUpdate>;
+  try { metadata = validateGroupMetadataUpdate(value); }
   catch { throw new GroupMetadataError(400, 'invalid_group_metadata'); }
   const root = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
   const token = await serviceAccessToken(env.FIREBASE_SERVICE_ACCOUNT_JSON, env.FIREBASE_PROJECT_ID, transport);
@@ -38,10 +38,10 @@ export async function updateGroupMetadata(value: unknown, uid: string, groupId: 
     if (field(group, 'status') !== 'active' || field(member, 'status') !== 'active' || field(member, 'role') !== 'owner')
       throw new GroupMetadataError(403, 'owner_required');
     const at = new Date().toISOString();
-    const fields = { ...Object.fromEntries(Object.entries(metadata).map(([key, val]) => [key, { stringValue: val }])),
+    const fields = { ...Object.fromEntries(Object.entries(metadata).filter(([, val]) => val !== null).map(([key, val]) => [key, { stringValue: val }])),
       updatedBy: { stringValue: uid }, updatedAt: { timestampValue: at } };
     const writes = [
-      { update: { name: `${root}/groups/${groupId}`, fields }, updateMask: { fieldPaths: Object.keys(fields) } },
+      { update: { name: `${root}/groups/${groupId}`, fields }, updateMask: { fieldPaths: [...Object.keys(metadata), 'updatedBy', 'updatedAt'] } },
       { update: { name: `${root}/groups/${groupId}/activity/group_${crypto.randomUUID()}`,
         fields: { actorId: { stringValue: uid }, action: { stringValue: 'group_updated' }, at: { timestampValue: at } } }, currentDocument: { exists: false } },
     ];
