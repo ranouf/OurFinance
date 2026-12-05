@@ -40,9 +40,11 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
         ? account.locator('.account-detail form').first()
         : account.locator('.account-detail > p').first();
       await expect(firstContent).toBeVisible();
-      const navigationTop = (await account.locator('.account-navigation').boundingBox()).y;
-      const detailTop = (await firstContent.boundingBox()).y;
-      expect(Math.abs(detailTop - navigationTop), section).toBeLessThan(2);
+      await expect.poll(async () => {
+        const navigationTop = (await account.locator('.account-navigation').boundingBox()).y;
+        const detailTop = (await firstContent.boundingBox()).y;
+        return Math.abs(detailTop - navigationTop);
+      }, { message: `${section} doit commencer à la hauteur de la navigation`, timeout: 5000 }).toBeLessThan(2);
     }
     await page.goto('/account/profile');
     await expect(account.locator('[name=profileName]')).toBeVisible();
