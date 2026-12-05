@@ -12,10 +12,10 @@
   .balances-hero { display: flex; align-items: center; aspect-ratio: 1942 / 809; min-height: 120px; color: white; }
   .balances-hero-art { position: absolute; inset: 0; height: 100%; pointer-events: none; }
   .balances-hero-art img { width: 100%; height: 100%; object-fit: contain; }
-  .balances-hero-copy { position: relative; z-index: 1; right: auto; top: auto; width: 43%; transform: none; padding: .7rem .3rem .7rem 1rem; border-radius: 0; background: transparent; box-shadow: none; }
-  .balances-hero-copy h1 { font-size: clamp(1.05rem, 5.2vw, 1.45rem); line-height: 1.08; }
+  .balances-hero-copy { position: relative; z-index: 1; right: auto; top: auto; width: 40%; transform: none; padding: .7rem .2rem .7rem .9rem; border-radius: 0; background: transparent; box-shadow: none; }
+  .balances-hero-copy h1 { max-width: 7.5rem; font-size: clamp(.95rem, 4.4vw, 1.2rem); line-height: 1.08; }
   .balances-hero-copy > p:last-child { display: none; }
-  .balances-hero-group { color: #f1eaff; font-size: .67rem; line-height: 1.2; }
+  .balances-hero-group { display: none; }
 }
 @media (max-width: 1023px) {
   .mobile-hidden { display: none; }
