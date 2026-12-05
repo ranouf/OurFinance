@@ -19,7 +19,8 @@
               <app-dropdown controlId="expense-category" name="category" [options]="expenseCategoryOptions()" [(ngModel)]="draft.categoryId" (ngModelChange)="markDraft()" />
             </app-field>
             <label class="block min-w-0 text-sm font-bold">{{ text('date') }}
-              <input appUiControl class="mt-2 w-full min-w-0" type="date" name="date" [(ngModel)]="draft.date" required />
+              <input #dateInput appUiControl class="mt-2 w-full min-w-0" type="date" name="date" [(ngModel)]="draft.date" (ngModelChange)="dateError.set(false)" [attr.aria-invalid]="dateError() ? 'true' : null" [attr.aria-describedby]="dateError() ? 'expense-date-error' : null" required />
+              @if (dateError()) { <app-control-errors errorId="expense-date-error" [explicitMessage]="text('dateInvalid')" /> }
             </label>
           </div>
           @if (members().length) {
@@ -92,5 +93,5 @@
           } @else { <p class="text-sm text-pop-muted">{{ text('noMembers') }}</p> }
         }
       </form> }
-      @if (message() && !paymentError() && !amountError() && !descriptionError()) { <app-ui-alert class="mt-4" [variant]="message() === 'saved' || message() === 'updated' ? 'success' : 'error'">{{ displayMessage(message()) }}</app-ui-alert> }
+      @if (message() && !paymentError() && !amountError() && !descriptionError() && !dateError()) { <app-ui-alert class="mt-4" [variant]="message() === 'saved' || message() === 'updated' ? 'success' : 'error'">{{ displayMessage(message()) }}</app-ui-alert> }
     </section>
