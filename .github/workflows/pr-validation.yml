@@ -118,3 +118,14 @@ jobs:
           name: navigation-touch-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/navigation-touch-media
           if-no-files-found: error
+      - name: Capture Groupes width for QA-04
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Groupes') && contains(github.event.pull_request.title, 'QA-04')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/groups-width-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/ux-v2-groups.spec.mjs --grep=G1-QA04 --project=desktop --project=mobile --project=petit-mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Groupes') && contains(github.event.pull_request.title, 'QA-04') && always()
+        with:
+          name: groups-width-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/groups-width-media
+          if-no-files-found: error

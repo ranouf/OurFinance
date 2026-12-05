@@ -3,6 +3,21 @@ import { email, password } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, testInfo) => {
+  test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name));
+  await login(page);
+  await page.goto('/groups');
+  await expect(page.locator('app-ui-group-card').first()).toBeVisible();
+  await page.locator('app-ui-group-card').first().evaluate(card => {
+    card.querySelector('strong').textContent = 'Famille validation 264';
+    card.querySelector('small').textContent = '1人のメンバー · CAD';
+    card.querySelectorAll('strong')[1].textContent = 'CA$0.00';
+  });
+  await page.screenshot({ path: testInfo.outputPath('groups-320-width.png'), fullPage: true });
+  const width = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
+  expect(width.document).toBeLessThanOrEqual(width.viewport + 1);
+});
+
 test('G1 · une icône et une couleur choisies peuvent être effacées', async ({ page }, testInfo) => {
   const address = `metadata-${crypto.randomUUID()}@example.invalid`;
   const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
