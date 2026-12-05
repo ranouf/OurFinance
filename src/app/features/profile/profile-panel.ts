@@ -3,7 +3,7 @@ import { DropdownComponent, type DropdownOption } from '../../shared/components/
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { ChangeDetectorRef, Component, Input, OnChanges, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -72,6 +72,7 @@ export class ProfilePanel implements OnChanges {
   readonly languageOptions: DropdownOption[] = [{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }, { value: 'ja', label: '日本語' }];
   @Input({ required: true }) user?: User;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
+  @Output() readonly preferencesSaved = new EventEmitter<ProfilePreferences>();
   zoneOptions: DropdownOption[] = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])].map(zone => ({ value: zone, label: zone }));
   readonly loading = signal(true);
   readonly t = t;
@@ -109,6 +110,7 @@ export class ProfilePanel implements OnChanges {
     this.busy.set(true); this.message.set(null);
     try {
       await this.service.save(user, { displayName: this.displayName, preferredLanguage: this.preferredLanguage, timeZone: this.timeZone });
+      this.preferencesSaved.emit({ displayName: this.displayName, preferredLanguage: this.preferredLanguage, timeZone: this.timeZone });
       this.message.set('profileSaved');
     } catch (error) { this.message.set(error instanceof Error && error.message === 'Préférences de profil invalides' ? 'profileInvalid' : 'profileSaveFailed'); }
     finally { this.busy.set(false); this.changeDetector.markForCheck(); }

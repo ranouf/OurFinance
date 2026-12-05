@@ -6,6 +6,7 @@ import type { User } from 'firebase/auth';
 import { ActivityService, type ActivityEntry } from '../../core/firebase/activity-service';
 import type { Group } from '../../core/firebase/group-model';
 import { locale, t, type MessageKey } from '../../shared/utils/i18n';
+import { formatActivityDate } from '../activity/activity-date';
 
 const actions: Record<string, MessageKey> = {
   expense_created: 'expenseCreated',
@@ -58,6 +59,7 @@ export class GroupOverview implements OnChanges {
   @Input({ required: true }) user!: User;
   @Input({ required: true }) firebaseApp!: FirebaseApp;
   @Input() revision = 0;
+  @Input() timeZone = 'UTC';
   readonly t = t;
   readonly entries = signal<ActivityEntry[]>([]);
   readonly busy = signal(false);
@@ -67,7 +69,7 @@ export class GroupOverview implements OnChanges {
   ngOnChanges(): void { void this.load(); }
   label(action: string): string { return t(actions[action] ?? 'activityRecorded'); }
   date(entry: ActivityEntry): string {
-    return entry.at?.toDate ? new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(entry.at.toDate()) : '';
+    return entry.at?.toDate ? formatActivityDate(entry.at.toDate(), locale(), this.timeZone, false) : '';
   }
   private async load(): Promise<void> {
     const requestId = ++this.requestId;

@@ -115,6 +115,51 @@ test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser'
   }
 });
 
+test('P1 · activité au fuseau du profil même si le navigateur est en UTC', async ({ page }, testInfo) => {
+  const address = `timezone-${crypto.randomUUID()}@example.invalid`;
+  const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+  const auth = await fetch(`${authUrl}/accounts:signUp?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: address, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const verified = await fetch(`${authUrl}/accounts:update?key=demo`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ localId, emailVerified: true }),
+  });
+  expect(verified.ok).toBe(true);
+  const groupId = `timezone-${crypto.randomUUID()}`;
+  const groupName = `Fuseau ${groupId.slice(-8)}`;
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/ourfinance-test/databases/(default)/documents`;
+  const patch = async (path, fields) => {
+    const response = await fetch(`${root}/${path}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields }),
+    });
+    expect(response.ok).toBe(true);
+  };
+  await patch(`users/${localId}`, { displayName: { stringValue: 'Camille' },
+    preferredLanguage: { stringValue: 'fr' }, timeZone: { stringValue: 'America/Toronto' } });
+  await patch(`groups/${groupId}`, { name: { stringValue: groupName }, currencyCode: { stringValue: 'CAD' },
+    ownerId: { stringValue: localId }, status: { stringValue: 'active' } });
+  await patch(`groups/${groupId}/members/${localId}`, { role: { stringValue: 'owner' }, status: { stringValue: 'active' } });
+  await patch(`users/${localId}/groupMemberships/${groupId}`, { groupId: { stringValue: groupId }, status: { stringValue: 'active' } });
+  await patch(`groups/${groupId}/activity/${crypto.randomUUID()}`, { actorId: { stringValue: localId },
+    action: { stringValue: 'expense_created' }, at: { timestampValue: '2026-12-04T16:04:00.000Z' } });
+  await login(page, address, groupName);
+  await page.goto('/groups');
+  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  const activity = page.locator('app-activity-history');
+  await expect(activity).toContainText('Dépense créée');
+  await expect(activity).toContainText('11 h 04');
+  await expect(activity).not.toContainText('16 h 04');
+  if (process.env.PR_UI_CAPTURE_DIR && ['mobile', 'desktop'].includes(testInfo.project.name)) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `profile-timezone-${testInfo.project.name}.png`), fullPage: true });
+  }
+});
+
 test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }) => {
   await login(page);
   await page.goto('/groups');

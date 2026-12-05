@@ -74,3 +74,36 @@ jobs:
           name: invitation-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/invitation-media
           if-no-files-found: error
+      - name: Capture imported balances desktop and mobile for QA-02
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Import')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/import-balance-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/qa02-import-balance.spec.mjs --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Import') && always()
+        with:
+          name: import-balance-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/import-balance-media
+          if-no-files-found: error
+      - name: Capture profile time zone on desktop and mobile
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Profil et activité')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/profile-timezone-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/ux-v2-groups.spec.mjs --grep=P1 --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Profil et activité') && always()
+        with:
+          name: profile-timezone-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/profile-timezone-media
+          if-no-files-found: error
+      - name: Capture date validation for Dépenses UI PR
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Dépenses')
+        env:
+          PR_UI_CAPTURE_DIR: ${{ runner.temp }}/expense-date-media
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/recette.spec.mjs --grep='D1 · une date vide' --project=desktop --project=mobile"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Dépenses') && always()
+        with:
+          name: expense-date-media-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/expense-date-media
+          if-no-files-found: error
