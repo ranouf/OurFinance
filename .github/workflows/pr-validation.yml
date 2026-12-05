@@ -107,11 +107,11 @@ jobs:
           name: expense-date-media-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/expense-date-media
           if-no-files-found: error
-      - name: Capture mobile Navigation touch targets for QA-03
+      - name: Capture Navigation touch targets for QA-03
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Navigation')
         env:
           PR_UI_CAPTURE_DIR: ${{ runner.temp }}/navigation-touch-media
-        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/ux-v2-dashboard.spec.mjs --grep='cible tactile' --project=mobile --project=petit-mobile"
+        run: npx firebase-tools emulators:exec --only auth,firestore --project ourfinance-test "playwright test tests/ui/ux-v2-dashboard.spec.mjs --grep='cible tactile' --project=desktop --project=mobile --project=petit-mobile"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[UI] Navigation') && always()
         with:

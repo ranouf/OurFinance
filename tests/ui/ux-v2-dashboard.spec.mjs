@@ -2,7 +2,7 @@ import { test, expect, login } from './fixtures.mjs';
 test.use({ video: 'on' });
 
 test('H1 · les liens de l’Accueil ont une cible tactile de 44 px', async ({ page }, testInfo) => {
-  test.skip(![320, 390].includes(page.viewportSize()?.width ?? 0));
+  test.skip(![320, 390, 1280].includes(page.viewportSize()?.width ?? 0));
   await login(page);
   await page.locator('header select').selectOption('famille');
   const links = [
