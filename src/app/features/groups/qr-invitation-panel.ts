@@ -17,8 +17,8 @@ import { qrInvitationText } from './qr-invitation-text';
   selector: 'app-qr-invitation-panel',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, InviteQrCode],
   template: `
-    <section class="mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7" [attr.aria-label]="text().heading">
-      <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2>
+    <section class="bg-white p-5 sm:min-h-0 sm:p-7" [class.mt-6]="!inDialog" [class.rounded-3xl]="!inDialog" [class.border]="!inDialog" [class.border-pop-border]="!inDialog" [class.shadow-sm]="!inDialog" [class.min-h-dvh]="inDialog" [attr.aria-label]="text().heading">
+      <h2 class="pr-12 text-xl font-extrabold text-pop-text">{{ text().heading }}</h2>
       <p class="mt-2 text-sm text-pop-muted">{{ text().intro }}</p>
       @if (ownedGroups().length) {
         <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="create()">
@@ -70,6 +70,7 @@ export class QrInvitationPanel implements OnChanges {
   @Input({ required: true }) user?: User;
   @Input({ required: true }) workerUrl = '';
   @Input() preferredGroupId = '';
+  @Input() inDialog = false;
   readonly text = computed(() => qrInvitationText[language()]);
   readonly busy = signal(false);
   readonly loading = signal(false);

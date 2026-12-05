@@ -202,11 +202,13 @@ export class GroupsPage {
   readonly showArchived = signal(false);
   readonly showJoin = signal(false);
   readonly showScanner = signal(false);
+  @ViewChild('inviteDialog') private inviteDialog?: ElementRef<HTMLDialogElement>;
   readonly tab = signal<'overview' | 'members' | 'categories' | 'settings'>('overview');
   readonly detailGroupId = signal('');
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
   readonly showDetail = computed(() => this.detailOpen() && !!this.detailGroup());
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
@@ -221,9 +223,21 @@ export class GroupsPage {
       this.showCreate.set(false);
       this.showJoin.set(false);
       this.tab.set('members');
-      this.focusDetail();
+      setTimeout(() => {
+        const dialog = this.inviteDialog?.nativeElement;
+        if (dialog && !dialog.open) dialog.showModal();
+      }, 0);
     }
   });
+  openInvite(groupId: string): void {
+    void this.router.navigate(['/groups'], { queryParams: { action: 'invite', group: groupId } });
+  }
+  closeInvite(): void {
+    this.inviteDialog?.nativeElement.close();
+  }
+  onInviteClosed(): void {
+    void this.router.navigate(['/groups'], { queryParams: { action: null, group: null }, queryParamsHandling: 'merge' });
+  }
   private readonly detailSelectionEffect = effect(() => {
     const target = this.pendingDetailGroupId();
     if (!target) return;

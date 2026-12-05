@@ -17,6 +17,7 @@ test('le menu + mobile donne accès aux actions sans doublons dans les pages', a
     await expect(page.getByRole('link', { name })).toBeVisible();
   }
   await capture(page, 'quick-actions', testInfo);
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'quick-actions-mobile-viewport.png') });
   await expect(page.locator('.dashboard-page .dashboard-action:visible')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: 'Créer un groupe' })).toBeHidden();
@@ -56,6 +57,15 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   });
   await login(page);
   await page.goto('/groups?action=invite&group=famille');
+  const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(inviteDialog).toBeVisible();
+  if (testInfo.project.name !== 'desktop') {
+    const bounds = await inviteDialog.boundingBox();
+    expect(bounds.x).toBe(0);
+    expect(bounds.y).toBe(0);
+    expect(bounds.width).toBe(page.viewportSize().width);
+    expect(bounds.height).toBe(page.viewportSize().height);
+  }
   await expect(page.locator('app-qr-invitation-panel')).toBeVisible();
   await page.locator('app-qr-invitation-panel form button[type=submit]').click();
   await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
@@ -65,9 +75,24 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   expect(qr.x).toBeGreaterThanOrEqual(panel.x);
   expect(qr.x + qr.width).toBeLessThanOrEqual(panel.x + panel.width);
   await capture(page, 'invite-code', testInfo);
+  if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'invite-code-mobile-viewport.png') });
+  if (testInfo.project.name !== 'desktop') {
+    await inviteDialog.getByRole('button', { name: 'Fermer la fenêtre', exact: true }).click();
+    await expect(inviteDialog).toBeHidden();
+    const memberRow = page.locator('app-group-lifecycle-panel li').filter({ has: page.getByRole('button', { name: 'Révoquer' }) });
+    const label = await memberRow.locator('strong').boundingBox();
+    const revoke = await memberRow.getByRole('button', { name: 'Révoquer' }).boundingBox();
+    expect(label.width).toBeGreaterThanOrEqual(100);
+    expect(revoke.x).toBeGreaterThan(label.x + label.width);
+    if (process.env.PR_UI_CAPTURE_DIR) {
+      await page.evaluate(() => window.scrollBy(0, 450));
+      await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `group-members-${testInfo.project.name}-viewport.png`) });
+      await page.locator('app-group-lifecycle-panel').screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `group-members-${testInfo.project.name}-card.png`) });
+    }
+  }
 });
 
-test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ page }) => {
+test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ page }, testInfo) => {
   test.skip(page.viewportSize()?.width !== 390, 'Contrôle de la navigation mobile à 390 px');
   await login(page);
   const open = page.getByRole('button', { name: 'Actions rapides' });
@@ -79,5 +104,7 @@ test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ p
   await page.getByRole('link', { name: 'Inviter des membres' }).click();
   await expect(page).toHaveURL(/\/groups\?action=invite&group=famille/);
   await expect(page.getByRole('tab', { name: 'Membres' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
   await expect(page.locator('app-qr-invitation-panel')).toBeVisible();
+  await capture(page, 'invite-fullscreen', testInfo);
 });
