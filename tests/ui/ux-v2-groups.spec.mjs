@@ -168,7 +168,7 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toHaveCount(0);
   if (page.viewportSize().width >= 1024) {
-    await expect(page.getByRole('heading', { name: 'Mes groupes' }).locator('..').locator('..').getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+    await expect(page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
     await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
   }
   if (page.viewportSize().width < 1024) {

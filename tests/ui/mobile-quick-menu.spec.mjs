@@ -80,10 +80,10 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   await capture(page, 'invite-code', testInfo);
   if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'invite-code-mobile-viewport.png') });
   await page.locator('#qrGroup').click();
-  await page.getByRole('option', { name: /Voyage recette/ }).click();
+  await page.locator('app-qr-invitation-panel').getByRole('option', { name: /Voyage recette/ }).click();
   await expect(page.getByTestId('invitation-short-code')).toHaveText('B4E82C');
   await page.locator('#qrGroup').click();
-  await page.getByRole('option', { name: /Famille recette/ }).click();
+  await page.locator('app-qr-invitation-panel').getByRole('option', { name: /Famille recette/ }).click();
   await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
   expect(createdFor).toEqual(['famille', 'voyage']);
   if (testInfo.project.name !== 'desktop') {
