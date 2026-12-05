@@ -7,11 +7,11 @@
       @if (!loading() && !loadError()) {
         <ul class="mt-4 divide-y divide-pop-border">
           @for (member of activeMembers(); track member.userId) {
-            <li class="flex flex-wrap items-center gap-3 py-3">
+            <li class="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 py-3">
               <span class="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-pop-lavender font-black text-pop-primary-dark shadow-sm" aria-hidden="true">{{ initial(member) }}</span>
               <span class="min-w-0 flex-1"><strong class="block break-words">{{ label(member) }}</strong><small class="text-pop-muted">{{ member.role === 'owner' ? text().owner : text().member }}</small></span>
               @if (canManage() && member.role !== 'owner') {
-                <app-ui-button variant="secondary"  type="button" [disabled]="busy()" (click)="pending.set({ kind: 'revoke', memberId: member.userId })">{{ text().revoke }}</app-ui-button>
+                <button class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-pop-border bg-white text-pop-muted focus-visible:outline-2 focus-visible:outline-pop-primary disabled:opacity-50" type="button" [attr.aria-label]="text().revoke + ' ' + label(member)" [disabled]="busy()" (click)="pending.set({ kind: 'revoke', memberId: member.userId })"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
               }
             </li>
           } @empty { <li class="py-3 text-sm text-pop-muted">{{ text().empty }}</li> }

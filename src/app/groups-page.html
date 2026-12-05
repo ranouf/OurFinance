@@ -71,7 +71,7 @@
               @else { <div class="mt-4 flex flex-wrap gap-2"><a class="rounded-xl bg-pop-lavender px-4 py-3 text-sm font-bold text-pop-primary-dark" routerLink="/expenses" [queryParams]="{ group: group.id }">{{ t('navExpenses') }}</a><a class="rounded-xl bg-pop-lavender px-4 py-3 text-sm font-bold text-pop-primary-dark" routerLink="/balances">{{ t('settleAction') }}</a></div> }
               @if (app.firebaseApp && app.auth?.user(); as user) { <app-activity-history [groups]="[group]" [preferredGroupId]="group.id" [showGroupSelector]="false" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" /> }
             } @else if (tab() === 'members') {
-              @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <app-group-lifecycle-panel [group]="group" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onInvitationJoined()" />@if (group.status === 'active') { <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl" /> } }
+              @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <app-group-lifecycle-panel [group]="group" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onInvitationJoined()" />@if (group.status === 'active' && group.ownerId === user.uid) { <button class="mt-4 min-h-11 rounded-xl bg-pop-primary px-5 py-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-pop-primary-dark" type="button" (click)="openInvite(group.id)">{{ t('inviteQrAction') }}</button> } }
             } @else if (tab() === 'categories') {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { @if (group.status === 'active') { <app-category-manager [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onCategoryChanged()" /> } @else { <app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert> } }
             } @else {
@@ -83,4 +83,12 @@
     </div>
   }
   @if (app.message() && !app.groupsError()) { <app-ui-alert variant="error">{{ app.message() }}</app-ui-alert> }
+  <dialog #inviteDialog class="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-y-auto overscroll-contain border-0 bg-white p-0 text-pop-text backdrop:bg-pop-text/60 sm:m-auto sm:h-[min(90dvh,52rem)] sm:w-[min(94vw,48rem)] sm:rounded-3xl" [attr.aria-label]="t('inviteQrAction')" (close)="onInviteClosed()">
+    <div class="sticky top-0 z-20 h-0"><button class="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-pop-background text-pop-text focus-visible:outline-2 focus-visible:outline-pop-primary sm:right-6 sm:top-6" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeInvite()"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></div>
+    @if (detailGroup(); as group) {
+      @if (group.status === 'active' && app.workerUrl && app.auth?.user(); as user) {
+        <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl" [inDialog]="true" />
+      }
+    }
+  </dialog>
 </div>
