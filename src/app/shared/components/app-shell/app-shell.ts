@@ -48,7 +48,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
               @if (compactGroupsHeader) {
                 <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               } @else {
-                <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
+                <a class="flex min-h-11 items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               }
               @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span> }
               @if (groups.length) {
@@ -68,9 +68,9 @@ class NavIcon { @Input({ required: true }) name = ''; }
                   <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pop-coral font-black text-white" aria-hidden="true">{{ userInitial }}</span>
                 </summary>
                 <div class="absolute right-0 top-full z-50 mt-2 min-w-44 max-[195px]:min-w-0 max-[195px]:w-[calc(100vw-2rem)] rounded-2xl border border-pop-border bg-white p-2 shadow-xl">
-                  <a class="block rounded-xl px-3 py-2 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/account/profile">{{ t('navAccount') }}</a>
-                  <a class="block rounded-xl px-3 py-2 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/account/preferences">{{ t('preferences') }}</a>
-                  <button class="block w-full rounded-xl px-3 py-2 text-left text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="signOut.emit()">{{ t('logout') }}</button>
+                  <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/account/profile">{{ t('navAccount') }}</a>
+                  <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/account/preferences">{{ t('preferences') }}</a>
+                  <button class="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="signOut.emit()">{{ t('logout') }}</button>
                 </div>
               </details>
             </div>
