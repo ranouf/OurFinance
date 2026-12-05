@@ -215,6 +215,7 @@ export class App implements OnInit, OnDestroy {
   private groupLoadVersion = 0;
   private activeUserId: string | null = null;
   readonly expenseRevision = signal(0);
+  readonly profileTimeZone = signal(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
   readonly editingExpense = signal<{ groupId: string; entry: ExpenseHistoryEntry } | undefined>(undefined);
   readonly categoryRevision = signal(0);
   readonly settlementRevision = signal(0);
@@ -240,7 +241,10 @@ export class App implements OnInit, OnDestroy {
             void import('./core/firebase/profile-service')
               .then(({ ProfileService }) => new ProfileService(app).load(user))
               .then(profile => {
-                if (this.auth?.user()?.uid === user.uid) setLanguage(profile.preferredLanguage);
+                if (this.auth?.user()?.uid === user.uid) {
+                  setLanguage(profile.preferredLanguage);
+                  this.profileTimeZone.set(profile.timeZone);
+                }
               })
               .catch(() => { /* La langue du navigateur reste disponible hors ligne. */ });
           }
@@ -415,6 +419,7 @@ export class App implements OnInit, OnDestroy {
     finally { this.busy.set(false); }
   }
   private clearSessionData(): void {
+    this.profileTimeZone.set(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     this.groupLoadVersion++;
     this.groupCreateFailed.set(false);
     this.balanceRequestId++;
