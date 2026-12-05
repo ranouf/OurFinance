@@ -34,10 +34,6 @@ button:disabled { cursor: not-allowed; }
 @media (max-width: 639px) {
   .dashboard-greeting { margin-bottom: .9rem; }
   .dashboard-summary-grid > section { min-height: 0; }
-  .dashboard-page .dashboard-action { min-height: 7.2rem; flex-direction: column; justify-content: center; gap: .55rem; border: 0; border-radius: 1.25rem; padding: .6rem .3rem; box-shadow: none; text-align: center; }
-  .dashboard-page .dashboard-action strong { max-width: 11ch; font-size: clamp(.65rem, 2.8vw, .85rem); line-height: 1.15; }
-  .dashboard-page .dashboard-action-icon { width: 2.7rem; height: 2.7rem; }
-  .dashboard-page .dashboard-action-qr { display: none; }
 }
 .dashboard-action:hover { transform: translateY(-3px); box-shadow: 0 13px 26px #6a52ca38, inset 0 1px 0 #ffffffb8; }
 .dashboard-action:focus-visible { outline: 3px solid var(--color-pop-primary-dark); outline-offset: 3px; }

@@ -83,7 +83,16 @@ class NavIcon { @Input({ required: true }) name = ''; }
           <div class="mx-auto grid max-w-lg grid-cols-5 max-[240px]:grid-cols-2 gap-1">
             <a class="pop-bottom-link" routerLink="/dashboard" routerLinkActive="pop-bottom-active"><app-nav-icon name="home" />{{ t('navHome') }}</a>
             <a class="pop-bottom-link" routerLink="/groups" routerLinkActive="pop-bottom-active"><app-nav-icon name="groups" />{{ t('navGroups') }}</a>
-            <a class="pop-bottom-link" [routerLink]="hasGroups ? '/expenses' : '/groups'" [queryParams]="hasGroups ? { group: selectedGroupId, action: 'add' } : { action: 'create' }" [attr.aria-label]="hasGroups ? t('addExpenseAction') : t('createGroup')"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-pop-coral text-white shadow-md" aria-hidden="true"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg></span></a>
+            <details #quickMenu class="pop-bottom-quick-menu relative flex items-center justify-center">
+              <summary role="button" class="flex min-h-12 cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-pop-primary-dark [&::-webkit-details-marker]:hidden" [attr.aria-label]="t('quickActions')" [attr.aria-expanded]="quickMenu.open"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-pop-coral text-white shadow-md" aria-hidden="true"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+              <div class="absolute bottom-[calc(100%+1rem)] left-1/2 z-50 w-[min(19rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[1.4rem] border border-pop-border bg-white p-2 text-pop-text shadow-[0_18px_50px_#30275240]" [attr.aria-label]="t('quickActions')">
+                @if (hasGroups) { <a class="pop-quick-action" routerLink="/expenses" [queryParams]="{ group: selectedGroupId, action: 'add' }" (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-peach text-pop-coral"><app-nav-icon name="expenses" /></span>{{ t('addExpenseAction') }}</a> }
+                <a class="pop-quick-action" routerLink="/groups" [queryParams]="{ action: 'create' }" (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-lavender text-pop-primary-dark"><app-nav-icon name="groups" /></span>{{ t('createGroup') }}</a>
+                <a class="pop-quick-action" routerLink="/groups" [queryParams]="{ action: 'join' }" (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-lavender text-pop-primary-dark"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="15" y="2" width="7" height="7" rx="1"/><rect x="2" y="15" width="7" height="7" rx="1"/><path d="M15 15h3v3h-3zM22 15v3h-3M15 22h3m4-3v3h-3"/></svg></span>{{ t('joinGroupAction') }}</a>
+                @if (hasGroups) { <a class="pop-quick-action" routerLink="/balances" [queryParams]="{ view: 'form' }" (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-mint-soft text-pop-primary-dark"><app-nav-icon name="balances" /></span>{{ t('recordSettlementAction') }}</a> }
+                @if (canInvite) { <a class="pop-quick-action" routerLink="/groups" [queryParams]="{ action: 'invite', group: selectedGroupId }" (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-peach text-pop-primary-dark"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m4-6v8m-4-4h8"/></svg></span>{{ t('inviteQrAction') }}</a> }
+              </div>
+            </details>
             <a class="pop-bottom-link" routerLink="/expenses" routerLinkActive="pop-bottom-active"><app-nav-icon name="expenses" />{{ t('navExpenses') }}</a>
             <a class="pop-bottom-link" routerLink="/statistics" routerLinkActive="pop-bottom-active"><app-nav-icon name="statistics" />{{ t('navStatistics') }}</a>
           </div>
@@ -102,6 +111,10 @@ class NavIcon { @Input({ required: true }) name = ''; }
     .pop-bottom-link app-nav-icon { display:flex; }
     .pop-bottom-active { color:var(--color-pop-primary-dark); }
     .pop-bottom-link:focus-visible { outline:2px solid var(--color-pop-primary); outline-offset:2px; }
+    .pop-quick-action { display:flex; align-items:center; gap:.75rem; min-height:3.25rem; border-radius:1rem; padding:.35rem .6rem; font-size:.875rem; font-weight:800; color:var(--color-pop-text); }
+    .pop-quick-action:hover, .pop-quick-action:focus-visible { background:var(--color-pop-lavender); outline:none; }
+    .pop-quick-action:focus-visible { box-shadow:inset 0 0 0 2px var(--color-pop-primary); }
+    .pop-quick-action-icon { display:flex; width:2.4rem; height:2.4rem; flex:none; align-items:center; justify-content:center; border-radius:.85rem; }
     .pop-header-search { display:flex; align-items:center; gap:.5rem; min-width:0; width:100%; max-width:18rem; min-height:2.75rem; border:1px solid var(--color-pop-border); border-radius:999px; background:white; padding:0 .8rem; box-shadow:0 4px 12px #6455ec14; }
     .pop-header-search:focus-within, .pop-group-picker:focus-within { outline:2px solid var(--color-pop-primary); outline-offset:2px; }
     .pop-header-search svg { width:1.1rem; height:1.1rem; flex:none; color:var(--color-pop-primary-dark); }
@@ -117,6 +130,7 @@ export class AppShell {
   @Input() signedIn = false;
   @Input() dashboardLayout = false;
   @Input() hasGroups = false;
+  @Input() canInvite = false;
   @Input() userInitial = '?';
   @Input() userName = '';
   @Input() pageTitle = '';
@@ -128,6 +142,7 @@ export class AppShell {
   @Output() groupSelected = new EventEmitter<string>();
   @Output() searchRequested = new EventEmitter<string>();
   @ViewChild('profileMenu') profileMenu?: ElementRef<HTMLDetailsElement>;
+  @ViewChild('quickMenu') quickMenu?: ElementRef<HTMLDetailsElement>;
   readonly t = t;
   searchText = '';
   onSearchInput(event: Event): void { this.searchText = (event.target as HTMLInputElement).value; }
@@ -136,8 +151,12 @@ export class AppShell {
   @HostListener('document:click', ['$event']) closeMenuOutside(event: MouseEvent): void {
     const menu = this.profileMenu?.nativeElement;
     if (menu && !menu.contains(event.target as Node)) menu.open = false;
+    const quickMenu = this.quickMenu?.nativeElement;
+    if (quickMenu && !quickMenu.contains(event.target as Node)) quickMenu.open = false;
   }
   @HostListener('document:keydown.escape') closeMenuOnEscape(): void {
     if (this.profileMenu?.nativeElement) this.profileMenu.nativeElement.open = false;
+    if (this.quickMenu?.nativeElement?.open) { this.quickMenu.nativeElement.open = false; this.quickMenu.nativeElement.querySelector('summary')?.focus(); }
   }
+  closeQuickMenu(): void { if (this.quickMenu?.nativeElement) this.quickMenu.nativeElement.open = false; }
 }

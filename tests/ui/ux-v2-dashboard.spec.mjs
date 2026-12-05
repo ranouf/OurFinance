@@ -167,7 +167,8 @@ test('D2b · quitter le formulaire demande de conserver ou abandonner le brouill
 test('D3 · le bouton central mobile ouvre le formulaire du groupe actif', async ({ page }) => {
   test.skip(page.viewportSize()?.width > 390, 'Navigation basse mobile seulement');
   await login(page);
-  await page.getByRole('navigation', { name: 'Navigation principale' }).last().getByRole('link', { name: 'Ajouter une dépense' }).click();
+  await page.getByRole('navigation', { name: 'Navigation principale' }).last().getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/expenses\?.*group=famille.*action=add/);
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible();
 });
@@ -176,17 +177,28 @@ test('D3b · le bouton central rouvre le formulaire depuis l’historique mobile
   test.skip(page.viewportSize()?.width > 390, 'Navigation basse mobile seulement');
   await login(page);
   await page.goto('/expenses');
-  const add = page.getByRole('navigation', { name: 'Navigation principale' }).last().getByRole('link', { name: 'Ajouter une dépense' });
-  await add.click();
+  const openActions = page.getByRole('navigation', { name: 'Navigation principale' }).last().getByRole('button', { name: 'Actions rapides' });
+  await openActions.click();
+  await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible();
   await page.getByRole('button', { name: /Dépenses/ }).filter({ visible: true }).first().click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeHidden();
-  await add.click();
+  await openActions.click();
+  await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible();
 });
 
 test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async ({ page }) => {
   await login(page);
+  if (page.viewportSize().width < 640) {
+    const trigger = page.getByRole('button', { name: 'Actions rapides' });
+    await trigger.click();
+    await expect(page.getByRole('link', { name: 'Inviter des membres' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('link', { name: 'Inviter des membres' })).toBeHidden();
+    await expect(trigger).toBeFocused();
+    return;
+  }
   const trigger = page.getByRole('button', { name: 'Inviter des membres' });
   await trigger.click();
   await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
@@ -197,6 +209,11 @@ test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async 
 
 test('D7 · un membre voit pourquoi l’invitation est indisponible', async ({ page }) => {
   await login(page, 'alex@example.invalid');
+  if (page.viewportSize().width < 640) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await expect(page.getByRole('link', { name: 'Inviter des membres' })).toHaveCount(0);
+    return;
+  }
   const invite = page.getByRole('link', { name: /Inviter des membres/ }).filter({ visible: true }).first();
   await expect(invite).toContainText('Seul le propriétaire');
   await invite.click();
@@ -222,7 +239,7 @@ test('D4 · sans groupe, les trois parcours de démarrage restent accessibles', 
   await expect(page.getByRole('heading', { name: 'Importer mes dépenses' })).toBeVisible();
   await page.locator('#dashboard-invite-link').fill('https://example.invalid/join#invite=invalid');
   await page.getByRole('button', { name: 'Rejoindre un groupe' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Ce lien d’invitation' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Ce code ou lien d’invitation' })).toBeVisible();
   await page.getByRole('link', { name: /Créer mon premier groupe/ }).last().click();
   await expect(page).toHaveURL(/\/groups\?intent=import/);
 });
