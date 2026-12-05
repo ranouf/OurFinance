@@ -11,9 +11,9 @@
     <span class="min-w-0 flex-1 truncate">{{ selected()?.label || placeholder }}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 self-center text-pop-primary-dark"><path d="m6 9 6 6 6-6" /></svg>
   </button>
   @if (open()) {
-    <div class="absolute z-30 mt-2 w-full rounded-2xl border border-pop-border bg-white p-1.5 shadow-[0_16px_36px_#45309030]">
+    <div class="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(100dvh-6rem)] flex-col overflow-hidden rounded-2xl border border-pop-border bg-white p-1.5 shadow-[0_16px_36px_#45309030] sm:absolute sm:inset-x-0 sm:bottom-auto sm:mt-2 sm:w-full sm:max-h-none">
       @if (searchable) { <input type="search" class="mb-1 min-h-11 w-full rounded-xl border border-pop-border px-3 text-sm focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="searchLabel" [value]="searchTerm()" (input)="onSearch($event)" (keydown)="onSearchKeydown($event)" /> }
-      <div [id]="controlId + '-listbox'" role="listbox" class="max-h-64 overflow-auto">
+      <div [id]="controlId + '-listbox'" role="listbox" class="min-h-0 flex-1 overflow-auto sm:max-h-64">
       @for (option of filteredOptions(); track option.value; let index = $index) {
         <button [id]="controlId + '-option-' + index" type="button" role="option" [attr.aria-selected]="option.value === value" [disabled]="option.disabled"
           class="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary disabled:opacity-45"

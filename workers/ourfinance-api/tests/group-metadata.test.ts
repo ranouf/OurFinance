@@ -2,7 +2,7 @@ import { withBatchGet } from './batch-get-mock';
 import { test } from 'node:test';
 import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert';
 import { exportPKCS8, generateKeyPair } from 'jose';
-import { validateGroupMetadata } from '../../../src/app/core/firebase/group-metadata';
+import { validateGroupMetadata, validateGroupMetadataUpdate } from '../../../src/app/core/firebase/group-metadata';
 import { validateNewGroup, createGroup } from '../src/groups';
 import { GroupMetadataError, updateGroupMetadata } from '../src/group-metadata';
 
@@ -13,6 +13,8 @@ test('metadata uses a bounded renderable catalogue and keeps legacy creation val
   for (const metadata of [{ name: 'x', iconId: '<svg>' }, { name: 'x', color: '#fff' }, { name: 'x', description: 'x'.repeat(501) }, { name: 'x', currency: 'JPY' }]) {
     throws(() => validateGroupMetadata(metadata), /invalid_group_metadata/);
   }
+  deepStrictEqual(validateGroupMetadataUpdate({ name: 'Duplex', iconId: null, color: null }), { name: 'Duplex', iconId: null, color: null });
+  throws(() => validateGroupMetadataUpdate({ name: 'Duplex', iconId: 123 }), /invalid_group_metadata/);
   throws(() => validateNewGroup({ name: 'x', currency: 'CAD', ownerId: 'attacker' }), /Groupe invalide/);
 });
 
@@ -53,4 +55,17 @@ test('only an active owner may edit metadata, never currency', async () => {
       (error: unknown) => error instanceof GroupMetadataError && error.status === 403);
     strictEqual(denied.committed(), undefined);
   }
+});
+
+test('an owner can clear optional icon and colour without changing currency', async () => {
+  const f = await fixture();
+  await updateGroupMetadata({ name: 'Duplex', iconId: null, color: null, description: '' }, 'alice', 'group1', f.env, f.transport);
+  const write = f.committed()?.writes[0];
+  deepStrictEqual(write.updateMask.fieldPaths, ['name', 'iconId', 'color', 'description', 'updatedBy', 'updatedAt']);
+  strictEqual(write.update.fields.iconId, undefined);
+  strictEqual(write.update.fields.color, undefined);
+  strictEqual(write.update.fields.currencyCode, undefined);
+  const legacy = await fixture();
+  await updateGroupMetadata({ name: 'Duplex' }, 'alice', 'group1', legacy.env, legacy.transport);
+  deepStrictEqual(legacy.committed()?.writes[0].updateMask.fieldPaths, ['name', 'updatedBy', 'updatedAt']);
 });

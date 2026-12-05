@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import { validateInviteLink } from './pending-invite';
 
-export interface QrInviteCreated { readonly invitationId: string; readonly link: string; readonly expiresAt: string; }
+export interface QrInviteCreated { readonly invitationId: string; readonly link: string; readonly code: string; readonly expiresAt: string; }
 export interface QrInvitePreview { readonly groupName: string; readonly currency: string; readonly expiresAt: string; }
 export interface QrInviteEntry { readonly invitationId: string; readonly status: string; readonly expiresAt: string; readonly targetEmail: string | null; }
 export interface QrInviteList { readonly invitations: QrInviteEntry[]; readonly nextPageToken: string | null; }
@@ -34,8 +34,9 @@ export class QrInvitationService {
     return await response.json() as T;
   }
 
-  async create(user: User, groupId: string, targetEmail?: string): Promise<QrInviteCreated> {
-    const result = await this.request<QrInviteCreated>(user, `/groups/${encodeURIComponent(groupId)}/qr-invitations`, 'POST', targetEmail ? { targetEmail } : {});
+  async create(user: User, groupId: string): Promise<QrInviteCreated> {
+    const result = await this.request<QrInviteCreated>(user, `/groups/${encodeURIComponent(groupId)}/qr-invitations`, 'POST', {});
+    if (!/^[A-F0-9]{6}$/.test(result.code)) throw new QrInviteRequestError(503, 'invalid_invitation_code');
     return { ...result, link: validateInviteLink(result.link, this.origin()) };
   }
 
