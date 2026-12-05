@@ -149,7 +149,10 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toHaveCount(0);
   if (page.viewportSize().width >= 1024) await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
 });

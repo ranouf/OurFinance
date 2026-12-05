@@ -63,11 +63,51 @@ test('QR invitation stores only a hash and a server-only lookup, expires after 2
   strictEqual(invite['targetEmail'].stringValue, 'guest@example.com');
   strictEqual(invite['maxUses'].integerValue, '1');
   strictEqual(Date.parse(created.expiresAt) - Date.now() > 23 * 60 * 60 * 1000, true);
-  strictEqual(f.commits[0].length, 2);
+  strictEqual(f.commits[0].length, 3);
   strictEqual([...f.docs.keys()].some(path => path.startsWith('invitationTokens/')), true);
   strictEqual(JSON.stringify([...f.docs.values()]).includes(created.token), false);
   await rejects(createQrInvitation({}, 'outsider', 'g1', f.env, f.transport), (error: unknown) => error instanceof QrInvitationError && error.code === 'owner_required');
   deepStrictEqual(f.rollbacks, ['synthetic-transaction']);
+});
+
+test('QR and short code use the same single-use invitation', async () => {
+  const f = await fixture();
+  const created = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
+  strictEqual(/^[A-F0-9]{6}$/.test(created.code), true);
+  strictEqual(f.docs.has(`invitationCodes/${created.code}`), true);
+  strictEqual((await previewQrInvitation(created.code, 'guest', 'guest@example.com', f.env, f.transport)).groupName, 'Fictional group');
+  strictEqual(await acceptQrInvitation(created.code, 'guest', 'guest@example.com', f.env, f.transport), 'g1');
+  strictEqual(f.docs.has(`invitationCodes/${created.code}`), false);
+  await rejects(previewQrInvitation(created.token, 'other', 'other@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_unavailable');
+});
+
+test('three wrong short codes limit guesses for fifteen minutes', async () => {
+  const f = await fixture();
+  for (const attempt of ['FFFFFF', 'EEEEEE']) {
+    await rejects(previewQrInvitation(attempt, 'guest', 'guest@example.com', f.env, f.transport),
+      (error: unknown) => error instanceof QrInvitationError && error.status === 403);
+  }
+  await rejects(previewQrInvitation('DDDDDD', 'guest', 'guest@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.status === 429);
+  const created = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
+  await rejects(previewQrInvitation(created.code, 'guest', 'guest@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.status === 429);
+});
+
+test('a revoked or expired invitation also rejects its short code', async () => {
+  const f = await fixture();
+  const revoked = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
+  await revokeQrInvitation(revoked.invitationId, 'owner', 'g1', f.env, f.transport);
+  strictEqual(f.docs.has(`invitationCodes/${revoked.code}`), false);
+  await rejects(previewQrInvitation(revoked.code, 'guest', 'guest@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_unavailable');
+  const old = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
+  f.docs.get(`groups/g1/invitations/${old.invitationId}`)!['expiresAt'] = { timestampValue: '2020-01-01T00:00:00.000Z' };
+  await rejects(previewQrInvitation(old.code, 'other', 'other@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_expired');
+  await listQrInvitations('g1', 'owner', f.env, '', f.transport);
+  strictEqual(f.docs.has(`invitationCodes/${old.code}`), false);
 });
 
 test('V1 QR invitations support two groups while preserving owner checks and isolated preview', async () => {
@@ -104,7 +144,7 @@ test('preview is read-only; acceptance creates one member, replay and outsiders 
   strictEqual(f.commits.length, beforePreview);
   await rejects(previewQrInvitation(created.token, 'guest', 'guest@example.com', { ...f.env, QR_INVITATION_POC_GROUP_ID: 'g2' }, f.transport), (error: unknown) => error instanceof QrInvitationError && error.status === 403);
   strictEqual(await acceptQrInvitation(created.token, 'guest', 'guest@example.com', f.env, f.transport), 'g1');
-  strictEqual(f.commits[1].length, 4);
+  strictEqual(f.commits[1].length, 5);
   strictEqual(f.docs.get('groups/g1/members/guest')?.role.stringValue, 'member');
   strictEqual([...f.docs.keys()].some(path => path.startsWith('invitationTokens/')), false);
   await rejects(acceptQrInvitation(created.token, 'other', 'other@example.com', f.env, f.transport), (error: unknown) => error instanceof QrInvitationError && error.status === 403);
@@ -147,7 +187,7 @@ test('owner listing expires a bounded invitation and removes its server-only tok
   strictEqual(listed.invitations[0].status, 'expired');
   strictEqual(f.docs.get(`groups/g1/invitations/${created.invitationId}`)?.status.stringValue, 'expired');
   strictEqual([...f.docs.keys()].some(path => path.startsWith('invitationTokens/')), false);
-  strictEqual(f.commits[1].length, 2);
+  strictEqual(f.commits[1].length, 3);
   await rejects(previewQrInvitation(created.token, 'guest', 'guest@example.com', f.env, f.transport),
     (error: unknown) => error instanceof QrInvitationError && error.status === 403);
 });
