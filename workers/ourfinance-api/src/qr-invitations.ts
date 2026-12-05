@@ -97,20 +97,19 @@ async function resolvedInvitation(db: Awaited<ReturnType<typeof store>>, token: 
   return { groupId, invitationId, group, invitation, hash: value(invitation, 'tokenHash') ?? hash, shortCode: value(invitation, 'shortCode'), expiresAt };
 }
 
-async function resolveWithCodeLimit(db: Awaited<ReturnType<typeof store>>, token: string, uid: string, transaction?: string) {
-  if (!codePattern.test(token)) return resolvedInvitation(db, token, transaction);
+async function resolveWithCodeLimit(db: Awaited<ReturnType<typeof store>>, token: string, uid: string) {
+  if (!codePattern.test(token)) return resolvedInvitation(db, token);
   const path = `invitationCodeAttempts/${uid}`;
-  const attempts = await db.read(path, transaction);
+  const attempts = await db.read(path);
   const windowEnd = value(attempts, 'windowEnd');
   const activeWindow = !!windowEnd && !expired(windowEnd);
   if (activeWindow && count(attempts, 'failures') >= 3) throw new QrInvitationError(429, 'code_rate_limited');
-  try { return await resolvedInvitation(db, token, transaction); }
+  try { return await resolvedInvitation(db, token); }
   catch (error) {
     if (!(error instanceof QrInvitationError) || error.code !== 'invitation_unavailable') throw error;
     const failures = activeWindow ? count(attempts, 'failures') + 1 : 1;
     const until = activeWindow ? windowEnd! : new Date(Date.now() + 15 * 60 * 1000).toISOString();
     // A transaction makes the counter atomic across simultaneous guesses.
-    if (transaction) throw error;
     await withTransaction(db, async tx => {
       const current = await db.read(path, tx);
       const end = value(current, 'windowEnd');
@@ -137,20 +136,20 @@ export async function createQrInvitation(input: unknown, uid: string, groupId: s
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = [...crypto.getRandomValues(new Uint8Array(3))].map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
     try { return await withTransaction(db, async transaction => {
-    const group = await db.read(`groups/${groupId}`, transaction);
-    const owner = await db.read(`groups/${groupId}/members/${uid}`, transaction);
-    if (value(group, 'status') !== 'active' || value(owner, 'status') !== 'active' || value(owner, 'role') !== 'owner') throw new QrInvitationError(403, 'owner_required');
-    const fields: Record<string, unknown> = {
-      tokenHash: string(hash), shortCode: string(code), status: string('active'), createdBy: string(uid), createdAt: { timestampValue: now.toISOString() },
-      expiresAt: { timestampValue: expiresAt }, maxUses: { integerValue: '1' },
-    };
-    if (target) fields['targetEmail'] = string(target);
-    await db.commit(transaction, [
-      { update: { name: `${db.root}/groups/${groupId}/invitations/${invitationId}`, fields }, currentDocument: { exists: false } },
-      { update: { name: `${db.root}/invitationTokens/${hash}`, fields: { groupId: string(groupId), invitationId: string(invitationId), expiresAt: { timestampValue: expiresAt } } }, currentDocument: { exists: false } },
-      { update: { name: `${db.root}/invitationCodes/${code}`, fields: { groupId: string(groupId), invitationId: string(invitationId), expiresAt: { timestampValue: expiresAt } } }, currentDocument: { exists: false } },
-    ]);
-    return { token, code, invitationId, expiresAt };
+      const group = await db.read(`groups/${groupId}`, transaction);
+      const owner = await db.read(`groups/${groupId}/members/${uid}`, transaction);
+      if (value(group, 'status') !== 'active' || value(owner, 'status') !== 'active' || value(owner, 'role') !== 'owner') throw new QrInvitationError(403, 'owner_required');
+      const fields: Record<string, unknown> = {
+        tokenHash: string(hash), shortCode: string(code), status: string('active'), createdBy: string(uid), createdAt: { timestampValue: now.toISOString() },
+        expiresAt: { timestampValue: expiresAt }, maxUses: { integerValue: '1' },
+      };
+      if (target) fields['targetEmail'] = string(target);
+      await db.commit(transaction, [
+        { update: { name: `${db.root}/groups/${groupId}/invitations/${invitationId}`, fields }, currentDocument: { exists: false } },
+        { update: { name: `${db.root}/invitationTokens/${hash}`, fields: { groupId: string(groupId), invitationId: string(invitationId), expiresAt: { timestampValue: expiresAt } } }, currentDocument: { exists: false } },
+        { update: { name: `${db.root}/invitationCodes/${code}`, fields: { groupId: string(groupId), invitationId: string(invitationId), expiresAt: { timestampValue: expiresAt } } }, currentDocument: { exists: false } },
+      ]);
+      return { token, code, invitationId, expiresAt };
     }); }
     catch (error) {
       if (!(error instanceof QrInvitationError) || error.status !== 409 || attempt === 4) throw error;

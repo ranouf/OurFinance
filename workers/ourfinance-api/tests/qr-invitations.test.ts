@@ -82,6 +82,16 @@ test('QR and short code use the same single-use invitation', async () => {
     (error: unknown) => error instanceof QrInvitationError && error.code === 'invitation_unavailable');
 });
 
+test('a create conflict retries with a fresh short code without leaving a partial invitation', async () => {
+  const f = await fixture();
+  f.conflict();
+  const created = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
+  strictEqual(f.rollbacks.length, 1);
+  strictEqual(f.docs.has(`groups/g1/invitations/${created.invitationId}`), true);
+  strictEqual(f.docs.has(`invitationCodes/${created.code}`), true);
+  strictEqual(f.commits.length, 1);
+});
+
 test('three wrong short codes limit guesses for fifteen minutes', async () => {
   const f = await fixture();
   for (const attempt of ['FFFFFF', 'EEEEEE']) {
@@ -93,6 +103,14 @@ test('three wrong short codes limit guesses for fifteen minutes', async () => {
   const created = await createQrInvitation({}, 'owner', 'g1', f.env, f.transport);
   await rejects(previewQrInvitation(created.code, 'guest', 'guest@example.com', f.env, f.transport),
     (error: unknown) => error instanceof QrInvitationError && error.status === 429);
+});
+
+test('a code attempt window expires before fresh guesses are counted', async () => {
+  const f = await fixture();
+  f.docs.set('invitationCodeAttempts/guest', { failures: { integerValue: '3' }, windowEnd: { timestampValue: '2020-01-01T00:00:00.000Z' } });
+  await rejects(previewQrInvitation('FFFFFF', 'guest', 'guest@example.com', f.env, f.transport),
+    (error: unknown) => error instanceof QrInvitationError && error.status === 403);
+  strictEqual(f.docs.get('invitationCodeAttempts/guest')?.failures.integerValue, '1');
 });
 
 test('a revoked or expired invitation also rejects its short code', async () => {

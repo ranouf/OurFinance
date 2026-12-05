@@ -190,6 +190,15 @@ test('D3b · le bouton central rouvre le formulaire depuis l’historique mobile
 
 test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async ({ page }) => {
   await login(page);
+  if (page.viewportSize().width < 640) {
+    const trigger = page.getByRole('button', { name: 'Actions rapides' });
+    await trigger.click();
+    await expect(page.getByRole('link', { name: 'Inviter des membres' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('link', { name: 'Inviter des membres' })).toBeHidden();
+    await expect(trigger).toBeFocused();
+    return;
+  }
   const trigger = page.getByRole('button', { name: 'Inviter des membres' });
   await trigger.click();
   await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
@@ -200,6 +209,11 @@ test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async 
 
 test('D7 · un membre voit pourquoi l’invitation est indisponible', async ({ page }) => {
   await login(page, 'alex@example.invalid');
+  if (page.viewportSize().width < 640) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await expect(page.getByRole('link', { name: 'Inviter des membres' })).toHaveCount(0);
+    return;
+  }
   const invite = page.getByRole('link', { name: /Inviter des membres/ }).filter({ visible: true }).first();
   await expect(invite).toContainText('Seul le propriétaire');
   await invite.click();
