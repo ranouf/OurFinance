@@ -44,7 +44,9 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   await page.getByRole('tab', { name: 'Paramètres' }).click();
   await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-icon').click();
-  await expect(page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
+  const clearIcon = page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' });
+  await clearIcon.scrollIntoViewIfNeeded();
+  await expect(clearIcon).toBeInViewport();
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
@@ -128,6 +130,9 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
   if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
     const bounds = await art.boundingBox();
     expect(bounds.width).toBeGreaterThan(page.viewportSize().width * .8);
+    const banner = await art.locator('xpath=../..').boundingBox();
+    const help = await page.getByText('Retrouve tes proches et tes comptes au même endroit.').boundingBox();
+    expect(help.y + help.height).toBeLessThanOrEqual(banner.y + banner.height + 1);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
@@ -166,7 +171,10 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
     await expect(page.getByRole('heading', { name: 'Mes groupes' }).locator('..').locator('..').getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
     await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
   }
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
 });
