@@ -1,23 +1,30 @@
 <main class="mx-auto max-w-6xl text-pop-text">
-  @if (viewForm()) { <a class="flex min-h-11 items-center font-bold text-pop-primary-dark lg:hidden" routerLink="/balances">← {{ text('back') }}</a> }
-  <header [class.mobile-hidden]="viewForm()">
-    @if (app.selectedGroup(); as group) { <p class="text-sm font-bold text-pop-muted">{{ group.name }} · {{ group.currency }}</p> }
-    <h1 class="text-3xl font-black">{{ text('title') }}</h1>
-    <p class="mt-1 text-pop-muted">{{ text('intro') }}</p>
+  <header class="balances-hero">
+    <picture class="balances-hero-art" aria-hidden="true">
+      <source media="(max-width: 767px)" srcset="/illustrations/balances-scooter-mobile-landscape.png" width="1942" height="809" />
+      <img src="/illustrations/balances-scooter-desktop-v2.webp" width="2159" height="728" alt="" fetchpriority="high" />
+    </picture>
+    <div class="balances-hero-copy">
+      @if (app.selectedGroup(); as group) { <p class="balances-hero-group">{{ group.name }} · {{ group.currency }}</p> }
+      <h1 class="text-3xl font-black">{{ text('title') }}</h1>
+      <p class="mt-1">{{ text('intro') }}</p>
+    </div>
   </header>
   @if (app.firebaseApp && app.auth?.user(); as user) {
     @if (app.groups().length) {
       <div class="balance-layout">
-        <div class="balance-overview" [class.mobile-hidden]="viewForm()">
+        <div class="balance-overview">
           <app-balance-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()">
             @if (app.workerUrl) { <app-settlement-history class="balance-history" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.settlementRevision()" /> }
           </app-balance-summary>
-          @if (app.workerUrl) { <a class="mobile-record mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-pop-primary px-5 font-extrabold text-white lg:hidden" routerLink="/balances" [queryParams]="{ view: 'form' }">{{ text('record') }}</a> }
         </div>
         @if (app.workerUrl) {
-          <div id="settlement-form" [class.mobile-hidden]="!viewForm()"><app-settlement-form [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (saved)="app.onSettlementSaved()" /></div>
+          @if (isDesktop()) { <div id="settlement-form"><app-settlement-form [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (saved)="app.onSettlementSaved()" /></div> }
         } @else { <app-ui-alert variant="info" class="mt-6">{{ text('unavailable') }}</app-ui-alert> }
       </div>
     } @else { <app-ui-alert variant="info" class="mt-5">{{ text('noGroup') }}</app-ui-alert> }
   }
 </main>
+<dialog #settlementDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-5.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white p-0 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,40rem)] sm:rounded-3xl sm:bg-pop-background sm:p-4 lg:hidden" [attr.aria-label]="settlementText('title')" (cancel)="onFormCancel($event)">
+  @if (viewForm() && !isDesktop()) { @if (app.firebaseApp && app.auth?.user() && app.workerUrl; as workerUrl) { <app-settlement-form class="block h-full [&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:shadow-none sm:[&>section]:rounded-3xl" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="app.auth?.user()!" [firebaseApp]="app.firebaseApp" [workerUrl]="workerUrl" [showClose]="true" (closeRequested)="closeForm()" (saved)="app.onSettlementSaved(); closeForm()" /> } }
+</dialog>
