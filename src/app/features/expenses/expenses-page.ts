@@ -36,7 +36,7 @@ export class ExpensesPage implements OnDestroy {
   openEditor(): void {
     this.editorTrigger = document.activeElement as HTMLElement;
     this.showEditor.set(true);
-    if (!this.isDesktop()) setTimeout(() => { if (this.showEditor() && !this.expenseDialog?.nativeElement.open) this.expenseDialog?.nativeElement.showModal(); }, 0);
+    if (!this.isDesktop()) setTimeout(() => { if (this.showEditor() && !this.expenseDialog?.nativeElement.open) this.expenseDialog?.nativeElement.show(); }, 0);
   }
   async requestCloseEditor(): Promise<void> {
     if (!await this.app.confirmLeaveExpensePage()) return;
