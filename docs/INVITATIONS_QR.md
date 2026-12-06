@@ -2,7 +2,7 @@
 
 ## Décision UI pour le prochain parcours mobile (5 décembre 2026)
 
-Cette décision remplace, pour la nouvelle interface, les passages ci-dessous qui proposent de cibler une adresse courriel ou de partager uniquement le jeton long. Le parcours du code court est en cours d'implémentation dans la branche du menu mobile ; il n'est pas encore livré.
+Cette décision remplace, pour la nouvelle interface, les passages ci-dessous qui proposent de cibler une adresse courriel ou de partager uniquement le jeton long. Le parcours du code court est implémenté dans la [PR #351](https://github.com/ranouf/OurFinance/pull/351), encore non fusionnée. La [PR #337](https://github.com/ranouf/OurFinance/pull/337) affiche directement le QR et le code dans la fenêtre mobile plein écran et les actualise lorsque le groupe change.
 
 - **Inviter** : retirer le champ courriel. Le propriétaire crée une invitation ouverte, valable pour la première personne admissible qui la confirme, à usage unique. Afficher le nom du groupe, l'expiration, un code hexadécimal de six caractères **en majuscules et en gras**, avec le bouton **Partager** juste à côté, ainsi qu'un QR code lisible comme autre manière de transmettre la même invitation. Indiquer clairement « Une personne peut utiliser cette invitation ».
 - **Partager** : ouvrir la feuille de partage native du téléphone avec un message du type « Je t'invite à rejoindre mon groupe sur OurFinance : <lien> » et une URL HTTPS du domaine courant contenant le code, par exemple `/join#code=A3F91B`. La personne choisit elle-même WhatsApp, texto, courriel ou une autre application. OurFinance n'envoie pas de courriel. En l'absence de partage natif, copier le message complet et le lien.

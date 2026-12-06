@@ -36,6 +36,7 @@ export class ExpenseForm implements OnChanges {
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
   @ViewChild('descriptionInput') private descriptionInput?: ElementRef<HTMLInputElement>;
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('dateInput') private dateInput?: ElementRef<HTMLInputElement>;
   @ViewChildren('paymentInput') private paymentInputs?: QueryList<ElementRef<HTMLInputElement>>;
   @ViewChildren('payerCheckbox') private payerCheckboxes?: QueryList<ElementRef<HTMLInputElement>>;
   @Output() readonly saved = new EventEmitter<void>();
@@ -67,6 +68,7 @@ export class ExpenseForm implements OnChanges {
   readonly paymentError = signal(false);
   readonly amountError = signal('');
   readonly descriptionError = signal(false);
+  readonly dateError = signal(false);
   readonly previewRows = signal<{ userId: string; amountMinor: number }[]>([]);
   readonly splitEditorOpen = signal(false);
   readonly previousSplitUsed = signal(false);
@@ -119,7 +121,7 @@ export class ExpenseForm implements OnChanges {
     this.draftDirty.set(false);
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
-    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(!!this.editing); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.draft = this.emptyDraft();
+    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(!!this.editing); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
@@ -232,12 +234,22 @@ export class ExpenseForm implements OnChanges {
       try { parseMinor(row.value, this.draft.currency); return false; } catch { return true; }
     });
   }
+  private validDate(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
   async save(): Promise<void> {
     if (!this.service || !this.user || !this.selectedGroupId || this.busy()) return;
     this.preview(); if (!this.previewRows().length) return;
     if (!this.draft.description.trim() || this.draft.description.length > 160) {
       this.message.set('descriptionRequired'); this.descriptionError.set(true);
       queueMicrotask(() => this.descriptionInput?.nativeElement.focus());
+      return;
+    }
+    if (!this.validDate(this.draft.date)) {
+      this.dateError.set(true);
+      queueMicrotask(() => this.dateInput?.nativeElement.focus());
       return;
     }
     this.busy.set(true);
