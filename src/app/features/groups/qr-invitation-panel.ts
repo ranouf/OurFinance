@@ -81,6 +81,7 @@ export class QrInvitationPanel implements OnChanges {
   protected readonly messageKey = signal<keyof typeof qrInvitationText.fr | null>(null);
   readonly message = computed(() => this.messageKey() ? this.text()[this.messageKey()!] : '');
   selectedGroupId = '';
+  private pendingGroupCreate = false;
   readonly shareMessage = signal('');
 
   ngOnChanges(): void {
@@ -97,13 +98,24 @@ export class QrInvitationPanel implements OnChanges {
   onGroupChanged(): void { this.messageKey.set(null); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); if (this.dialogContent) void this.create(); else void this.loadMore(); }
 
   async create(): Promise<void> {
-    if (!this.user || !this.selectedGroupId || this.busy()) return;
+    if (!this.user || !this.selectedGroupId) return;
+    if (this.busy()) { this.pendingGroupCreate = true; return; }
+    const groupId = this.selectedGroupId;
     this.busy.set(true); this.messageKey.set(null); this.created.set(null);
     try {
-      this.created.set(await this.service().create(this.user, this.selectedGroupId));
-      await this.loadMore(true);
-    } catch { this.messageKey.set('createFailed'); }
-    finally { this.busy.set(false); }
+      const invite = await this.service().create(this.user, groupId);
+      if (this.selectedGroupId === groupId) {
+        this.created.set(invite);
+        if (!this.dialogContent) await this.loadMore(true);
+      }
+    } catch { if (this.selectedGroupId === groupId) this.messageKey.set('createFailed'); }
+    finally {
+      this.busy.set(false);
+      if (this.pendingGroupCreate || (this.dialogContent && this.selectedGroupId !== groupId)) {
+        this.pendingGroupCreate = false;
+        void this.create();
+      }
+    }
   }
 
   async shareCode(code: string): Promise<void> {

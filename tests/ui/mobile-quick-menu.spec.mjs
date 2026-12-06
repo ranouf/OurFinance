@@ -68,7 +68,7 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   await page.route('https://worker.invalid/**', async route => {
     const url = route.request().url();
     if (route.request().method() === 'POST' && url.endsWith('/qr-invitations')) {
-      return route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2026-12-06T12:00:00.000Z' } });
+      return route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: url.includes('/voyage/') ? 'B4C2D1' : 'A3F91B', expiresAt: '2026-12-06T12:00:00.000Z' } });
     }
     return route.fulfill({ json: { invitations: [], nextPageToken: null } });
   });
@@ -85,6 +85,9 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   expect(qr.x).toBeGreaterThanOrEqual(panel.x);
   expect(qr.x + qr.width).toBeLessThanOrEqual(panel.x + panel.width);
   await capture(page, 'invite-code', testInfo);
+  await popup.getByRole('combobox', { name: 'Groupe' }).click();
+  await popup.getByRole('option', { name: /Voyage recette/ }).click();
+  await expect(page.getByTestId('invitation-short-code')).toHaveText('B4C2D1');
 });
 
 test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ page }) => {
