@@ -19,26 +19,29 @@ import { qrInvitationText } from './qr-invitation-text';
   template: `
     <section [class]="dialogContent || autoCreate ? 'mt-3' : 'mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7'" [attr.aria-label]="text().heading">
       @if (!dialogContent && !autoCreate) { <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2> }
-      <p class="mt-2 text-sm text-pop-muted">{{ text().intro }}</p>
+      <p class="mt-2 text-sm text-pop-muted">{{ dialogContent ? text().compactIntro : text().intro }}</p>
       @if (ownedGroups().length) {
         <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="!dialogContent && !autoCreate && create()">
           <app-field class="block" controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
-          <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p>
+          @if (!dialogContent) { <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p> }
           @if (!dialogContent && !autoCreate) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
           @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert> }
         </form>
         @if (created(); as invite) {
           <div class="mt-5 rounded-2xl bg-pop-lavender p-4 text-pop-text" role="status">
-            <p class="text-sm font-bold">{{ text().created }}</p>
-            <p class="mt-1 text-sm">{{ text().expires }} : {{ formatDate(invite.expiresAt) }}</p>
-            <app-invite-qr-code class="mt-4 block" [link]="invite.link" [label]="text().qrLabel" [copyLabel]="text().copy" shareLabel="" [copiedLabel]="text().copied" [failedLabel]="text().copyFailed" />
-            <div class="mt-4 text-center">
-              <p class="text-sm font-bold">{{ text().shortCode }}</p>
-              <div class="mt-2 flex items-center justify-center gap-2">
-                <strong class="rounded-xl bg-white px-3 py-2 font-mono text-lg tracking-[0.12em]" data-testid="invitation-short-code">{{ invite.code }}</strong>
-                <button class="min-h-11 rounded-xl bg-pop-primary px-3 py-2 font-bold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button>
+            @if (dialogContent) {
+              <div class="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-3">
+                <app-invite-qr-code class="block min-w-0" [compact]="true" [showCopy]="false" [link]="invite.link" [label]="text().qrLabel" [copyLabel]="text().copy" shareLabel="" [copiedLabel]="text().copied" [failedLabel]="text().copyFailed" />
+                <div class="min-w-0"><p class="text-sm text-pop-muted">{{ text().shortCode }}</p><strong class="block break-all font-mono text-lg font-black tracking-wider sm:text-2xl" data-testid="invitation-short-code">{{ invite.code }}</strong><p class="mt-2 text-xs text-pop-muted">{{ text().singleUse }}</p></div>
               </div>
-            </div>
+              <p class="mt-3 text-xs text-pop-muted">{{ text().expires }} : {{ formatDate(invite.expiresAt) }}</p>
+              <button class="mt-4 min-h-12 w-full rounded-xl bg-pop-primary px-4 py-2 font-bold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button>
+            } @else {
+              <p class="text-sm font-bold">{{ text().created }}</p>
+              <p class="mt-1 text-sm">{{ text().expires }} : {{ formatDate(invite.expiresAt) }}</p>
+              <app-invite-qr-code class="mt-4 block" [link]="invite.link" [label]="text().qrLabel" [copyLabel]="text().copy" shareLabel="" [copiedLabel]="text().copied" [failedLabel]="text().copyFailed" />
+              <div class="mt-4 text-center"><p class="text-sm font-bold">{{ text().shortCode }}</p><div class="mt-2 flex items-center justify-center gap-2"><strong class="rounded-xl bg-white px-3 py-2 font-mono text-lg tracking-[0.12em]" data-testid="invitation-short-code">{{ invite.code }}</strong><button class="min-h-11 rounded-xl bg-pop-primary px-3 py-2 font-bold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button></div></div>
+            }
             @if (shareMessage()) { <p class="mt-2 text-center text-sm" role="status">{{ shareMessage() }}</p> }
             @if (!dialogContent && !autoCreate) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="created.set(null)">{{ text().close }}</app-ui-button> }
           </div>

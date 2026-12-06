@@ -6,10 +6,10 @@ import { QRCodeComponent } from 'angularx-qrcode';
   imports: [QRCodeComponent],
   template: `
     <div class="mx-auto w-fit max-w-full rounded-2xl bg-white p-2 shadow-sm sm:p-4" role="img" [attr.aria-label]="label">
-      <qrcode [qrdata]="link" [width]="qrWidth()" [margin]="4" [errorCorrectionLevel]="'M'" [ariaLabel]="label" />
+      <qrcode [qrdata]="link" [width]="compact ? (qrWidth() < 200 ? 120 : 144) : qrWidth()" [margin]="4" [errorCorrectionLevel]="'M'" [ariaLabel]="label" />
     </div>
     <div class="mt-3 flex flex-wrap justify-center gap-2">
-      <button class="min-h-11 rounded-xl bg-pop-primary px-4 py-2 font-bold text-white" type="button" (click)="copy()">{{ copyLabel }}</button>
+      @if (showCopy) { <button class="min-h-11 rounded-xl bg-pop-primary px-4 py-2 font-bold text-white" type="button" (click)="copy()">{{ copyLabel }}</button> }
       @if (shareLabel && canShare()) { <button class="min-h-11 rounded-xl border border-pop-primary px-4 py-2 font-bold text-pop-primary-dark" type="button" (click)="share()">{{ shareLabel }}</button> }
     </div>
     @if (message()) { <p class="mt-2 text-center text-sm" role="status">{{ message() }}</p> }
@@ -22,6 +22,8 @@ export class InviteQrCode {
   @Input({ required: true }) shareLabel = '';
   @Input({ required: true }) copiedLabel = '';
   @Input({ required: true }) failedLabel = '';
+  @Input() compact = false;
+  @Input() showCopy = true;
   readonly message = signal('');
   readonly canShare = signal(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
   readonly qrWidth = signal(typeof window === 'undefined' ? 256 : this.widthFor(window.innerWidth));

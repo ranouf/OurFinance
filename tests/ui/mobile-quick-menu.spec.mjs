@@ -68,7 +68,7 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   await page.route('https://worker.invalid/**', async route => {
     const url = route.request().url();
     if (route.request().method() === 'POST' && url.endsWith('/qr-invitations')) {
-      return route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: url.includes('/voyage/') ? 'B4C2D1' : 'A3F91B', expiresAt: '2026-12-06T12:00:00.000Z' } });
+      return route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: url.includes('/voyage/') ? 'B4C2D1' : 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } });
     }
     return route.fulfill({ json: { invitations: [], nextPageToken: null } });
   });
@@ -81,9 +81,13 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
   await expect(page.locator('app-invite-qr-code')).toBeVisible();
   const qr = await page.locator('app-invite-qr-code qrcode').boundingBox();
+  const code = await page.getByTestId('invitation-short-code').boundingBox();
   const panel = await popup.locator('app-qr-invitation-panel').boundingBox();
   expect(qr.x).toBeGreaterThanOrEqual(panel.x);
   expect(qr.x + qr.width).toBeLessThanOrEqual(panel.x + panel.width);
+  expect(qr.x + qr.width).toBeLessThan(code.x);
+  await expect(popup.getByRole('button', { name: 'Partager' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Copier le lien' })).toHaveCount(0);
   await capture(page, 'invite-code', testInfo);
   await popup.getByRole('combobox', { name: 'Groupe' }).click();
   await popup.getByRole('option', { name: /Voyage recette/ }).click();
