@@ -154,6 +154,12 @@ test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire
   await login(page);
   for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
     await page.goto(url);
+    if (url.includes('action=add') && page.viewportSize().width < 1280) {
+      const popup = page.getByRole('dialog', { name: 'Ajouter une dépense' });
+      await expect(popup).toBeVisible();
+      await expect(popup.locator(content)).toBeVisible();
+      continue;
+    }
     const heading = page.getByRole('heading', { name: 'Les dépenses' });
     const header = heading.locator('xpath=../..');
     const target = page.locator(content);
@@ -214,7 +220,8 @@ test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ p
   await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
   await expect(form.getByRole('region', { name: 'Impact de cette dépense' }).getByText('4,00 $')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(form.locator('[name=description]')).toHaveValue('');
+  if (page.viewportSize().width < 1280) await expect(page.getByRole('dialog', { name: 'Ajouter une dépense' })).toBeHidden();
+  else await expect(form.locator('[name=description]')).toHaveValue('');
   expect(requests).toHaveLength(1);
   expect(requests[0].payments.map(payment => payment.amountMinor).sort((a, b) => a - b)).toEqual([400, 601]);
   expect(requests[0].amountMinor).toBe(1001);
@@ -423,7 +430,8 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   await expect(form.getByText(/La réponse a été perdue/)).toBeVisible();
   await expect(form.locator('[name=description]')).toHaveValue('Dépense fictive à reprendre');
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(form.locator('[name=description]')).toHaveValue('');
+  if (page.viewportSize().width < 1280) await expect(page.getByRole('dialog', { name: 'Ajouter une dépense' })).toBeHidden();
+  else await expect(form.locator('[name=description]')).toHaveValue('');
   expect(attempts).toHaveLength(3);
   expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
 });
