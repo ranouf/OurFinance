@@ -31,7 +31,32 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
     await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Ajouter une dépense' }).click();
-    await expect(page.locator('app-expense-form')).toBeVisible();
-    await expect(art).toHaveCount(0);
+    const popup = page.getByRole('dialog', { name: 'Ajouter une dépense' });
+    await expect(popup).toBeVisible();
+    await expect(popup.locator('app-expense-form')).toBeVisible();
+    await expect(art).toHaveCount(1);
+    if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
+      const bounds = await popup.boundingBox();
+      expect(bounds.width).toBe(page.viewportSize().width);
+      expect(bounds.height).toBe(page.viewportSize().height);
+    }
+    if (process.env.EXPENSE_BANNER_CAPTURE_DIR) await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expense-popup-${testInfo.project.name}.png`) });
   }
+});
+
+test('D1 · fermer le popup protège une dépense commencée', async ({ page }) => {
+  test.skip(page.viewportSize()?.width !== 390, 'Parcours mobile à 390 px');
+  await login(page);
+  await page.goto('/expenses?action=add');
+  const popup = page.getByRole('dialog', { name: 'Ajouter une dépense' });
+  await expect(popup).toBeVisible();
+  await popup.locator('[name=description]').fill('Essai non enregistré');
+  await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(page.getByText('La dépense en cours n’est pas enregistrée. La quitter abandonnera ce brouillon.')).toBeVisible();
+  await page.getByRole('button', { name: 'Garder le brouillon' }).click();
+  await expect(popup).toBeVisible();
+  await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await page.getByRole('button', { name: 'Abandonner et quitter' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page).toHaveURL(/\/expenses$/);
 });
