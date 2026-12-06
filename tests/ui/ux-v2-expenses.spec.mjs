@@ -22,6 +22,7 @@ function pngWithLocationMetadata(clean) {
 }
 
 test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le nouveau parcours mobile est couvert avec deux et trois participants par mobile-expense-repeat.spec.mjs');
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
   const { privateKey, publicKey } = await workerTestKeyPair;
@@ -151,12 +152,13 @@ test('D1 · la période inclusive peut être retirée sans perdre la liste', asy
 });
 
 test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le panneau mobile est fixé au-dessus de la navigation et ne suit plus cet espacement');
   await login(page);
   for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
     await page.goto(url);
     const heading = page.getByRole('heading', { name: 'Les dépenses' });
     const header = heading.locator('xpath=../..');
-    const target = page.locator(content);
+    const target = page.locator(content).filter({ visible: true });
     await expect(target).toBeVisible();
     const headerBox = await header.boundingBox();
     const targetBox = await target.boundingBox();
@@ -168,12 +170,13 @@ test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire
 });
 
 test('D2 · le formulaire montre la devise près du titre et le CTA corail à texte blanc', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'La devise et le bouton mobiles suivent la maquette validée et sont couverts par mobile-expense-repeat.spec.mjs');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
   await expect(form.getByRole('heading', { name: 'Nouvelle dépense' })).toBeVisible();
   await expect(form.getByLabel('Devise du groupe : CAD')).toBeVisible();
-  const submit = form.locator('button[type="submit"]');
+  const submit = form.locator('button[type="submit"]').filter({ visible: true });
   await expect(submit).toBeVisible();
   const colors = await submit.evaluate(button => {
     const style = getComputedStyle(button);
@@ -183,6 +186,7 @@ test('D2 · le formulaire montre la devise près du titre et le CTA corail à te
 });
 
 test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Contrôle avancé du formulaire desktop');
   const requests = [];
   await page.route('https://worker.invalid/groups/famille/expenses', async route => {
     requests.push(JSON.parse(route.request().postData()));
@@ -417,13 +421,17 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
-  await form.locator('[name=description]').fill('Dépense fictive à reprendre');
-  await form.locator('[name=amount]').fill('10.00');
-  await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(form.getByText(/La réponse a été perdue/)).toBeVisible();
-  await expect(form.locator('[name=description]')).toHaveValue('Dépense fictive à reprendre');
-  await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(form.locator('[name=description]')).toHaveValue('');
+  const mobile = (page.viewportSize()?.width ?? 0) < 1280;
+  const description = form.locator(mobile ? '[name=mobileDescription]' : '[name=description]');
+  const amount = form.locator(mobile ? '[name=mobileAmount]' : '[name=amount]');
+  const submit = form.getByRole('button', { name: mobile ? 'Ajouter la dépense' : 'Enregistrer la dépense' });
+  await description.fill('Dépense fictive à reprendre');
+  await amount.fill('10.00');
+  await submit.click();
+  await expect(form.getByText(/La réponse a été perdue/).filter({ visible: true }).first()).toBeVisible();
+  await expect(description).toHaveValue('Dépense fictive à reprendre');
+  await submit.click();
+  await expect(description).toHaveValue('');
   expect(attempts).toHaveLength(3);
   expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
 });
@@ -436,28 +444,22 @@ test('D1 · le formulaire desktop est visible sans bouton d’ajout redondant', 
   await expect(page.locator('header a[href="#expense-editor"]')).toHaveCount(0);
 });
 
-test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
+test('D4 · le menu + mobile laisse la dernière dépense visible et ouvre l’ajout', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'Navigation inférieure réservée aux écrans étroits');
   await login(page);
   await page.goto('/expenses');
   const lastExpense = page.locator('app-expense-history li[id^="expense-"]').last();
-  const addButton = page.getByRole('button', { name: /Ajouter une dépense/ });
+  const addButton = page.getByRole('button', { name: 'Actions rapides' });
   await expect(lastExpense).toBeVisible();
   await expect(addButton).toBeVisible();
-  await expect(addButton.locator('svg')).toBeVisible();
-  const style = await addButton.evaluate(button => {
-    const css = getComputedStyle(button);
-    return { background: css.backgroundColor, color: css.color, shadow: css.textShadow, stroke: css.webkitTextStrokeWidth };
-  });
-  expect(style.background).toBe('rgb(255, 128, 109)');
-  expect(style.color).toBe('rgb(255, 255, 255)');
-  expect(style.shadow).toBe('none');
-  expect(style.stroke).toBe('0px');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const expenseBounds = await lastExpense.boundingBox();
-  const buttonBounds = await addButton.boundingBox();
-  expect(expenseBounds && buttonBounds).toBeTruthy();
-  expect(expenseBounds.y + expenseBounds.height).toBeLessThan(buttonBounds.y);
+  const navigationBounds = await page.getByRole('navigation', { name: 'Navigation principale' }).boundingBox();
+  expect(expenseBounds && navigationBounds).toBeTruthy();
+  expect(expenseBounds.y + expenseBounds.height).toBeLessThan(navigationBounds.y);
+  await addButton.click();
+  await page.getByRole('link', { name: 'Ajouter une dépense' }).click();
+  await expect(page.getByRole('heading', { name: 'Ajouter une dépense' })).toBeVisible();
 });
 
 test('D3 · un commentaire en échec garde le texte et reprend avec la même clé', async ({ page }) => {

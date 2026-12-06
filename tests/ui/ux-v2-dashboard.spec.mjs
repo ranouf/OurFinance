@@ -220,7 +220,7 @@ test('D3b · le bouton central rouvre le formulaire depuis l’historique mobile
   await openActions.click();
   await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible();
-  await page.getByRole('button', { name: /Dépenses/ }).filter({ visible: true }).first().click();
+  await page.locator('app-expense-form').getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeHidden();
   await openActions.click();
   await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();
