@@ -1,21 +1,18 @@
 <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="text('title')">
-      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
+      <div class="mx-auto mb-5 h-1.5 w-14 rounded-full bg-pop-primary/35" aria-hidden="true"></div>
       <div class="flex items-start justify-between gap-3"><h2 class="text-2xl font-extrabold tracking-tight">{{ text('title') }}</h2>@if (showClose) { <button class="flex size-11 shrink-0 items-center justify-center rounded-full bg-pop-background text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeRequested.emit()">×</button> }</div>
-      <p class="mt-1 text-sm text-pop-muted">{{ text('intro') }}</p>
       <form class="mt-5 space-y-4" (ngSubmit)="save()">
         @if (selectedGroupId) {
           <app-field class="block" controlId="settlement-recipient" [label]="text('recipient')">
             <app-dropdown controlId="settlement-recipient" name="settlementRecipient" [options]="recipientOptions()" [(ngModel)]="recipientId" required />
           </app-field>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block text-sm font-bold">{{ text('amount') }}
-              <input #amountInput appUiControl class="mt-2 w-full" name="settlementAmount" [(ngModel)]="amount" (ngModelChange)="clearAmountError()" inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'settlement-amount-error' : null" required />
-              @if (amountError()) { <app-control-errors errorId="settlement-amount-error" [explicitMessage]="displayMessage(message())" /> }
-            </label>
-            <label class="block text-sm font-bold">{{ text('currency') }}
-              <input appUiControl class="mt-2 w-full bg-pop-lavender" [value]="currency" readonly />
-            </label>
-          </div>
+          <label class="block text-sm font-bold">{{ text('amount') }}
+            <span class="mt-2 flex min-h-12 items-center rounded-xl border border-pop-border bg-white px-3 focus-within:outline-2 focus-within:outline-pop-primary">
+              <input #amountInput appUiControl [plain]="true" class="min-w-0 flex-1 text-lg font-bold" name="settlementAmount" [(ngModel)]="amount" (ngModelChange)="clearAmountError()" inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'settlement-amount-error' : null" required />
+              <span class="ml-2 shrink-0 border-l border-pop-border pl-3 font-extrabold text-pop-primary-dark" [attr.aria-label]="text('currency') + ' : ' + currency">{{ currency }}</span>
+            </span>
+            @if (amountError()) { <app-control-errors errorId="settlement-amount-error" [explicitMessage]="displayMessage(message())" /> }
+          </label>
           <label class="block text-sm font-bold">{{ text('date') }}
             <input appUiControl class="mt-2 w-full" type="date" name="settlementDate" [(ngModel)]="date" required />
           </label>
@@ -26,7 +23,6 @@
               <p>{{ text('receivedBy') }} : {{ memberLabel(recipientId) }}</p>
               <p>{{ text('previewAmount') }} : <strong>{{ previewAmount() }}</strong></p>
               @if (remainingAfter()) { <p class="mt-2 text-red-700">{{ text('remainingAfter') }} : {{ remainingAfter() }}</p> }
-              <p class="mt-2 text-pop-muted">{{ text('noTransfer') }}</p>
             </div>
           }
           @if (message() && !amountError()) {

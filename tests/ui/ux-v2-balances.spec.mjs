@@ -104,12 +104,15 @@ test('B2 · le remboursement mobile ouvre un popup et prévisualise le paiement'
   }
   const form = page.locator('app-settlement-form');
   await expect(form.locator('#settlement-recipient')).toBeVisible();
+  await expect(form.getByText('Aucun argent n’est transféré.')).toHaveCount(0);
+  await expect(form.getByLabel('Devise du groupe : CAD')).toBeVisible();
+  await expect(form.locator('input[readonly]')).toHaveCount(0);
   await form.locator('#settlement-recipient').click();
   await expect(form.getByRole('option')).toHaveCount(2);
   await form.getByRole('option').last().click();
   await form.locator('[name=settlementAmount]').fill('2,50');
   await expect(form.getByText('Avant de confirmer')).toBeVisible();
-  await expect(form.getByText('Cet enregistrement ne transfère pas d’argent.')).toBeVisible();
+  await expect(form.getByText('Cet enregistrement ne transfère pas d’argent.')).toHaveCount(0);
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-${testInfo.project.name}.png`), fullPage: true });
@@ -196,8 +199,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
   try {
     await login(page, 'alex@example.invalid');
     const picker = page.locator('header select');
-    if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Groupe remboursement/ }).click();
-    else await picker.selectOption(groupId);
+    await picker.selectOption(groupId, { force: true });
     await expect(picker).toHaveValue(groupId);
     await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
     const form = page.locator('app-settlement-form');
