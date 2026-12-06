@@ -1,6 +1,7 @@
 import { test, expect, login } from './fixtures.mjs';
 
 test('D2 · les cinq répartitions respectent les centimes de l’oracle', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le contrôle détaillé des cinq modes reste sur desktop ; le nouveau panneau mobile est couvert séparément');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');

@@ -274,6 +274,11 @@ export class GroupsPage {
     if (this.route.snapshot.queryParamMap.get('action') === 'join') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.joinTrigger?.focus();
   }
+  closeCreate(): void {
+    this.showCreate.set(false);
+    this.detailOpen.set(false);
+    if (this.route.snapshot.queryParamMap.get('action') === 'create') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
   joinFromLink(event: Event): void {
     event.preventDefault();
     try {
@@ -317,7 +322,7 @@ export class GroupsPage {
     if (!createdGroupId) return;
     this.detailGroupId.set('');
     this.detailOpen.set(true);
-    this.showCreate.set(false);
+    this.closeCreate();
   }
   readonly currencyDropdownOptions = currencyDropdownOptions;
   readonly categoryDropdownIcon = categoryDropdownIcon;
