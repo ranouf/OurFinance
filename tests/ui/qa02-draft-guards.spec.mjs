@@ -8,7 +8,8 @@ test('QA-02 D1 · un brouillon conserve ou abandonne ses valeurs sans écriture'
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
-  const description = form.locator('[name=description]');
+  const mobile = (page.viewportSize()?.width ?? 0) < 1280;
+  const description = form.locator(mobile ? '[name=mobileDescription]' : '[name=description]');
   await description.fill('Brouillon QA-02');
   await page.getByRole('link', { name: 'Groupes', exact: true }).filter({ visible: true }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Quitter la dépense ?' });
@@ -32,10 +33,11 @@ test('QA-02 D1 · deux activations immédiates du bouton émettent un seul POST'
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
-  await form.locator('[name=description]').fill('Double clic QA-02');
-  await form.locator('[name=amount]').fill('10.01');
+  const mobile = (page.viewportSize()?.width ?? 0) < 1280;
+  await form.locator(mobile ? '[name=mobileDescription]' : '[name=description]').fill('Double clic QA-02');
+  await form.locator(mobile ? '[name=mobileAmount]' : '[name=amount]').fill('10.01');
   const created = page.waitForResponse(response => response.request().method() === 'POST' && /\/groups\/[^/]+\/expenses$/.test(new URL(response.url()).pathname));
-  await form.locator('button[type=submit]').evaluate(button => { button.click(); button.click(); });
+  await form.locator('button[type=submit]').filter({ visible: true }).evaluate(button => { button.click(); button.click(); });
   await created;
   if (testInfo.project.name === 'desktop') await expect(form.getByText('Dépense enregistrée.')).toBeVisible({ timeout: 15000 });
   else await expect(form).toBeHidden({ timeout: 15000 });
