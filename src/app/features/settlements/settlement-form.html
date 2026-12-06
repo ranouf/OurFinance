@@ -8,7 +8,7 @@
           </app-field>
           <label class="block text-sm font-bold">{{ text('amount') }}
             <span class="mt-2 flex min-h-12 items-center rounded-xl border border-pop-border bg-white px-3 focus-within:outline-2 focus-within:outline-pop-primary">
-              <input #amountInput appUiControl [plain]="true" class="min-w-0 flex-1 text-lg font-bold" name="settlementAmount" [(ngModel)]="amount" (ngModelChange)="clearAmountError()" inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'settlement-amount-error' : null" required />
+              <input #amountInput appUiControl [plain]="true" class="min-w-0 flex-1 text-lg font-bold focus-visible:outline-none" name="settlementAmount" [(ngModel)]="amount" (ngModelChange)="clearAmountError()" inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'settlement-amount-error' : null" required />
               <span class="ml-2 shrink-0 border-l border-pop-border pl-3 font-extrabold text-pop-primary-dark" [attr.aria-label]="text('currency') + ' : ' + currency">{{ currency }}</span>
             </span>
             @if (amountError()) { <app-control-errors errorId="settlement-amount-error" [explicitMessage]="displayMessage(message())" /> }
