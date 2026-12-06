@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { email, password } from './seed.mjs';
 
 async function capture(page, project, name) {
-  if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'mobile'].includes(project)) return;
+  if (!process.env.PR7_CAPTURE_DIR || !['desktop', 'tablette', 'mobile'].includes(project)) return;
   await mkdir(process.env.PR7_CAPTURE_DIR, { recursive: true });
   await page.screenshot({ path: join(process.env.PR7_CAPTURE_DIR, `account-${name}-${project}.png`), fullPage: true });
 }
@@ -19,13 +19,38 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await expect(page).toHaveURL(/\/account\/profile$/);
   await page.goto('/account');
   const account = page.locator('main').last();
+  const art = account.locator('.account-hero-art img');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'account-park-desktop.webp' : 'account-park-mobile-landscape.png';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
   await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
-  if (testInfo.project.name === 'mobile') await capture(page, testInfo.project.name, 'index');
+  if (['tablette', 'mobile'].includes(testInfo.project.name)) await capture(page, testInfo.project.name, 'index');
   if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
   await expect(account.locator('[name=profileName]')).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    for (const section of ['profile', 'preferences', 'security', 'data']) {
+      await page.goto(`/account/${section}`);
+      if (page.viewportSize().width >= 1024) await expect(page.getByTestId('page-title')).toHaveText('Profil');
+      await expect.poll(() => account.locator('.account-hero-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+      const firstContent = section === 'profile' || section === 'preferences'
+        ? account.locator('.account-detail form').first()
+        : account.locator('.account-detail > p').first();
+      await expect(firstContent).toBeVisible();
+      await expect.poll(async () => {
+        const navigationTop = (await account.locator('.account-navigation').boundingBox()).y;
+        const detailTop = (await firstContent.boundingBox()).y;
+        return Math.abs(detailTop - navigationTop);
+      }, { message: `${section} doit commencer à la hauteur de la navigation`, timeout: 5000 }).toBeLessThan(2);
+    }
+    await page.goto('/account/profile');
+    await expect(account.locator('[name=profileName]')).toBeVisible();
+  }
+  await expect(account.locator('img[src*="profile-settings.webp"]')).toHaveCount(0);
   await expect(account.locator('#profile-language')).toHaveCount(0);
   await capture(page, testInfo.project.name, 'profile');
 
