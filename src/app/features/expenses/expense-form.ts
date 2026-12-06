@@ -18,7 +18,7 @@ import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-ser
 import { formatMinor, formatMinorExact, minorDigits } from '../../shared/utils/currency';
 import { categories, type CustomCategory } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
-import { language, locale } from '../../shared/utils/i18n';
+import { language, locale, t } from '../../shared/utils/i18n';
 import { parseMinor, prepareExpense, type ExpenseDraft } from './expense-draft';
 import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback';
 import { expenseImpact } from './expense-impact';
@@ -40,6 +40,8 @@ export class ExpenseForm implements OnChanges {
   @ViewChildren('paymentInput') private paymentInputs?: QueryList<ElementRef<HTMLInputElement>>;
   @ViewChildren('payerCheckbox') private payerCheckboxes?: QueryList<ElementRef<HTMLInputElement>>;
   @Output() readonly saved = new EventEmitter<void>();
+  @Output() readonly closeRequested = new EventEmitter<void>();
+  @Input() showClose = false;
   @Output() readonly editCancelled = new EventEmitter<void>();
   @Output() readonly draftChanged = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
@@ -52,6 +54,7 @@ export class ExpenseForm implements OnChanges {
   readonly categories = categories;
   readonly categoryLabel = categoryLabel;
   readonly language = language;
+  readonly t = t;
   readonly locale = locale;
   readonly formatMinor = formatMinor;
   readonly formatMinorExact = formatMinorExact;
