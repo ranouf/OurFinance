@@ -136,12 +136,33 @@ test('the last split is recalled only for the same group and exact participant s
     return preference({ modeJson: JSON.stringify(saved) });
   };
   deepStrictEqual(await f.service.preferenceForMembers(user, 'group-a', ['bob', 'alice'], new Set(['alice', 'bob'])), saved);
+  strictEqual(await f.service.preferenceForMembers(user, 'group-a', [], new Set(['alice', 'bob'])), undefined);
+  strictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'alice'], new Set(['alice', 'bob'])), undefined);
   strictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice'])), undefined);
   f.repository.participantPreference = async () => preference({ modeJson: '{"kind":"equal","users":["alice"]}' });
   f.repository.preference = async () => preference({ modeJson: '{"kind":"equal","users":["alice"]}' });
   strictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice', 'bob'])), undefined);
   f.repository.preference = async () => preference({ modeJson: JSON.stringify(saved) });
   deepStrictEqual(await f.service.preferenceForMembers(user, 'group-a', ['bob', 'alice'], new Set(['alice', 'bob'])), saved);
+  f.repository.participantPreference = async () => preference();
+  deepStrictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice', 'bob'])), saved);
+  f.repository.preference = async () => preference();
+  strictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice', 'bob'])), undefined);
+});
+
+test('participant preference recognizes all five saved split modes', async () => {
+  const modes = [
+    { kind: 'equal', users: ['alice', 'bob'] },
+    { kind: 'exact', amounts: [{ userId: 'alice', amountMinor: 60 }, { userId: 'bob', amountMinor: 40 }] },
+    { kind: 'percentage', weightsBasisPoints: [{ userId: 'alice', value: 6000 }, { userId: 'bob', value: 4000 }] },
+    { kind: 'shares', weights: [{ userId: 'alice', value: 3 }, { userId: 'bob', value: 2 }] },
+    { kind: 'adjustment', adjustments: [{ userId: 'alice', amountMinor: -10 }, { userId: 'bob', amountMinor: 10 }] },
+  ];
+  const f = fixture();
+  for (const mode of modes) {
+    f.repository.participantPreference = async () => preference({ modeJson: JSON.stringify(mode) });
+    deepStrictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice', 'bob'])), mode);
+  }
 });
 
 test('create and mutate send verified identity, group scope and request body to Worker', async () => {
