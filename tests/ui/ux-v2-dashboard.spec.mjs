@@ -161,7 +161,8 @@ test('D2c · le formulaire adopte le groupe choisi quand le brouillon est vide',
   await expect(page.locator('app-expense-form #group')).toHaveCount(0);
   await picker.selectOption('voyage');
   await expect(picker).toHaveValue('voyage');
-  await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
+  if (page.viewportSize().width >= 1280) await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
+  else await expect(page.locator('app-expense-form').getByLabel('Devise du groupe : EUR')).toBeVisible();
   await expect(page.locator('app-expense-form')).toContainText('EUR');
 });
 
@@ -220,7 +221,7 @@ test('D3b · le bouton central rouvre le formulaire depuis l’historique mobile
   await openActions.click();
   await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible();
-  await page.getByRole('button', { name: /Dépenses/ }).filter({ visible: true }).first().click();
+  await page.getByRole('dialog', { name: 'Nouvelle dépense' }).getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeHidden();
   await openActions.click();
   await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).click();

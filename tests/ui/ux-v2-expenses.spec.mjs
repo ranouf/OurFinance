@@ -65,7 +65,7 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
   const description = `Repas intégré ${crypto.randomUUID().slice(0, 8)}`;
   await form.locator('[name=description]').fill(description);
   await form.locator('[name=amount]').fill('10.01');
-  await expect(form.getByText('À recevoir pour cette dépense')).toBeVisible();
+  await expect(form.getByText('Vous allez recevoir')).toBeVisible();
   await expect(form.getByText('Effet de cette dépense avant remboursements. Le solde actuel du groupe peut différer.')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(page.locator('app-expense-history').getByText(description)).toBeVisible({ timeout: 20_000 });
