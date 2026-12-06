@@ -46,7 +46,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
           <header class="relative z-40 bg-transparent" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.lg:max-w-none]="dashboardLayout" [class.max-lg:flex-nowrap]="compactGroupsHeader">
               @if (compactGroupsHeader) {
-                <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
+                <a class="flex items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               } @else {
                 <a class="flex min-h-11 items-center gap-1.5 lg:hidden" routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg" width="34" height="34" alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               }

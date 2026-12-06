@@ -1,10 +1,16 @@
 <div class="mx-auto max-w-6xl space-y-5 pb-20 lg:pb-0">
   <header class="hidden items-start justify-between gap-4 lg:flex">
     <div><h1 class="text-3xl font-black text-pop-text">{{ t('myGroups') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
+    <app-ui-button variant="coral" type="button" (click)="showCreate.set(true); detailOpen.set(false)">{{ ux().create }}</app-ui-button>
   </header>
-  <section class="relative overflow-hidden rounded-[1.7rem] bg-pop-primary px-6 py-6 text-white shadow-[0_12px_30px_#6455ec24]" [class.max-lg:hidden]="showDetail()">
-    <div class="relative z-10 flex items-center justify-between gap-4"><div><h2 class="text-2xl font-black">{{ ux().hero }}</h2><p class="mt-1 max-w-xl text-sm">{{ ux().heroHelp }}</p></div><div class="hidden lg:block"><app-ui-button variant="coral" type="button" (click)="showCreate.set(true); detailOpen.set(false)">{{ ux().create }}</app-ui-button></div></div>
-    <span class="pointer-events-none absolute -bottom-16 right-0 size-52 rounded-full bg-white/10" aria-hidden="true"></span>
+  <section class="relative isolate aspect-[2.4] text-white max-[359px]:aspect-[2.25] lg:aspect-auto" [class.max-lg:!hidden]="showDetail()">
+    <div class="absolute inset-y-0 left-0 z-10 flex w-[46%] flex-col justify-center p-4 text-white max-[359px]:w-[48%] max-[359px]:p-2 sm:p-8 lg:hidden">
+      <h2 class="text-lg font-black leading-tight max-[359px]:text-[15px] max-[359px]:leading-[1.05] sm:text-3xl">{{ ux().hero }}</h2><p class="mt-2 text-[11px] leading-tight max-[359px]:mt-1 max-[359px]:text-[10px] max-[359px]:leading-[1.15] sm:text-base">{{ ux().heroHelp }}</p>
+    </div>
+    <picture class="absolute inset-0 -z-10 block w-full lg:relative lg:mt-[-5.5%] lg:mb-[-7%] lg:[clip-path:inset(0_0_21%_0)]" aria-hidden="true">
+      <source media="(max-width: 1023px)" srcset="/illustrations/groups-welcome-mobile-landscape.webp" width="1942" height="809" />
+      <img class="block h-auto w-full" src="/illustrations/groups-welcome-desktop-v2.webp" width="2172" height="724" alt="" fetchpriority="high" />
+    </picture>
   </section>
   @if (app.groupsBusy()) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
   @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline" type="button" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button> }
@@ -64,7 +70,7 @@
               @else { <div class="mt-4 flex flex-wrap gap-2"><a class="rounded-xl bg-pop-lavender px-4 py-3 text-sm font-bold text-pop-primary-dark" routerLink="/expenses" [queryParams]="{ group: group.id }">{{ t('navExpenses') }}</a><a class="rounded-xl bg-pop-lavender px-4 py-3 text-sm font-bold text-pop-primary-dark" routerLink="/balances">{{ t('settleAction') }}</a></div> }
               @if (app.firebaseApp && app.auth?.user(); as user) { <app-activity-history [groups]="[group]" [preferredGroupId]="group.id" [showGroupSelector]="false" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [timeZone]="app.profileTimeZone()" [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" /> }
             } @else if (tab() === 'members') {
-              @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <app-group-lifecycle-panel [group]="group" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onInvitationJoined()" />@if (group.status === 'active') { <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl" /> } }
+              @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <app-group-lifecycle-panel [group]="group" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onInvitationJoined()" />@if (group.status === 'active' && group.ownerId === user.uid) { <button class="mt-4 min-h-11 rounded-xl bg-pop-primary px-5 py-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-pop-primary-dark" type="button" (click)="openInvite(group.id)">{{ t('inviteQrAction') }}</button> } }
             } @else if (tab() === 'categories') {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { @if (group.status === 'active') { <app-category-manager [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onCategoryChanged()" /> } @else { <app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert> } }
             } @else {
@@ -76,6 +82,7 @@
     </div>
   }
   @if (app.message() && !app.groupsError()) { <app-ui-alert variant="error">{{ app.message() }}</app-ui-alert> }
+
 </div>
 <dialog #joinDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,36rem)] sm:rounded-3xl sm:p-6" [attr.aria-label]="t('joinGroupAction')" (close)="onJoinClosed()">
   <div class="mx-auto max-w-xl">
