@@ -1,9 +1,17 @@
-import { test, expect, login } from './fixtures.mjs';
-import { email, password, projectId } from './seed.mjs';
-import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
+import { test, expect } from './fixtures.mjs';
+import { password, projectId } from './seed.mjs';
+import { exportJWK, exportPKCS8, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
+import { testKeys, testKeyId } from './worker-keys.mjs';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
-const keys = generateKeyPair('RS256', { extractable: true });
+async function capture(page, name) {
+  if (!process.env.PR_UI_CAPTURE_DIR) return;
+  await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+  await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, name) });
+}
+
 
 async function seedThreeMemberGroup() {
   const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
@@ -13,7 +21,9 @@ async function seedThreeMemberGroup() {
     if (!response.ok) throw new Error(`Fixture locale refusée (${response.status}) : ${await response.text()}`);
     return response.json();
   };
-  const owner = await request(`${auth}/accounts:signInWithPassword?key=demo`, 'POST', { email, password, returnSecureToken: true });
+  const email = `mobile-repeat-${crypto.randomUUID()}@example.invalid`;
+  const owner = await request(`${auth}/accounts:signUp?key=demo`, 'POST', { email, password });
+  await request(`${auth}/accounts:update?key=demo`, 'POST', { localId: owner.localId, emailVerified: true });
   const groupId = `mobile-repeat-${crypto.randomUUID().slice(0, 8)}`;
   const ids = [owner.localId];
   for (let i = 1; i <= 2; i++) {
@@ -26,14 +36,14 @@ async function seedThreeMemberGroup() {
     await document(`groups/${groupId}/members/${ids[i]}`, { status: 'active', role: i === 0 ? 'owner' : 'member', displayName: ['Camille', 'Emma', 'Lucas'][i] });
     await document(`users/${ids[i]}/groupMemberships/${groupId}`, { status: 'active', groupId });
   }
-  return { groupId, ids };
+  return { groupId, ids, email };
 }
 
-async function bridgeExpenseCreates(page) {
+async function bridgeExpenseCreates(page, email) {
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
-  const { privateKey, publicKey } = await keys;
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-repeat-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await testKeys;
+  const publicJwk = { ...await exportJWK(publicKey), kid: testKeyId, alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: projectId, ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: projectId, client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -52,7 +62,7 @@ async function bridgeExpenseCreates(page) {
     });
     const uid = (await auth.json()).users?.[0]?.localId;
     expect(uid).toBeTruthy();
-    const signedToken = await new SignJWT({ email, email_verified: true }).setProtectedHeader({ alg: 'RS256', kid: 'ui-repeat-key' })
+    const signedToken = await new SignJWT({ email, email_verified: true }).setProtectedHeader({ alg: 'RS256', kid: testKeyId })
       .setIssuer(`https://securetoken.google.com/${projectId}`).setAudience(projectId).setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
     const request = new Request(route.request().url(), { method: 'POST', headers: {
       Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
@@ -66,9 +76,14 @@ async function bridgeExpenseCreates(page) {
 }
 
 test('mobile · la deuxième dépense reprend les parts pour deux puis trois participants', async ({ page }) => {
-  const { groupId, ids } = await seedThreeMemberGroup();
-  await bridgeExpenseCreates(page);
-  await login(page);
+  test.skip(page.viewportSize()?.width !== 390, 'Parcours complet à 390 px');
+  const { groupId, ids, email } = await seedThreeMemberGroup();
+  await bridgeExpenseCreates(page, email);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(email);
+  await page.locator('#login-password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   const open = async () => {
     await page.goto(`/expenses?group=${groupId}&action=add`);
     await expect(page.getByRole('heading', { name: 'Ajouter une dépense' }).filter({ visible: true })).toBeVisible();
@@ -80,7 +95,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
     const inputs = form.getByRole('textbox', { name: /Valeur pour/ });
     await expect(inputs).toHaveCount(values.length);
     for (let i = 0; i < values.length; i++) await inputs.nth(i).fill(String(values[i]));
-    if (values.length === 2) await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-split-mobile.png' });
+    if (values.length === 2) await capture(page, 'actual-expense-split-mobile.png');
     await form.getByRole('button', { name: 'Valider la répartition' }).click();
   };
   const save = async label => {
@@ -92,7 +107,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await open();
   await form.getByRole('button', { name: 'Modifier les participants' }).click();
   await expect(form.getByRole('heading', { name: 'Choisir les participants' })).toBeVisible();
-  await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-participants-mobile.png' });
+  await capture(page, 'actual-expense-participants-mobile.png');
   await form.locator('input[type=checkbox]').nth(2).uncheck();
   await form.getByRole('button', { name: 'Valider les participants' }).click();
   await form.locator('[name=mobileAmount]').fill('100');
@@ -104,7 +119,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await form.locator('[name=mobileAmount]').fill('100');
   await expect(form.getByText('60 %')).toBeVisible();
   await expect(form.getByText('40 %')).toBeVisible();
-  await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-mobile.png' });
+  await capture(page, 'actual-expense-mobile.png');
   await save('Deux personnes deuxième');
   await open();
   await form.getByRole('button', { name: 'Modifier les participants' }).click();
@@ -117,7 +132,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await form.locator('[name=mobileDescription]').fill('Trois personnes deuxième');
   await form.locator('[name=mobileAmount]').fill('100');
   for (const share of ['50 %', '30 %', '20 %']) await expect(form.getByText(share)).toBeVisible();
-  await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-three-mobile.png' });
+  await capture(page, 'actual-expense-three-mobile.png');
   await save('Trois personnes deuxième');
   const docs = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/groups/${groupId}/expenses`;
   const stored = await (await fetch(docs, { headers: { Authorization: 'Bearer owner' } })).json();
