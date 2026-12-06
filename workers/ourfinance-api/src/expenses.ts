@@ -6,6 +6,7 @@ import { listDocumentsInTransaction, readDocumentInTransaction } from './firesto
 import { destroyAuthenticated, type CloudinaryEnv } from './cloudinary';
 import { authorizedReceiptPublicId } from './media';
 import { expenseFingerprint } from '../../../src/app/shared/utils/expense-fingerprint';
+import { participantPreferenceId } from '../../../src/app/shared/utils/participant-preference';
 export { expenseFingerprint } from '../../../src/app/shared/utils/expense-fingerprint';
 
 export interface ExpenseEnv extends Partial<CloudinaryEnv> { readonly FIREBASE_PROJECT_ID: string; readonly FIREBASE_SERVICE_ACCOUNT_JSON: string; }
@@ -120,6 +121,7 @@ export async function createExpense(value: unknown, uid: string, groupId: string
   }
   validateExpense(expense.amountMinor, expense.payments, allocations, new Set(members));
   const expenseId = expense.idempotencyKey;
+  const preferenceId = await participantPreferenceId(allocations.map(item => item.userId));
   const now = new Date().toISOString();
   const write = (path: string, fields: Record<string, unknown>, exists?: boolean) => ({ update: { name: `${root}/${path}`, fields }, ...(exists === undefined ? {} : { currentDocument: { exists } }) });
   const writes: unknown[] = [
@@ -128,6 +130,9 @@ export async function createExpense(value: unknown, uid: string, groupId: string
       payments: amountEntries(expense.payments), allocations: amountEntries(allocations), splitSnapshotJson: string(JSON.stringify(expense.splitMode)), contentFingerprint: string(fingerprint), deleted: { booleanValue: false }, revision: integer(0),
     }, false),
     write(`users/${uid}/groupPreferences/${groupId}`, {
+      modeJson: string(JSON.stringify(expense.splitMode)), memberIds: { arrayValue: { values: allocations.map(item => string(item.userId)) } }, updatedAt: { timestampValue: now },
+    }),
+    write(`users/${uid}/groupPreferences/${groupId}/participantSets/${preferenceId}`, {
       modeJson: string(JSON.stringify(expense.splitMode)), memberIds: { arrayValue: { values: allocations.map(item => string(item.userId)) } }, updatedAt: { timestampValue: now },
     }),
     write(`groups/${groupId}/activity/${expenseId}`, { actorId: string(uid), action: string('expense_created'), expenseId: string(expenseId), at: { timestampValue: now } }, false),

@@ -19,6 +19,7 @@ export interface GroupExportV2 extends Omit<GroupExportV1, 'version'> {
     readonly modeJson: string | null;
     readonly memberIds: readonly string[];
     readonly updatedAt: string | null;
+    readonly participantSets?: readonly { readonly id: string; readonly modeJson: string; readonly memberIds: readonly string[]; readonly updatedAt: string }[];
   }[];
 }
 
@@ -149,14 +150,21 @@ export function serializeGroupExportV2(value: GroupExportV2): string {
     recordIds: [...row.recordIds], createdAt: row.createdAt, undoneAt: row.undoneAt }));
   const preferences = value.preferences.map((row: GroupExportV2['preferences'][number], index: number) => {
     if (!row || row.userId !== group.members[index].userId || !Array.isArray(row.memberIds)) throw new Error('Préférences de groupe incohérentes');
+    const participantSets = (row.participantSets ?? []).map(item => {
+      if (!item || !/^[a-f0-9]{64}$/.test(item.id) || !Array.isArray(item.memberIds) || typeof item.modeJson !== 'string' || !isoTime(item.updatedAt)) throw new Error('Préférence de participants invalide');
+      const mode = normalizeMode(item.modeJson, members);
+      if (mode.memberIds.length !== item.memberIds.length || mode.memberIds.some((id, i) => id !== item.memberIds[i])) throw new Error('Participants de préférence incohérents');
+      return { id: item.id, modeJson: mode.modeJson, memberIds: mode.memberIds, updatedAt: item.updatedAt };
+    });
+    if (new Set(participantSets.map(item => item.id)).size !== participantSets.length) throw new Error('Préférences de participants ambiguës');
     if (row.modeJson === null) {
-      if (row.memberIds.length || row.updatedAt !== null) throw new Error('Préférence absente incohérente');
-      return { userId: row.userId, modeJson: null, memberIds: [], updatedAt: null };
+      if (row.memberIds.length || row.updatedAt !== null || participantSets.length) throw new Error('Préférence absente incohérente');
+      return { userId: row.userId, modeJson: null, memberIds: [], updatedAt: null, ...(participantSets.length ? { participantSets } : {}) };
     }
     if (typeof row.modeJson !== 'string' || !isoTime(row.updatedAt)) throw new Error('Préférence personnelle invalide');
     const mode = normalizeMode(row.modeJson, members);
     if (row.memberIds.length !== mode.memberIds.length || row.memberIds.some((id, i) => id !== mode.memberIds[i])) throw new Error('Participants de préférence incohérents');
-    return { userId: row.userId, modeJson: mode.modeJson, memberIds: mode.memberIds, updatedAt: row.updatedAt };
+    return { userId: row.userId, modeJson: mode.modeJson, memberIds: mode.memberIds, updatedAt: row.updatedAt, ...(participantSets.length ? { participantSets } : {}) };
   });
   return `${JSON.stringify({ ...group, version: 2, snapshotMode: value.snapshotMode, expenseAuthors, receiptOwners, receiptAssets, comments, activity, importBatches, preferences }, null, 2)}\n`;
 }

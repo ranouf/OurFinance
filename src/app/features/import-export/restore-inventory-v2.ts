@@ -33,6 +33,7 @@ export function restoreInventoryV2(value: GroupExportV2): RestoreInventoryV2 {
   const userDocuments = [
     ...backup.members.map(row => `users/${row.userId}/groupMemberships/${backup.group.id}`),
     ...backup.preferences.map(row => `users/${row.userId}/groupPreferences/${backup.group.id}`),
+    ...backup.preferences.flatMap(row => (row.participantSets ?? []).map(item => `users/${row.userId}/groupPreferences/${backup.group.id}/participantSets/${item.id}`)),
     ...backup.importBatches.map(row => `users/${row.ownerId}/importBatches/${row.id}`),
   ];
   if (new Set(groupDocuments).size !== groupDocuments.length || new Set(userDocuments).size !== userDocuments.length) {
@@ -60,9 +61,10 @@ export function compareRestoreInventoryV2(value: GroupExportV2, liveGroupDocumen
   };
   const validUserPath = (path: string): boolean => {
     const parts = path.split('/');
-    return parts.length === 4 && parts[0] === 'users' && members.has(parts[1]) &&
-      ((parts[2] === 'groupMemberships' || parts[2] === 'groupPreferences') && parts[3] === groupId ||
-        parts[2] === 'importBatches' && validId(parts[3]));
+    return parts[0] === 'users' && members.has(parts[1]) &&
+      (parts.length === 4 && ((parts[2] === 'groupMemberships' || parts[2] === 'groupPreferences') && parts[3] === groupId ||
+        parts[2] === 'importBatches' && validId(parts[3])) ||
+        parts.length === 6 && parts[2] === 'groupPreferences' && parts[3] === groupId && parts[4] === 'participantSets' && /^[a-f0-9]{64}$/.test(parts[5]));
   };
   if (new Set(liveGroupDocuments).size !== liveGroupDocuments.length || new Set(liveUserDocuments).size !== liveUserDocuments.length ||
       liveGroupDocuments.some(path => !validGroupPath(path)) || liveUserDocuments.some(path => !validUserPath(path))) {

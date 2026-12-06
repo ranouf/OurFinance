@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual, strictEqual, throws } from 'node:assert';
 import { serializeGroupExportV2, type GroupExportV2 } from '../../src/app/features/import-export/export-v2';
+import { participantPreferenceId } from '../../src/app/shared/utils/participant-preference';
 
 const exportedAt = '2026-11-16T18:00:00.000Z';
 const fixture: GroupExportV2 = {
@@ -26,6 +27,15 @@ test('V2 preserves every member preference or its explicit absence', () => {
   strictEqual(value.version, 2);
   deepStrictEqual(value.preferences, fixture.preferences);
   strictEqual(value.group.currency, 'CAD');
+});
+
+test('V2 preserves and validates participant-specific preferences', async () => {
+  const id = await participantPreferenceId(['alice']);
+  const participantSets = [{ id, modeJson: '{"kind":"equal","users":["alice"]}', memberIds: ['alice'], updatedAt: exportedAt }];
+  const backup = { ...fixture, preferences: [{ ...fixture.preferences[0], participantSets }, fixture.preferences[1]] };
+  const restored = JSON.parse(serializeGroupExportV2(backup)) as GroupExportV2;
+  deepStrictEqual(restored.preferences[0].participantSets, participantSets);
+  throws(() => serializeGroupExportV2({ ...fixture, preferences: [{ ...fixture.preferences[0], participantSets: [{ ...participantSets[0], memberIds: ['bob'] }] }, fixture.preferences[1]] }));
 });
 
 test('V2 rejects missing, foreign or inconsistent preferences', () => {

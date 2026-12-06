@@ -94,7 +94,12 @@ export async function collectGroupExportV2FromReader(reader: ExportReader, user:
     const document = await reader.read(`users/${userId}/groupPreferences/${groupId}`);
     if (!document) return { userId, modeJson: null, memberIds: [], updatedAt: null };
     const modeJson = document.data['modeJson'] as string;
+    const participantSets = (await reader.list(`users/${userId}/groupPreferences/${groupId}/participantSets`)).map(item => ({
+      id: item.id, modeJson: item.data['modeJson'] as string,
+      memberIds: (item.data['memberIds'] as string[] | undefined) ?? selectedMembers(item.data['modeJson'] as string),
+      updatedAt: timestamp(item.data['updatedAt']),
+    }));
     return { userId, modeJson, memberIds: (document.data['memberIds'] as string[] | undefined) ?? selectedMembers(modeJson),
-      updatedAt: timestamp(document.data['updatedAt']) };
+      updatedAt: timestamp(document.data['updatedAt']), participantSets };
   })));
 }

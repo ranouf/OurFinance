@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit
 import { expenseFingerprint, type ExpenseFingerprintInput } from '../../shared/utils/expense-fingerprint';
 import { splitAmount } from '../../shared/utils/split-engine';
 import { decodeStoredPreference } from '../../shared/utils/split-preference';
+import { participantPreferenceId } from '../../shared/utils/participant-preference';
 import { categoryById, type CategoryColor } from '../../shared/utils/categories';
 import type { Allocation, SplitMode } from '../../shared/utils/split-engine';
 import type { GroupMember } from './group-model';
@@ -29,6 +30,7 @@ export interface ExpenseRepository {
   history(app: FirebaseApp, groupId: string, after?: QueryDocumentSnapshot<DocumentData>, from?: string, to?: string): Promise<QuerySnapshot<DocumentData>>;
   members(app: FirebaseApp, groupId: string): Promise<QuerySnapshot<DocumentData>>;
   preference(app: FirebaseApp, uid: string, groupId: string): Promise<DocumentSnapshot<DocumentData>>;
+  participantPreference?(app: FirebaseApp, uid: string, groupId: string, preferenceId: string): Promise<DocumentSnapshot<DocumentData>>;
   expenseById?(app: FirebaseApp, groupId: string, expenseId: string): Promise<DocumentSnapshot<DocumentData>>;
 }
 const firestoreExpenseRepository: ExpenseRepository = {
@@ -40,6 +42,7 @@ const firestoreExpenseRepository: ExpenseRepository = {
   },
   members: (app, groupId) => getDocs(collection(getFirestore(app), 'groups', groupId, 'members')),
   preference: (app, uid, groupId) => getDoc(doc(getFirestore(app), 'users', uid, 'groupPreferences', groupId)),
+  participantPreference: (app, uid, groupId, preferenceId) => getDoc(doc(getFirestore(app), 'users', uid, 'groupPreferences', groupId, 'participantSets', preferenceId)),
   expenseById: (app, groupId, expenseId) => getDocFromServer(doc(getFirestore(app), 'groups', groupId, 'expenses', expenseId)),
 };
 
@@ -92,6 +95,19 @@ export class ExpenseService {
     const snapshot = await this.repository.preference(this.app, user.uid, groupId);
     if (!snapshot.exists()) return undefined;
     return decodeStoredPreference(snapshot.data()['modeJson'], activeIds);
+  }
+
+  async preferenceForMembers(user: User, groupId: string, selectedIds: readonly string[], activeIds: ReadonlySet<string>): Promise<SplitMode | undefined> {
+    if (!selectedIds.length || selectedIds.some(id => !activeIds.has(id)) || new Set(selectedIds).size !== selectedIds.length) return undefined;
+    const id = await participantPreferenceId(selectedIds);
+    const read = this.repository.participantPreference ?? firestoreExpenseRepository.participantPreference!;
+    const snapshot = await read(this.app, user.uid, groupId, id);
+    const mode = snapshot.exists() ? decodeStoredPreference(snapshot.data()['modeJson'], activeIds) : undefined;
+    if (mode && (await participantPreferenceId(mode.kind === 'equal' ? mode.users : mode.kind === 'exact' ? mode.amounts.map(item => item.userId) : mode.kind === 'percentage' ? mode.weightsBasisPoints.map(item => item.userId) : mode.kind === 'shares' ? mode.weights.map(item => item.userId) : mode.adjustments.map(item => item.userId))) === id) return mode;
+    const latest = await this.preference(user, groupId, activeIds);
+    if (!latest) return undefined;
+    const latestIds = latest.kind === 'equal' ? latest.users : latest.kind === 'exact' ? latest.amounts.map(item => item.userId) : latest.kind === 'percentage' ? latest.weightsBasisPoints.map(item => item.userId) : latest.kind === 'shares' ? latest.weights.map(item => item.userId) : latest.adjustments.map(item => item.userId);
+    return (await participantPreferenceId(latestIds)) === id ? latest : undefined;
   }
 
   async create(user: User, groupId: string, body: object): Promise<string> {
