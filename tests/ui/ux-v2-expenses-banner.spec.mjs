@@ -63,8 +63,8 @@ test('D1 · fermer le popup protège une dépense commencée', async ({ page }) 
   await expect(page).toHaveURL(/\/expenses$/);
 });
 
-test('D1 · le premier écran explique la dernière répartition dès la saisie du montant', async ({ page }) => {
-  test.skip(page.viewportSize()?.width !== 390, 'Parcours mobile à 390 px');
+test('D1 · le premier écran explique la dernière répartition dès la saisie du montant', async ({ page }, testInfo) => {
+  test.skip(![320, 390].includes(page.viewportSize()?.width), 'Parcours mobile');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.getByRole('dialog', { name: 'Nouvelle dépense' }).locator('app-expense-form');
@@ -81,6 +81,6 @@ test('D1 · le premier écran explique la dernière répartition dès la saisie 
   expect(bounds.y + bounds.height).toBeLessThan(page.viewportSize().height - 70);
   if (process.env.EXPENSE_BANNER_CAPTURE_DIR) {
     await mkdir(process.env.EXPENSE_BANNER_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, 'expense-impact-mobile.png') });
+    await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expense-impact-${testInfo.project.name}.png`) });
   }
 });
