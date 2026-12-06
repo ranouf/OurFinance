@@ -9,7 +9,7 @@
   @if (app.groupsBusy()) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
   @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline" type="button" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button> }
   @else if (showCreate() || (!activeGroups().length && !archivedGroups().length)) {
-    @if (!activeGroups().length && !archivedGroups().length) { <div class="max-w-2xl rounded-2xl bg-white p-4 text-sm text-pop-muted">{{ t('noGroups') }}</div> }
+    @if (!activeGroups().length && !archivedGroups().length) { <div class="max-w-2xl rounded-2xl bg-white p-4 text-sm text-pop-muted">{{ t('noGroups') }}<div class="mt-3 hidden lg:block"><app-ui-button variant="outline" type="button" (click)="openJoin()">{{ ux().join }}</app-ui-button></div></div> }
     @if (activeGroups().length || archivedGroups().length) { <app-ui-button variant="ghost" type="button" (click)="showCreate.set(false); detailOpen.set(false)">← {{ ux().back }}</app-ui-button> }
       @if (app.groupServiceReady() && app.auth?.user()?.emailVerified && !app.groupsError()) {
         <form class="max-w-2xl min-w-0 space-y-4 rounded-[1.7rem] border border-pop-border bg-white p-5 shadow-sm max-[120px]:p-2 sm:p-7" (ngSubmit)="createGroup()">
