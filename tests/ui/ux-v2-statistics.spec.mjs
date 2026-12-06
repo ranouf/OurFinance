@@ -15,6 +15,13 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   await selectFixtureGroup(page);
   await page.goto('/statistics');
   const statistics = page.locator('app-statistics-summary');
+  if (testInfo.project.name === 'mobile') {
+    const art = statistics.locator('img[src*="statistics-family-mobile-wide.webp"]');
+    await expect(art).toBeVisible();
+    await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    const bounds = await art.boundingBox();
+    expect(bounds.width / bounds.height).toBeGreaterThan(2.4);
+  }
   await expect(statistics.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   await expect(statistics.locator('app-dropdown')).toHaveCount(0);
   const period = statistics.locator('app-ui-period-range');
@@ -54,8 +61,18 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   })), localId);
   await page.goto('/statistics');
   const summary = page.locator('app-statistics-summary');
+  const art = summary.locator('header picture img:visible');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'statistics-family-desktop.webp' : 'statistics-family-mobile-wide.webp';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(page.locator('app-balance-summary, app-settlement-form, app-settlement-history')).toHaveCount(0);
   await expect(summary.getByText('10,01', { exact: false }).first()).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `statistics-${testInfo.project.name}.png`), fullPage: true });
+  }
   await expect(summary.getByRole('img', { name: /Répartition de.*10,01/ })).toBeVisible();
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).toContainText('Moi');
   await expect(summary.getByRole('region', { name: 'Payé et part attribuée par membre' })).not.toContainText(localId.slice(0, 8));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strictEqual, throws } from 'node:assert';
-import { capturePendingInvite, clearPendingInvite, inviteUrl, readPendingInvite, validateInviteLink } from '../../src/app/core/firebase/pending-invite';
+import { capturePendingInvite, clearPendingInvite, codeInviteUrl, inviteUrl, readPendingInvite, validateInviteLink } from '../../src/app/core/firebase/pending-invite';
 
 test('QR link contains only an opaque token in its fragment', () => {
   const token = 'a'.repeat(43);
@@ -29,4 +29,18 @@ test('landing captures and erases the fragment, preserving the invite for authen
   strictEqual(readPendingInvite(storage), null);
   strictEqual(capturePendingInvite({ hash: '#invite=invalid', pathname: '/join', search: '' }, history, storage), null);
   strictEqual(calls.length, 2);
+});
+
+test('six-character invitation code survives authentication and rejects foreign origins', () => {
+  const origin = 'https://ourfinance-test.web.app';
+  const link = codeInviteUrl(origin, 'A3F91B');
+  strictEqual(validateInviteLink(link, origin), link);
+  throws(() => codeInviteUrl(origin, 'not-hex'));
+  throws(() => validateInviteLink('https://evil.example/join#code=A3F91B', origin));
+  const values = new Map<string, string>();
+  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } };
+  let cleaned = '';
+  const history = { state: null, replaceState: (_state: unknown, _title: string, url?: string | URL | null) => { cleaned = String(url); } };
+  strictEqual(capturePendingInvite({ pathname: '/join', search: '', hash: '#code=A3F91B' }, history, storage), 'A3F91B');
+  strictEqual(cleaned, '/join');
 });

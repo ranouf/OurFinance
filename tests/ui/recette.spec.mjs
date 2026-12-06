@@ -42,6 +42,7 @@ test('H1/G1/D3/S1/P1 · session persistante et pages du groupe', async ({ page }
 });
 
 test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Ce scénario cible le calculateur détaillé du formulaire desktop');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
@@ -71,6 +72,7 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
 });
 
 test('D1 · une date vide reste dans le formulaire et ne déclenche aucune création', async ({ page }, testInfo) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'La date est automatiquement renseignée dans le panneau mobile');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
@@ -104,7 +106,10 @@ test('U1 · la galerie de développement est accessible directement', async ({ p
 test('G1 · le formulaire présente icônes, couleurs et devise', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   const currency = page.locator('#group-currency');
   await expect(currency.locator('img[src="/flags/ca.svg"]')).toBeVisible();
   await currency.click();
@@ -128,7 +133,8 @@ test('G1 · le formulaire de groupe ne déborde pas sur un petit mobile', async 
   await login(page);
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/groups');
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Créer un groupe' }).click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

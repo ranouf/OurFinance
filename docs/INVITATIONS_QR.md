@@ -1,5 +1,27 @@
 # OurFinance — Invitations de groupe par QR code et lien sécurisé (V1)
 
+## Décision UI pour le prochain parcours mobile (5 décembre 2026)
+
+Cette décision remplace, pour la nouvelle interface, les passages ci-dessous qui proposent de cibler une adresse courriel ou de partager uniquement le jeton long. Le parcours du code court est implémenté dans la [PR #351](https://github.com/ranouf/OurFinance/pull/351), encore non fusionnée. La [PR #337](https://github.com/ranouf/OurFinance/pull/337) affiche directement le QR et le code dans la fenêtre mobile plein écran et les actualise lorsque le groupe change.
+
+- **Inviter** : retirer le champ courriel. Le propriétaire crée une invitation ouverte, valable pour la première personne admissible qui la confirme, à usage unique. Afficher le nom du groupe, l'expiration, un code hexadécimal de six caractères **en majuscules et en gras**, avec le bouton **Partager** juste à côté, ainsi qu'un QR code lisible comme autre manière de transmettre la même invitation. Indiquer clairement « Une personne peut utiliser cette invitation ».
+- **Partager** : ouvrir la feuille de partage native du téléphone avec un message du type « Je t'invite à rejoindre mon groupe sur OurFinance : <lien> » et une URL HTTPS du domaine courant contenant le code, par exemple `/join#code=A3F91B`. La personne choisit elle-même WhatsApp, texto, courriel ou une autre application. OurFinance n'envoie pas de courriel. En l'absence de partage natif, copier le message complet et le lien.
+- **QR code** : conserver une voie de scan qui mène à la même invitation. Le QR peut porter le lien existant à jeton opaque ; le code court et le QR doivent aboutir au même groupe et être invalidés ensemble dès la première acceptation. Les deux moyens d'accès doivent rester distincts de l'authentification et exiger une confirmation explicite de l'adhésion.
+- **Rejoindre** : proposer le scan du QR et la saisie ou le collage du code hexadécimal de six caractères. Un lien partagé avec `#code=` doit ouvrir le même aperçu après la connexion éventuelle. Le Worker limite les erreurs à **trois essais sur quinze minutes par compte vérifié** ; ce délai reste à valider avant livraison.
+- **Menu mobile « + »** : point d'entrée commun pour « Ajouter une dépense », « Créer un groupe », « Rejoindre un groupe », « Rembourser une dette » et « Inviter des membres ». Retirer les boutons mobiles redondants dans Accueil et Groupes. Garder les actions propres à la page sur desktop selon la composition validée.
+
+Le code de six caractères représente 24 bits seulement : ne pas le traiter comme un secret équivalent au jeton long. Sa résolution doit être protégée contre les essais répétés, limitée aux comptes admissibles, et expirer ou être révoquée avec l'invitation. Ne pas afficher de courriel destinataire dans ce nouveau parcours. Les sections V1 ci-dessous documentent le mécanisme existant et ses anciennes variantes ; elles ne valent pas validation de la nouvelle interface.
+
+### Contrat à réaliser avant de déclarer ce parcours terminé
+
+Le service crée un jeton opaque de 43 caractères et une invitation à usage unique. La route `/join` accepte désormais les fragments `#invite=<jeton>` et `#code=<CODE>` dans cette branche. La nouvelle interface et l'API doivent respecter les points suivants :
+
+1. La création par le propriétaire retourne **le code**, son lien `/join#code=<CODE>`, le lien QR existant et l'expiration pour **la même invitation**. Le code est généré côté serveur avec une source aléatoire sûre, contrôlé contre les collisions d'invitations actives, et n'est pas reconstruit à partir du jeton ou de l'identifiant du groupe. Le propriétaire ne voit les secrets qu'au moment de la création ; la liste ultérieure n'affiche ni code ni jeton.
+2. L'ouverture du lien à code conserve le code durant une éventuelle authentification sans le placer dans une URL de réinitialisation de mot de passe. Après connexion et vérification du compte, le serveur résout le code, affiche un aperçu limité (nom et devise du groupe), puis attend une confirmation explicite. La saisie manuelle et le scan QR aboutissent à ce même écran.
+3. Le code et le jeton QR sont consommés **ensemble dans la transaction d'acceptation existante**. Un code déjà utilisé, expiré, révoqué ou lié à un groupe archivé ne permet pas de rejoindre. Deux acceptations simultanées ne créent qu'un membre. Une erreur de code ne révèle pas si une invitation existe pour un groupe donné.
+4. Borner les essais de code **côté serveur**, y compris par ouverture répétée de liens `#code=` ; proposer trois erreurs sur quinze minutes par compte admissible, avec une protection complémentaire contre la création de comptes à la chaîne. Le délai exact reste une décision à confirmer avant livraison. Le jeton QR aléatoire conserve son contrôle existant.
+5. Vérifier le parcours à 320, 390, 768 et 1280 px en FR/EN/JA : code visuellement lisible et copiable, bouton Partager voisin et accessible au clavier, partage natif avec texte **et** URL, repli de copie du message complet, QR scannable, permissions caméra et repli manuel. Tester les deux modalités sur deux comptes fictifs ainsi que l'expiration, la révocation, le rejeu et la concurrence.
+
 **Décision produit : 16 novembre 2026.** Référence complémentaire à [PLAN_TECHNIQUE_V1.md](PLAN_TECHNIQUE_V1.md) et [DESIGN_EVERYDAY_POP.md](DESIGN_EVERYDAY_POP.md). **Spécification fonctionnelle et technique ; aucune implémentation n'est revendiquée par ce document.**
 
 ## 1. Objectif et règle de base

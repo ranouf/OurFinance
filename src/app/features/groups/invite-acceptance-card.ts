@@ -44,7 +44,7 @@ export class InviteAcceptanceCard implements OnChanges {
   @Output() readonly invalidated = new EventEmitter<'inviteExpired' | 'inviteFailed'>();
   readonly text = computed(() => qrInvitationText[language()]);
   readonly preview = signal<QrInvitePreview | null>(null);
-  readonly errorKey = signal<'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired'>('inviteFailed');
+  readonly errorKey = signal<'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited'>('inviteFailed');
   readonly unusable = signal(false);
   readonly busy = signal(false);
   readonly accepting = signal(false);
@@ -84,11 +84,12 @@ export class InviteAcceptanceCard implements OnChanges {
     finally { this.accepting.set(false); if (version === this.requestVersion) this.busy.set(false); }
   }
 
-  private keyFor(error: unknown): 'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' {
+  private keyFor(error: unknown): 'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited' {
     if (!(error instanceof QrInviteRequestError)) return 'inviteFailed';
     if (error.code === 'already_member') return 'alreadyMember';
     if (error.code === 'email_mismatch') return 'wrongAccount';
     if (error.code === 'invitation_expired') return 'inviteExpired';
+    if (error.code === 'code_rate_limited') return 'codeRateLimited';
     return 'inviteFailed';
   }
 

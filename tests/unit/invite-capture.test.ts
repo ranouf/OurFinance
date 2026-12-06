@@ -35,6 +35,10 @@ test('the preboot script erases the fragment before notifying the application', 
   location.hash = `#invite=${token}`;
   handlers.get('hashchange')?.();
   strictEqual(values.get(key), token);
+  location.hash = '#code=A3F91B';
+  handlers.get('hashchange')?.();
+  strictEqual(values.get(key), 'A3F91B');
+  strictEqual(observations.at(-1), 'ourfinance:invite-changed::A3F91B');
   location.hash = '#invite';
   handlers.get('hashchange')?.();
   strictEqual(values.has(key), false);
