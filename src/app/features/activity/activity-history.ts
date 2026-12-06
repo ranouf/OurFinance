@@ -13,6 +13,7 @@ import type { Group } from '../../core/firebase/group-model';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { locale, t, type MessageKey } from '../../shared/utils/i18n';
 import { activityGroupForChange } from './activity-group';
+import { formatActivityDate } from './activity-date';
 
 const labels: Record<string, MessageKey> = {
   expense_created: 'expenseCreated',
@@ -63,6 +64,7 @@ export class ActivityHistory implements OnChanges {
   @Input() preferredGroupId = '';
   @Input() showGroupSelector = true;
   @Input() revision = 0;
+  @Input() timeZone = 'UTC';
   readonly entries = signal<ActivityEntry[]>([]);
   readonly memberNames = signal<Record<string, string>>({});
   readonly t = t;
@@ -86,7 +88,7 @@ export class ActivityHistory implements OnChanges {
   label(action: string): string { return t(labels[action] ?? 'activityRecorded'); }
   onGroupChange(): void { this.groupChange.emit(this.selectedGroupId); void this.refresh(); }
   actorLabel(userId: string): string { return userId === this.user?.uid ? t('me') : this.memberNames()[userId] || t('otherMember'); }
-  date(entry: ActivityEntry): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(entry.at.toDate()); }
+  date(entry: ActivityEntry): string { return formatActivityDate(entry.at.toDate(), locale(), this.timeZone); }
   async refresh(): Promise<void> {
     this.entries.set([]);
     this.memberNames.set({});

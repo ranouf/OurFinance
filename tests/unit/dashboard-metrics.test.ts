@@ -56,3 +56,11 @@ test('dashboard suggestions balance a shared group without confusing a member ne
   deepStrictEqual(result.categories, [{ id: 'restaurant', label: undefined, amountMinor: 300n }]);
   deepStrictEqual([result.monthlySpentMinor, result.monthlyPaidMinor, result.monthlyOwedMinor], [300n, 300n, 100n]);
 });
+test('dashboard includes confirmed CSV impacts in balances but not in spending', () => {
+  const result = dashboardMetrics([], [], 'canada', 'CAD', 'alex', '2026-11', [
+    { groupId: 'canada', currency: 'CAD', date: '2026-11-02', status: 'active', netImpactsMinor: { alex: 600, camille: -600 } },
+    { groupId: 'japan', currency: 'JPY', date: '2026-11-02', status: 'active', netImpactsMinor: { alex: 900, camille: -900 } },
+  ]);
+  deepStrictEqual([result.balanceMinor, result.groupSpentMinor, result.monthlySpentMinor], [600n, 0n, 0n]);
+  deepStrictEqual(result.suggestedTransfers, [{ fromUserId: 'camille', toUserId: 'alex', amountMinor: 600n }]);
+});
