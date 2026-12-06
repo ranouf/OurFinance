@@ -29,7 +29,7 @@ test('le menu + mobile donne accès aux actions sans doublons dans les pages', a
 });
 
 test('rejoindre par le + propose le scan QR et le code sans démarrer la caméra', async ({ page }, testInfo) => {
-  test.skip(page.viewportSize()?.width !== 390, 'Contrôle de la navigation mobile à 390 px');
+  test.skip(![320, 390].includes(page.viewportSize()?.width), 'Contrôle de la navigation mobile à 320 et 390 px');
   await login(page);
   await page.getByRole('button', { name: 'Actions rapides' }).click();
   await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
@@ -48,6 +48,10 @@ test('rejoindre par le + propose le scan QR et le code sans démarrer la caméra
   const bounds = await popup.boundingBox();
   expect(bounds.width).toBe(viewport.width);
   expect(bounds.y + bounds.height).toBeLessThan(viewport.height);
+  const scan = await popup.getByRole('button', { name: /Scanner un QR/ }).boundingBox();
+  const code = await popup.getByRole('button', { name: 'Rejoindre un groupe' }).boundingBox();
+  expect(scan.y).toBeLessThan(code.y);
+  expect(code.y + code.height).toBeLessThanOrEqual(viewport.height - 65);
   await capture(page, 'join-group', testInfo);
   await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(popup).toBeHidden();
