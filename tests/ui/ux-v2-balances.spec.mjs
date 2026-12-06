@@ -87,13 +87,15 @@ test('B2 · le remboursement mobile ouvre un popup et prévisualise le paiement'
     await expect(page.getByRole('link', { name: 'Enregistrer un remboursement' })).toHaveCount(0);
     await openRepaymentViaQuickMenu(page);
     await expect(page).toHaveURL(/\/balances\?view=form/);
-    const popup = page.getByRole('dialog', { name: 'Enregistrer un remboursement' });
+    const popup = page.getByRole('dialog', { name: 'Déclarer un remboursement' });
     await expect(popup).toBeVisible();
+    await expect(popup.locator('#settlement-recipient')).toBeVisible();
     await expect(page.locator('app-balance-summary')).toBeVisible();
     if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
       const bounds = await popup.boundingBox();
       expect(bounds.width).toBe(page.viewportSize().width);
-      expect(bounds.height).toBe(page.viewportSize().height);
+      expect(bounds.height).toBeLessThan(page.viewportSize().height);
+      expect(bounds.y + bounds.height).toBeLessThan(page.viewportSize().height - 55);
     }
     if (process.env.PR6_CAPTURE_DIR) {
       await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
@@ -118,7 +120,7 @@ test('B2 · fermer le popup de remboursement revient aux soldes', async ({ page 
   test.skip(page.viewportSize()?.width !== 390, 'Parcours mobile à 390 px');
   await login(page);
   await page.goto('/balances?view=form');
-  const popup = page.getByRole('dialog', { name: 'Enregistrer un remboursement' });
+  const popup = page.getByRole('dialog', { name: 'Déclarer un remboursement' });
   await expect(popup).toBeVisible();
   await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(popup).toBeHidden();
@@ -204,20 +206,21 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
     await form.getByRole('option').last().click();
     await form.locator('[name=settlementAmount]').fill('2,50');
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
-    await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
-    await expect(form.locator('app-ui-alert span.min-w-0')).toHaveText('Remboursement enregistré.');
-    const feedback = form.locator('app-ui-alert').last();
-    const submit = form.getByRole('button', { name: 'Enregistrer le remboursement' });
-    const feedbackBottom = await feedback.evaluate(element => element.getBoundingClientRect().bottom);
-    const submitTop = await submit.evaluate(element => element.getBoundingClientRect().top);
-    expect(submitTop - feedbackBottom).toBeGreaterThanOrEqual(12);
-    expect(submitTop - feedbackBottom).toBeLessThanOrEqual(24);
+    if (testInfo.project.name === 'desktop') {
+      await expect(form.getByText('Remboursement enregistré.')).toBeVisible();
+      await expect(form.locator('app-ui-alert span.min-w-0')).toHaveText('Remboursement enregistré.');
+      const feedback = form.locator('app-ui-alert').last();
+      const submit = form.getByRole('button', { name: 'Enregistrer le remboursement' });
+      const feedbackBottom = await feedback.evaluate(element => element.getBoundingClientRect().bottom);
+      const submitTop = await submit.evaluate(element => element.getBoundingClientRect().top);
+      expect(submitTop - feedbackBottom).toBeGreaterThanOrEqual(12);
+      expect(submitTop - feedbackBottom).toBeLessThanOrEqual(24);
+    } else await expect(page.getByRole('dialog', { name: 'Déclarer un remboursement' })).toBeHidden();
     if (process.env.PR6_CAPTURE_DIR) {
       await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
       await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-confirmed-${testInfo.project.name}.png`), fullPage: true });
     }
     expect(writes).toBe(1);
-    if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Soldes' }).first().click();
     await expect(page.locator('app-balance-summary').locator('.balance-metrics dd.text-red-700').last()).toContainText('2,50');
     await expect(page.locator('app-settlement-history')).toContainText('2,50');
     if (process.env.PR6_CAPTURE_DIR) {
@@ -225,11 +228,16 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
       await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-after-repayment-${testInfo.project.name}.png`), fullPage: true });
     }
     if (testInfo.project.name !== 'desktop') await openRepaymentViaQuickMenu(page);
+    if (testInfo.project.name !== 'desktop') {
+      await form.locator('#settlement-recipient').click();
+      await expect(form.getByRole('option')).toHaveCount(2);
+      await form.getByRole('option').last().click();
+    }
     await form.locator('[name=settlementAmount]').fill('4,00');
     await form.getByRole('button', { name: 'Enregistrer le remboursement' }).click();
     await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
     expect(writes).toBe(1);
-    if (testInfo.project.name !== 'desktop') await page.getByRole('link', { name: 'Soldes' }).first().click();
+    if (testInfo.project.name !== 'desktop') await page.getByRole('dialog', { name: 'Déclarer un remboursement' }).getByRole('button', { name: 'Fermer la fenêtre' }).click();
     await expect(page.locator('app-balance-summary').locator('.balance-metrics dd.text-red-700').last()).toContainText('2,50');
     await expect(page.locator('app-settlement-history')).toContainText('2,50');
     await page.goto('/dashboard');

@@ -2,10 +2,10 @@ import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
-import { t } from '../../shared/utils/i18n';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { BalanceSummary } from './balance-summary';
 import { SettlementForm } from '../settlements/settlement-form';
+import { settlementText } from '../settlements/settlement-text';
 import { SettlementHistory } from '../settlements/settlement-history';
 import { balancesText } from './balances-text';
 
@@ -17,7 +17,6 @@ import { balancesText } from './balances-text';
 export class BalancesPage implements OnDestroy {
   @ViewChild('settlementDialog') settlementDialog?: ElementRef<HTMLDialogElement>;
   readonly app = inject(App);
-  readonly t = t;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -32,6 +31,7 @@ export class BalancesPage implements OnDestroy {
     } else if (this.settlementDialog?.nativeElement.open) this.settlementDialog.nativeElement.close();
   });
   readonly text = balancesText;
+  readonly settlementText = settlementText;
   constructor() { window.matchMedia('(min-width: 1024px)').addEventListener('change', this.onWidthChange); }
   closeForm(): void {
     this.settlementDialog?.nativeElement.close();

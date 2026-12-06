@@ -87,6 +87,7 @@ test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ p
   await page.getByRole('link', { name: 'Rembourser une dette' }).click();
   await expect(page).toHaveURL(/\/balances\?view=form/);
   await expect(page.locator('app-settlement-form')).toBeVisible();
+  await page.getByRole('dialog', { name: 'Déclarer un remboursement' }).getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await open.click();
   await page.getByRole('link', { name: 'Inviter des membres' }).click();
   await expect(page).toHaveURL(/\/groups\?action=invite&group=famille/);
