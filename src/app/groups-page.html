@@ -107,3 +107,14 @@
     }
   </div>
 </dialog>
+@if (showGroupInvite() && inviteGroup(); as group) {
+  @if (app.auth?.user(); as user) {
+    <dialog #groupInviteDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,38rem)] sm:rounded-3xl sm:p-6" [attr.aria-label]="t('inviteQrAction')" (close)="onGroupInviteClosed()">
+      <div class="mx-auto max-w-xl">
+        <span class="mx-auto mb-4 block h-1 w-12 rounded-full bg-pop-lavender sm:hidden" aria-hidden="true"></span>
+        <div class="flex items-start justify-between gap-3"><h2 class="text-2xl font-black">{{ t('inviteQrAction') }}</h2><button class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeGroupInvite()">×</button></div>
+        <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl || ''" [dialogContent]="true" />
+      </div>
+    </dialog>
+  }
+}
