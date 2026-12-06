@@ -1,5 +1,5 @@
 import { categoryById } from '../../shared/utils/categories';
-import { calculateBalances, type ExpenseLedgerEntry, type LedgerTotal, type SettlementLedgerEntry } from '../../shared/utils/ledger';
+import { calculateBalances, type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type LedgerTotal, type SettlementLedgerEntry } from '../../shared/utils/ledger';
 import type { SelectionUnit } from './period-range';
 
 export interface CategorySlice {
@@ -46,6 +46,7 @@ export function chartData(
   start: string,
   end: string,
   _selectionUnit: SelectionUnit,
+  importedImpacts: readonly ImportedImpactLedgerEntry[] = [],
 ): ChartData {
   // The picker unit describes how the range was chosen; chart buckets follow its actual duration.
   void _selectionUnit;
@@ -64,7 +65,8 @@ export function chartData(
     const period = timeline.key(expense.date);
     byTime.set(period, (byTime.get(period) ?? 0n) + amount);
   }
-  const members = calculateBalances(relevant, settlements.filter(settlement => !settlement.deleted && settlement.currency === currency && inRange(settlement.date)));
+  const members = calculateBalances(relevant, settlements.filter(settlement => !settlement.deleted && settlement.currency === currency && inRange(settlement.date)),
+    start, end, importedImpacts.filter(row => row.currency === currency));
   return {
     categories: [...byCategory.values()].sort((a, b) => a.amountMinor === b.amountMinor ? a.label.localeCompare(b.label) : a.amountMinor > b.amountMinor ? -1 : 1),
     members,

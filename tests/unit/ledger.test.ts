@@ -17,3 +17,11 @@ test('group, currency and date remain separate', () => {
   strictEqual(rows.length, 2);
   deepStrictEqual(new Set(rows.map(row => row.currency)), new Set(['CAD']));
 });
+test('confirmed CSV impacts change active balances once and undo restores them', () => {
+  const imports = [{ groupId: 'g1', currency: 'CAD', date: '2026-11-12', status: 'active' as const,
+    netImpactsMinor: { a: 600, b: -600 } }];
+  const active = calculateBalances([], [], undefined, undefined, imports);
+  deepStrictEqual(active.map(row => [row.userId, row.balanceMinor]), [['a', 600n], ['b', -600n]]);
+  const undone = calculateBalances([], [], undefined, undefined, [{ ...imports[0], status: 'undone' as const }]);
+  deepStrictEqual(undone, []);
+});

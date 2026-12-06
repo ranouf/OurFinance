@@ -18,6 +18,14 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-desktop-v5.png');
   expect(await banner.evaluate(element => getComputedStyle(element).borderTopWidth)).toBe('0px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  const actions = page.locator('.dashboard-action-coral').locator('..');
+  await expect(actions.locator('.dashboard-action')).toHaveCount(3);
+  const firstAction = await actions.locator('.dashboard-action').first().boundingBox();
+  const calendar = await actions.locator('img[src="/illustrations/dashboard-calendar.svg"]').boundingBox();
+  const actionBounds = await actions.boundingBox();
+  const summaries = await page.locator('.dashboard-summary-grid').boundingBox();
+  expect(calendar.y).toBeLessThan(firstAction.y + firstAction.height);
+  expect(summaries.y - (actionBounds.y + actionBounds.height)).toBeLessThan(50);
   await page.screenshot({ path: testInfo.outputPath('dashboard-1536.png'), fullPage: false });
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-mobile.webp');

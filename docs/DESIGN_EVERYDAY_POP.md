@@ -4,6 +4,10 @@
 
 ## Références V2 prioritaires (17 novembre 2026)
 
+**Décisions de décembre 2026 pour les pages connectées :** les scènes finales sont les illustrations desktop et mobiles propres à chaque page des PR #338 (Accueil), #337 (Groupes), #334 (Dépenses), #331 (Soldes), #335 (Statistiques) et #336 (Compte). Les anciennes maquettes restent des références de composition, mais ne remplacent pas ces scènes approuvées. Recréer les assets nécessaires ; ne pas recadrer une capture complète de page. Préserver les silhouettes arrondies, les zones transparentes hors illustration, les objets qui dépassent là où ils ont été validés et l’absence de bordure sombre. Les scènes mobiles peuvent être redessinées lorsque le point focal le demande. Vérifier les pages réelles à 320, 390, 768 et 1280 px et obtenir un accord visuel page par page avant fusion.
+
+Sur mobile connecté, les cartes d’action redondantes disparaissent. Le bouton « + » central ouvre un menu commun : ajouter une dépense, créer un groupe, rejoindre un groupe, rembourser une dette et inviter des membres. L’invitation mobile est une fenêtre dédiée plein écran ; le QR et le code apparaissent dès la sélection du groupe et changent avec lui. Les pages de connexion et d’invitation publique sont hors de la refonte UI en cours.
+
 **Décision produit la plus récente** : [trois maquettes Everyday Pop V2](design-references/README.md#dernier-choix-validé--everyday-pop-v2--priorité-sur-les-anciennes-maquettes-dashboard) : dashboard desktop avec amis au café et grands panneaux (dettes, dépenses, catégories), dashboard mobile avec **couple à table et rose rouge**, et connexion mobile avec scène de café complète. Ces références V2 **remplacent les compositions plus anciennes** sur les écrans concernés, mais pas les données/services métier.
 
 Lors des PR UI, comparer **les captures Playwright à 1280×800 et 390×844** directement aux maquettes, documenter les écarts, puis corriger. Le style illustratif attendu est vectoriel-cartoon coloré. Les images de fond seules ne garantissent pas la conformité : observer **toute la structure, la hiérarchie, les actions, la navigation et les graphiques**.
@@ -23,7 +27,7 @@ Les illustrations vectorielles **SVG authentiques** sont versionnées dans `publ
 | `category-travel.svg` | Bulle décorative voyage + devise |
 | `category-home.svg` | Bulle décorative logement + devise |
 
-**Sujet approuvé** : terrasse de café chaleureuse, trois amis partageant des bières **jaunes**, un couple assis à une table avec **rose rouge**, chaises de bistrot blanches à tressage rouge, décor convivial, bulles de catégories et symboles monétaires. **Pas de tour Eiffel, de nom de bistrot, de phrases dans l'illustration ni de texte dépendant d'une langue.** Les symboles $, €, ¥, £ sont uniquement décoratifs : **chaque groupe possède toujours une seule devise stricte**, sans conversion.
+**Sujet approuvé** : terrasse de café chaleureuse, amis partageant des jus ou cocktails sans alcool, couple assis à une table avec **rose rouge**, chaises de bistrot blanches à tressage rouge, décor convivial, bulles de catégories et symboles monétaires. **Pas de tour Eiffel, de nom de bistrot, de phrases dans l'illustration ni de texte dépendant d'une langue.** Les symboles $, €, ¥, £ sont uniquement décoratifs : **chaque groupe possède toujours une seule devise stricte**, sans conversion.
 
 Ces SVG sont des **interprétations vectorielles originales et plus épurées** de la direction illustrée approuvée, pas un tracé fidèle pixel par pixel des images de conception. Les fichiers doivent rester vectoriels, sans `<image>` embarquant un PNG, sans scripts, sans ressources distantes et sans données personnelles.
 
@@ -90,7 +94,7 @@ Le [catalogue visuel interactif Everyday Pop V2](ui-kit/README.md) fournit trois
 
 **Desktop** : sidebar persistante (Accueil, Groupes, Dépenses, Statistiques, Profil), en-tête avec salutation, sélection du groupe actif, CTA « Ajouter une dépense », carte héro violette **compacte** indiquant le solde du **groupe sélectionné**, 2–3 KPI pertinents, liste de groupes (cartes) et opérations récentes. Petite illustration ou détail de la terrasse **dans un espace non critique**, pas de texte masqué.
 
-**Mobile** : en-tête marque + avatar, salutation courte, carte violette du groupe actif et solde, deux KPI prioritaires, liste de groupes et dernières dépenses ; **bottom navigation** et bouton `+` central. Les cartes de groupes ont une icône, un nom, **une seule devise**, le nombre de membres et le solde. Ne jamais sommer des montants CAD/JPY/EUR dans un total unique.
+**Mobile** : en-tête marque + avatar, bannière illustrée horizontale compacte, groupes et dernières dépenses, puis les autres cartes selon la place disponible ; **bottom navigation** et bouton `+` central. Les actions du menu commun ne sont pas dupliquées en cartes ou boutons sous la liste. Les cartes de groupes ont une icône, un nom, **une seule devise**, le nombre de membres et le solde. Ne jamais sommer des montants CAD/JPY/EUR dans un total unique.
 
 **Cas** : groupe personnel à 1 membre, 2 membres, 3+ membres, aucun groupe, aucun solde, soldes positifs/négatifs, noms longs, langue japonaise, listes longues, chargement, erreur.
 
@@ -99,7 +103,7 @@ Le [catalogue visuel interactif Everyday Pop V2](ui-kit/README.md) fournit trois
 **Référence fonctionnelle et sécurité : [INVITATIONS_QR.md](INVITATIONS_QR.md).** Le propriétaire ouvre **Groupe → Membres → Inviter** et obtient un QR code et son lien HTTPS partageable (une invitation = un nouvel adhérent).
 
 - **Desktop** : modale Everyday Pop avec icône/nom du groupe, QR de 240–280 px sur **fond blanc uni**, expiration, avertissement QR ouvert ou ciblé, boutons **Copier le lien**, **Partager**, **Révoquer / Générer un nouveau QR**. Le QR doit rester contrasté et scannable, sans illustration superposée.
-- **Mobile** : bottom sheet ou page dédiée avec QR et CTA accessibles au pouce, partage natif, fallback copier le lien, bouton de fermeture et retour aux membres ; vérifier sur 320 px.
+- **Mobile connecté** : fenêtre dédiée plein écran avec QR, code à six caractères et partage natif accessibles au pouce, repli par copie du lien, fermeture X et retour aux membres. Le groupe choisi détermine immédiatement le QR et le code, sans bouton de création intermédiaire ; vérifier sur 320 px.
 - **Invité** : après scan par la caméra native, page `/join` avec illustration de café **discrète**, état « invitation reçue » avant connexion, parcours connexion/inscription/réinitialisation, prévisualisation limitée du groupe **après** authentification, boutons **Rejoindre** / **Pas maintenant**, états de succès/expiration/révocation.
 - **Identité** : violet primaire, corail, icônes Lucide, micro-interactions légères ; le QR lui-même reste monochrome/contrasté et lisible. Aucun texte dans les SVG décoratifs, toutes les chaînes FR/EN/JA.
 - **Accessibilité** : alternative textuelle (lien copiable), focus modal, clavier, lecteur d'écran, zoom, boutons ≥ 44 px, chargement et erreurs explicites. L'illustration ne doit pas cacher les informations critiques.
