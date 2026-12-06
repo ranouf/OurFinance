@@ -17,16 +17,15 @@ import { qrInvitationText } from './qr-invitation-text';
   selector: 'app-qr-invitation-panel',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, InviteQrCode],
   template: `
-    <section class="bg-white p-5 sm:min-h-0 sm:p-7" [class.mt-6]="!inDialog" [class.rounded-3xl]="!inDialog" [class.border]="!inDialog" [class.border-pop-border]="!inDialog" [class.shadow-sm]="!inDialog" [class.min-h-dvh]="inDialog" [attr.aria-label]="text().heading">
-      <h2 class="pr-12 text-xl font-extrabold text-pop-text">{{ text().heading }}</h2>
+    <section [class]="dialogContent || autoCreate ? 'mt-3' : 'mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7'" [attr.aria-label]="text().heading">
+      @if (!dialogContent && !autoCreate) { <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2> }
       <p class="mt-2 text-sm text-pop-muted">{{ text().intro }}</p>
       @if (ownedGroups().length) {
-        <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="create()">
+        <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="!dialogContent && !autoCreate && create()">
           <app-field class="block" controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
           <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p>
-          @if (!autoCreate) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
-          @if (autoCreate && autoLoading()) { <app-ui-alert variant="info" class="sm:col-span-2">{{ text().loading }}</app-ui-alert> }
-          @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert>@if (autoCreate) { <app-ui-button variant="outline" type="button" (click)="retryAutoCreate()">{{ text().retry }}</app-ui-button> } }
+          @if (!dialogContent && !autoCreate) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
+          @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert> }
         </form>
         @if (created(); as invite) {
           <div class="mt-5 rounded-2xl bg-pop-lavender p-4 text-pop-text" role="status">
@@ -41,10 +40,10 @@ import { qrInvitationText } from './qr-invitation-text';
               </div>
             </div>
             @if (shareMessage()) { <p class="mt-2 text-center text-sm" role="status">{{ shareMessage() }}</p> }
-            @if (!autoCreate) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="created.set(null)">{{ text().close }}</app-ui-button> }
+            @if (!dialogContent && !autoCreate) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="created.set(null)">{{ text().close }}</app-ui-button> }
           </div>
         }
-        @if (selectedGroupId) {
+        @if (selectedGroupId && !dialogContent && !autoCreate) {
           <div class="mt-6 border-t border-pop-border pt-4">
             <h3 class="font-extrabold">{{ text().current }}</h3>
             @if (loading()) { <app-ui-alert variant="info" class="mt-2">{{ text().loading }}</app-ui-alert> }
@@ -71,11 +70,10 @@ export class QrInvitationPanel implements OnChanges {
   @Input({ required: true }) user?: User;
   @Input({ required: true }) workerUrl = '';
   @Input() preferredGroupId = '';
-  @Input() inDialog = false;
+  @Input() dialogContent = false;
   @Input() autoCreate = false;
   readonly text = computed(() => qrInvitationText[language()]);
   readonly busy = signal(false);
-  readonly autoLoading = signal(false);
   readonly loading = signal(false);
   readonly listError = signal(false);
   readonly created = signal<QrInviteCreated | null>(null);
@@ -84,11 +82,8 @@ export class QrInvitationPanel implements OnChanges {
   protected readonly messageKey = signal<keyof typeof qrInvitationText.fr | null>(null);
   readonly message = computed(() => this.messageKey() ? this.text()[this.messageKey()!] : '');
   selectedGroupId = '';
+  private pendingGroupCreate = false;
   readonly shareMessage = signal('');
-  private selectionVersion = 0;
-  private loadingGroupId = '';
-  private readonly invitationsByGroup = new Map<string, QrInviteCreated>();
-  private readonly pendingInvites = new Map<string, Promise<QrInviteCreated>>();
 
   ngOnChanges(): void {
     if (this.preferredGroupId && this.ownedGroups().some(group => group.id === this.preferredGroupId) && this.selectedGroupId !== this.preferredGroupId) {
@@ -101,51 +96,27 @@ export class QrInvitationPanel implements OnChanges {
   ownedGroups(): Group[] { return this.groups.filter(group => group.ownerId === this.user?.uid && group.status === 'active'); }
   formatDate(value: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
   status(value: string): string { return value === 'active' ? this.text().pending : this.text()[value as 'accepted' | 'revoked' | 'expired'] ?? value; }
-  onGroupChanged(): void {
-    const version = ++this.selectionVersion;
-    this.messageKey.set(null); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); this.autoLoading.set(false);
-    void this.loadMore();
-    if (this.autoCreate) void this.ensureAutoInvitation(this.selectedGroupId, version);
-  }
-
-  retryAutoCreate(): void {
-    this.messageKey.set(null);
-    void this.ensureAutoInvitation(this.selectedGroupId, this.selectionVersion);
-  }
-
-  private async ensureAutoInvitation(groupId: string, version: number): Promise<void> {
-    if (!this.user || !groupId || !this.autoCreate) return;
-    const cached = this.invitationsByGroup.get(groupId);
-    if (cached && new Date(cached.expiresAt).getTime() > Date.now()) {
-      if (version === this.selectionVersion) this.created.set(cached);
-      return;
-    }
-    let request = this.pendingInvites.get(groupId);
-    if (!request) {
-      request = this.service().create(this.user, groupId);
-      this.pendingInvites.set(groupId, request);
-    }
-    if (version === this.selectionVersion) this.autoLoading.set(true);
-    try {
-      const invite = await request;
-      this.invitationsByGroup.set(groupId, invite);
-      if (version === this.selectionVersion && this.selectedGroupId === groupId) this.created.set(invite);
-    } catch {
-      if (version === this.selectionVersion) this.messageKey.set('createFailed');
-    } finally {
-      if (this.pendingInvites.get(groupId) === request) this.pendingInvites.delete(groupId);
-      if (version === this.selectionVersion) this.autoLoading.set(false);
-    }
-  }
+  onGroupChanged(): void { this.messageKey.set(null); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); if (this.dialogContent || this.autoCreate) void this.create(); else void this.loadMore(); }
 
   async create(): Promise<void> {
-    if (this.autoCreate || !this.user || !this.selectedGroupId || this.busy()) return;
+    if (!this.user || !this.selectedGroupId) return;
+    if (this.busy()) { this.pendingGroupCreate = true; return; }
+    const groupId = this.selectedGroupId;
     this.busy.set(true); this.messageKey.set(null); this.created.set(null);
     try {
-      this.created.set(await this.service().create(this.user, this.selectedGroupId));
-      await this.loadMore(true);
-    } catch { this.messageKey.set('createFailed'); }
-    finally { this.busy.set(false); }
+      const invite = await this.service().create(this.user, groupId);
+      if (this.selectedGroupId === groupId) {
+        this.created.set(invite);
+        if (!this.dialogContent && !this.autoCreate) await this.loadMore(true);
+      }
+    } catch { if (this.selectedGroupId === groupId) this.messageKey.set('createFailed'); }
+    finally {
+      this.busy.set(false);
+      if (this.pendingGroupCreate || ((this.dialogContent || this.autoCreate) && this.selectedGroupId !== groupId)) {
+        this.pendingGroupCreate = false;
+        void this.create();
+      }
+    }
   }
 
   async shareCode(code: string): Promise<void> {
@@ -159,19 +130,15 @@ export class QrInvitationPanel implements OnChanges {
   }
 
   async loadMore(reset = false): Promise<void> {
-    if (!this.user || !this.selectedGroupId || (this.loading() && this.loadingGroupId === this.selectedGroupId)) return;
-    const groupId = this.selectedGroupId;
-    const version = this.selectionVersion;
+    if (!this.user || !this.selectedGroupId || this.loading()) return;
     if (reset) { this.entries.set([]); this.nextPageToken.set(null); }
-    this.loadingGroupId = groupId; this.loading.set(true); this.listError.set(false);
+    this.loading.set(true); this.listError.set(false);
     try {
-      const result = await this.service().list(this.user, groupId, this.nextPageToken() ?? undefined);
-      if (version === this.selectionVersion) {
-        this.entries.update(current => [...current, ...result.invitations]);
-        this.nextPageToken.set(result.nextPageToken);
-      }
-    } catch { if (version === this.selectionVersion) this.listError.set(true); }
-    finally { if (version === this.selectionVersion) this.loading.set(false); }
+      const result = await this.service().list(this.user, this.selectedGroupId, this.nextPageToken() ?? undefined);
+      this.entries.update(current => [...current, ...result.invitations]);
+      this.nextPageToken.set(result.nextPageToken);
+    } catch { this.listError.set(true); }
+    finally { this.loading.set(false); }
   }
 
   async revoke(invitationId: string): Promise<void> {
@@ -181,7 +148,6 @@ export class QrInvitationPanel implements OnChanges {
       await this.service().revoke(this.user, this.selectedGroupId, invitationId);
       this.entries.update(entries => entries.map(entry => entry.invitationId === invitationId ? { ...entry, status: 'revoked' } : entry));
       if (this.created()?.invitationId === invitationId) this.created.set(null);
-      if (this.invitationsByGroup.get(this.selectedGroupId)?.invitationId === invitationId) this.invitationsByGroup.delete(this.selectedGroupId);
       this.messageKey.set('revokedDone');
     } catch { this.messageKey.set('revokeFailed'); }
     finally { this.busy.set(false); }
