@@ -1,4 +1,6 @@
 import { test, expect, login } from './fixtures.mjs';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 test('A1/A2 · validation de la connexion et protection des liens privés', async ({ page }) => {
   for (const route of ['dashboard', 'groups', 'expenses', 'statistics', 'account']) {
@@ -66,6 +68,31 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
   await form.getByRole('button', { name: /Enregistrer la dépense/ }).click();
   await expect(form.getByText(/totaliser 100/)).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+test('D1 · une date vide reste dans le formulaire et ne déclenche aucune création', async ({ page }, testInfo) => {
+  await login(page);
+  await page.goto('/expenses?action=add');
+  const form = page.locator('app-expense-form');
+  await form.locator('[name=description]').fill('Dîner fictif');
+  await form.locator('[name=amount]').fill('10.01');
+  const date = form.locator('[name=date]');
+  await date.fill('');
+  const creates = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && /\/groups\/[^/]+\/expenses$/.test(new URL(request.url()).pathname)) creates.push(request.url());
+  });
+  await form.locator('button[type=submit]').click();
+  await expect(date).toHaveAttribute('aria-invalid', 'true');
+  await expect(date).toHaveAttribute('aria-describedby', 'expense-date-error');
+  await expect(form.locator('#expense-date-error')).toBeVisible();
+  await expect(date).toBeFocused();
+  await expect(form.locator('[name=description]')).toHaveValue('Dîner fictif');
+  expect(creates).toEqual([]);
+  if (process.env.PR_UI_CAPTURE_DIR && ['mobile', 'desktop'].includes(testInfo.project.name)) {
+    mkdirSync(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `expense-date-${testInfo.project.name}.png`), fullPage: true });
+  }
 });
 
 test('U1 · la galerie de développement est accessible directement', async ({ page }) => {
