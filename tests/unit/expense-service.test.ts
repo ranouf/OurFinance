@@ -6,6 +6,7 @@ import type { DocumentData, DocumentSnapshot, QueryDocumentSnapshot, QuerySnapsh
 import { ExpenseService, type ExpenseRepository } from '../../src/app/core/firebase/expense-service';
 import { ExpenseCreateUncertainError, ExpenseCreateConflictError } from '../../src/app/core/firebase/expense-service';
 import { expenseFingerprint } from '../../src/app/shared/utils/expense-fingerprint';
+import { participantPreferenceId } from '../../src/app/shared/utils/participant-preference';
 
 const app = {} as FirebaseApp;
 const user = { uid: 'alice', emailVerified: true, getIdToken: async () => 'fixture-token' } as User;
@@ -124,6 +125,23 @@ test('member list and split preference are scoped to active members of one group
     { kind: 'equal', users: ['alice', 'bob'] });
   f.repository.preference = async () => preference();
   strictEqual(await f.service.preference(user, 'group-a', new Set(['alice', 'bob'])), undefined);
+});
+
+test('the last split is recalled only for the same group and exact participant set', async () => {
+  const f = fixture();
+  const saved = { kind: 'percentage', weightsBasisPoints: [{ userId: 'alice', value: 6000 }, { userId: 'bob', value: 4000 }] };
+  const expectedId = await participantPreferenceId(['alice', 'bob']);
+  f.repository.participantPreference = async (_app, uid, groupId, id) => {
+    deepStrictEqual([uid, groupId, id], ['alice', 'group-a', expectedId]);
+    return preference({ modeJson: JSON.stringify(saved) });
+  };
+  deepStrictEqual(await f.service.preferenceForMembers(user, 'group-a', ['bob', 'alice'], new Set(['alice', 'bob'])), saved);
+  strictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice'])), undefined);
+  f.repository.participantPreference = async () => preference({ modeJson: '{"kind":"equal","users":["alice"]}' });
+  f.repository.preference = async () => preference({ modeJson: '{"kind":"equal","users":["alice"]}' });
+  strictEqual(await f.service.preferenceForMembers(user, 'group-a', ['alice', 'bob'], new Set(['alice', 'bob'])), undefined);
+  f.repository.preference = async () => preference({ modeJson: JSON.stringify(saved) });
+  deepStrictEqual(await f.service.preferenceForMembers(user, 'group-a', ['bob', 'alice'], new Set(['alice', 'bob'])), saved);
 });
 
 test('create and mutate send verified identity, group scope and request body to Worker', async () => {

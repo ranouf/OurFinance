@@ -23,6 +23,7 @@ before(async () => {
     await setDoc(doc(db, 'groups/a/activity/ev1'), { action: 'expense_created' });
     await setDoc(doc(db, 'groups/a/categories/custom_123e4567-e89b-42d3-a456-426614174000'), { name: 'Frais de chalet', status: 'active' });
     await setDoc(doc(db, 'users/alice/groupPreferences/a'), { modeJson: '{"kind":"equal","users":["alice"]}' });
+    await setDoc(doc(db, 'users/alice/groupPreferences/a/participantSets/set1'), { modeJson: '{"kind":"equal","users":["alice"]}' });
     await setDoc(doc(db, 'users/alice/groupPreferences/b'), { modeJson: '{"kind":"equal","users":["alice"]}' });
     await setDoc(doc(db, 'users/alice/importBatches/b1'), { groupId: 'a', status: 'active' });
     await setDoc(doc(db, 'groups/a/importedRecords/r1'), { sourceId: 'synthetic', status: 'active' });
@@ -91,12 +92,13 @@ test('profile cannot be read or changed by another user', async () => {
 test('a revoked member loses receipts, activity and personal preference', async () => {
   const alice = env.authenticatedContext('alice').firestore();
   const bob = env.authenticatedContext('bob').firestore();
-  for (const path of ['groups/a/expenses/e1/attachments/receipt', 'groups/a/activity/ev1', 'users/alice/groupPreferences/a']) {
+  for (const path of ['groups/a/expenses/e1/attachments/receipt', 'groups/a/activity/ev1', 'users/alice/groupPreferences/a', 'users/alice/groupPreferences/a/participantSets/set1']) {
     await assertSucceeds(getDoc(doc(alice, path)));
     await assertFails(getDoc(doc(bob, path)));
   }
   await assertFails(getDoc(doc(alice, 'users/alice/groupPreferences/b')));
   await assertFails(setDoc(doc(alice, 'users/alice/groupPreferences/a'), { modeJson: 'forged' }));
+  await assertFails(setDoc(doc(alice, 'users/alice/groupPreferences/a/participantSets/set1'), { modeJson: 'forged' }));
 });
 
 test('commentaires lisibles uniquement par membre actif, écriture client interdite', async () => {

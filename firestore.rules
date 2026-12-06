@@ -32,6 +32,10 @@ service cloud.firestore {
         allow read: if signedIn() && request.auth.uid == uid && member(groupId);
         // Written with the expense transaction through the Worker only.
         allow write: if false;
+        match /participantSets/{setId} {
+          allow read: if signedIn() && request.auth.uid == uid && member(groupId);
+          allow write: if false;
+        }
       }
       match /importBatches/{batchId} {
         allow read: if signedIn() && request.auth.uid == uid && member(resource.data.groupId);

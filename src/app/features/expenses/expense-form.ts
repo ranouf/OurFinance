@@ -78,6 +78,7 @@ export class ExpenseForm implements OnChanges {
   readonly draftDirty = signal(false);
   selectedGroupId = '';
   private groupRequestId = 0;
+  private participantRequestId = 0;
   draft: ExpenseDraft = this.emptyDraft();
   private service?: ExpenseService;
   private categoryService?: CategoryService;
@@ -207,6 +208,24 @@ export class ExpenseForm implements OnChanges {
       return (left < 0 ? order.length : left) - (right < 0 ? order.length : right);
     });
     this.draft.rows.forEach(row => { row.selected = values.has(row.userId); row.value = values.get(row.userId) ?? ''; });
+  }
+  async participantsChanged(): Promise<void> {
+    this.previewRows.set([]);
+    this.markDraft();
+    if (this.editing || !this.service || !this.user) return;
+    const groupId = this.selectedGroupId;
+    const groupRequestId = this.groupRequestId;
+    const requestId = ++this.participantRequestId;
+    const selected = this.draft.rows.filter(row => row.selected).map(row => row.userId);
+    try {
+      const mode = await this.service.preferenceForMembers(this.user, groupId, selected, new Set(this.members().map(member => member.userId)));
+      if (requestId !== this.participantRequestId || groupRequestId !== this.groupRequestId || groupId !== this.selectedGroupId ||
+          selected.length !== this.draft.rows.filter(row => row.selected).length || selected.some(id => !this.draft.rows.find(row => row.userId === id)?.selected)) return;
+      if (mode) this.applyPreference(mode);
+      else { this.draft.kind = 'equal'; this.draft.rows.forEach(row => { row.value = ''; }); }
+      this.previousSplitUsed.set(!!mode);
+      this.changeDetector.markForCheck();
+    } catch { /* Keep the current selection available when a saved split cannot be loaded. */ }
   }
   preview(): void {
     this.previewRows.set([]); this.message.set(''); this.paymentError.set(false); this.amountError.set('');
