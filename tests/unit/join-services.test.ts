@@ -49,14 +49,14 @@ test('legacy invitation refuses invalid code, unverified identity, insecure URL 
 test('QR service covers creation, listing, preview, explicit accept and owner revoke', async () => {
   const link = `https://app.example/join#invite=${token}`;
   const t = transport(call => {
-    if (call.url.endsWith('/qr-invitations') && call.method === 'POST') return Response.json({ invitationId: 'invite-1', link, expiresAt: 'later' });
+    if (call.url.endsWith('/qr-invitations') && call.method === 'POST') return Response.json({ invitationId: 'invite-1', link, code: 'A3F91B', expiresAt: 'later' });
     if (call.url.includes('pageToken=')) return Response.json({ invitations: [{ invitationId: 'invite-1', status: 'active', expiresAt: 'later', targetEmail: null }], nextPageToken: null });
     if (call.url.endsWith('/preview')) return Response.json({ groupName: 'Fixture', currency: 'CAD', expiresAt: 'later' });
     if (call.url.endsWith('/accept')) return Response.json({ groupId: 'group-a' });
     return new Response(null, { status: 204 });
   });
   const service = new QrInvitationService('https://worker.example', t.fetcher, () => 'https://app.example');
-  deepStrictEqual(await service.create(user, 'group-a', 'friend@example.test'), { invitationId: 'invite-1', link, expiresAt: 'later' });
+  deepStrictEqual(await service.create(user, 'group-a'), { invitationId: 'invite-1', link, code: 'A3F91B', expiresAt: 'later' });
   strictEqual((await service.list(user, 'group-a', 'next page')).invitations.length, 1);
   strictEqual((await service.preview(user, token)).currency, 'CAD');
   deepStrictEqual(await service.accept(user, token), { groupId: 'group-a' });
@@ -80,7 +80,7 @@ test('QR service refuses unverified identity and untrusted link, preserving serv
   await rejects(service.accept(user, token),
     (error: unknown) => error instanceof QrInviteRequestError && error.status === 409 && error.code === 'invitation_used');
   const hostile = new QrInvitationService('https://worker.example', transport(() => Response.json({
-    invitationId: 'x', link: `https://other.example/join#invite=${token}`, expiresAt: 'later',
+    invitationId: 'x', link: `https://other.example/join#invite=${token}`, code: 'A3F91B', expiresAt: 'later',
   })).fetcher, () => 'https://app.example');
   await rejects(hostile.create(user, 'group-a'), /Invalid invitation link/);
 });
@@ -88,7 +88,7 @@ test('QR service refuses unverified identity and untrusted link, preserving serv
 test('QR service keeps empty creation and list explicit, and hides a malformed server error', async () => {
   const link = `https://app.example/join#invite=${token}`;
   const t = transport(call => {
-    if (call.url.endsWith('/qr-invitations') && call.method === 'POST') return Response.json({ invitationId: 'i', link, expiresAt: 'later' });
+    if (call.url.endsWith('/qr-invitations') && call.method === 'POST') return Response.json({ invitationId: 'i', link, code: 'A3F91B', expiresAt: 'later' });
     if (call.method === 'GET') return Response.json({ invitations: [], nextPageToken: null });
     return new Response('not json', { status: 503 });
   });
