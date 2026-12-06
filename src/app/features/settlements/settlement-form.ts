@@ -28,6 +28,8 @@ export class SettlementForm implements OnChanges {
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
   recipientOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseMember') }, ...this.recipients().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   @Output() readonly saved = new EventEmitter<void>();
+  @Output() readonly closeRequested = new EventEmitter<void>();
+  @Input() showClose = false;
   @Output() readonly groupChange = new EventEmitter<string>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() memberNames: Record<string, string> = {};
