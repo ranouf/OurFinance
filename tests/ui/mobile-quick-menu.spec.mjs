@@ -28,7 +28,7 @@ test('le menu + mobile donne accès aux actions sans doublons dans les pages', a
   await expect(page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' })).toBeHidden();
 });
 
-test('rejoindre par le + propose le scan QR et le lien de secours', async ({ page }, testInfo) => {
+test('rejoindre par le + propose le scan QR et le code sans démarrer la caméra', async ({ page }, testInfo) => {
   test.skip(page.viewportSize()?.width !== 390, 'Contrôle de la navigation mobile à 390 px');
   await login(page);
   await page.getByRole('button', { name: 'Actions rapides' }).click();
@@ -36,12 +36,18 @@ test('rejoindre par le + propose le scan QR et le lien de secours', async ({ pag
   await expect(page).toHaveURL(/\/groups\?action=join/);
   const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });
   await expect(popup).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: /Scanner un QR/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeHidden();
   await expect(popup.locator('#groups-invite-link')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+  await popup.getByRole('button', { name: /Scanner un QR/ }).click();
+  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeVisible();
+  await popup.getByRole('button', { name: 'Retour aux choix' }).click();
+  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeHidden();
   const viewport = page.viewportSize();
   const bounds = await popup.boundingBox();
   expect(bounds.width).toBe(viewport.width);
-  expect(bounds.height).toBe(viewport.height);
+  expect(bounds.y + bounds.height).toBeLessThan(viewport.height);
   await capture(page, 'join-group', testInfo);
   await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
   await expect(popup).toBeHidden();

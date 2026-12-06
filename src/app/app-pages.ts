@@ -248,7 +248,7 @@ export class GroupsPage {
     if (this.joinDialog?.nativeElement.open) return;
     this.joinTrigger = document.activeElement as HTMLElement;
     this.showJoin.set(true);
-    this.showScanner.set(true);
+    this.showScanner.set(false);
     setTimeout(() => { if (this.showJoin() && this.joinDialog && !this.joinDialog.nativeElement.open) this.joinDialog.nativeElement.showModal(); }, 0);
   }
   closeJoin(): void { this.joinDialog?.nativeElement.close(); }
