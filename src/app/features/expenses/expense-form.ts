@@ -34,6 +34,7 @@ export class ExpenseForm implements OnChanges {
   expenseCategoryOptions(): DropdownOption[] { return categoryDropdownOptions(this.availableCategories(), category => categoryLabel(category.id, language(), category.label)); }
   payerOptions(): DropdownOption[] { return this.members().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) })); }
   splitModeOptions(): DropdownOption[] { return (['equal', 'exact', 'percentage', 'shares', 'adjustment'] as const).map(value => ({ value, label: this.text(value) })); }
+  mobileSplitModeOptions(): DropdownOption[] { return (['equal', 'percentage', 'exact', 'shares', 'adjustment'] as const).map(value => ({ value, label: this.text(value) })); }
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
   @ViewChild('descriptionInput') private descriptionInput?: ElementRef<HTMLInputElement>;
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;

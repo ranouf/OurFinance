@@ -5,7 +5,7 @@ import { join } from 'node:path';
 async function capture(page, name, testInfo) {
   if (!process.env.PR_UI_CAPTURE_DIR) return;
   await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
-  await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `${name}-${testInfo.project.name}.png`), fullPage: name !== 'quick-actions' });
+  await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `${name}-${testInfo.project.name}.png`), fullPage: !['quick-actions', 'create-group'].includes(name) });
 }
 
 test('le menu + mobile donne accès aux actions sans doublons dans les pages', async ({ page }, testInfo) => {
@@ -26,7 +26,47 @@ test('le menu + mobile donne accès aux actions sans doublons dans les pages', a
   await expect(page).toHaveURL(/\/groups\?action=create/);
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' })).toBeHidden();
+  const createPanel = page.getByRole('dialog', { name: 'Créer un groupe' });
+  await expect(createPanel).toBeVisible();
+  const panelBounds = await createPanel.boundingBox();
+  expect(panelBounds.y).toBeGreaterThan(0);
+  expect(panelBounds.y + panelBounds.height).toBeLessThan(page.viewportSize().height);
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
   await capture(page, 'create-group', testInfo);
+});
+
+test('les cinq modes de répartition restent sur une ligne sur mobile', async ({ page }) => {
+  test.skip(![320, 390].includes(page.viewportSize()?.width), 'Contrôle aux largeurs mobiles');
+  await login(page);
+  await page.goto('/expenses?group=famille&action=add');
+  await page.getByRole('button', { name: 'Changer la répartition' }).click();
+  const group = page.getByRole('group', { name: 'Méthode de répartition' });
+  const buttons = group.getByRole('button');
+  await expect(buttons).toHaveCount(5);
+  expect(await buttons.evaluateAll(items => items.map(item => item.textContent.trim()))).toEqual(['Égal', '%', 'Montants', 'Parts', 'Ajustements']);
+  const bounds = await buttons.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  const container = await group.boundingBox();
+  expect(bounds.every(box => Math.abs(box.y - bounds[0].y) < 1)).toBe(true);
+  expect(bounds[0].x).toBeGreaterThanOrEqual(container.x);
+  expect(bounds.at(-1).right).toBeLessThanOrEqual(container.x + container.width);
+  expect(await buttons.evaluateAll(items => items.every(item => item.scrollWidth <= item.clientWidth))).toBe(true);
+});
+
+test('créer un groupe reste dans un panneau défilant au-dessus de la navigation', async ({ page }) => {
+  test.skip(![320, 390].includes(page.viewportSize()?.width), 'Contrôle aux largeurs mobiles');
+  await login(page);
+  await page.goto('/groups?action=create');
+  const panel = page.getByRole('dialog', { name: 'Créer un groupe' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+  const bounds = await panel.boundingBox();
+  expect(bounds.y + bounds.height).toBeLessThan(page.viewportSize().height - 60);
+  await panel.locator('textarea[name=groupDescription]').scrollIntoViewIfNeeded();
+  await expect(panel.locator('textarea[name=groupDescription]')).toBeVisible();
+  await panel.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/groups$/);
 });
 
 test('rejoindre par le + propose le scan QR et le code sans démarrer la caméra', async ({ page }, testInfo) => {
