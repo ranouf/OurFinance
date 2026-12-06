@@ -5,7 +5,7 @@ import { join } from 'node:path';
 async function capture(page, name, testInfo) {
   if (!process.env.PR_UI_CAPTURE_DIR) return;
   await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
-  await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `${name}-${testInfo.project.name}.png`), fullPage: true });
+  await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `${name}-${testInfo.project.name}.png`), fullPage: name !== 'quick-actions' });
 }
 
 test('le menu + mobile donne accès aux actions sans doublons dans les pages', async ({ page }, testInfo) => {
@@ -26,6 +26,7 @@ test('le menu + mobile donne accès aux actions sans doublons dans les pages', a
   await expect(page).toHaveURL(/\/groups\?action=create/);
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' })).toBeHidden();
+  await capture(page, 'create-group', testInfo);
 });
 
 test('rejoindre par le + propose le scan QR et le code sans démarrer la caméra', async ({ page }, testInfo) => {
