@@ -36,6 +36,9 @@ test('V2 preserves and validates participant-specific preferences', async () => 
   const restored = JSON.parse(serializeGroupExportV2(backup)) as GroupExportV2;
   deepStrictEqual(restored.preferences[0].participantSets, participantSets);
   throws(() => serializeGroupExportV2({ ...fixture, preferences: [{ ...fixture.preferences[0], participantSets: [{ ...participantSets[0], memberIds: ['bob'] }] }, fixture.preferences[1]] }));
+  throws(() => serializeGroupExportV2({ ...fixture, preferences: [{ ...fixture.preferences[0], participantSets: [...participantSets, ...participantSets] }, fixture.preferences[1]] }));
+  throws(() => serializeGroupExportV2({ ...fixture, preferences: [{ ...fixture.preferences[0], participantSets: [{ ...participantSets[0], id: 'invalid' }] }, fixture.preferences[1]] }));
+  throws(() => serializeGroupExportV2({ ...fixture, preferences: [{ ...fixture.preferences[0], participantSets: [{ ...participantSets[0], updatedAt: 'tomorrow' }] }, fixture.preferences[1]] }));
 });
 
 test('V2 rejects missing, foreign or inconsistent preferences', () => {
