@@ -77,13 +77,44 @@
   }
   @if (app.message() && !app.groupsError()) { <app-ui-alert variant="error">{{ app.message() }}</app-ui-alert> }
 </div>
-<dialog #joinDialog class="m-0 h-dvh max-h-dvh w-screen max-w-none overflow-y-auto bg-pop-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] text-pop-text backdrop:bg-pop-text/60 sm:m-auto sm:h-auto sm:max-h-[90vh] sm:w-[min(94vw,36rem)] sm:rounded-3xl sm:p-6" [attr.aria-label]="t('joinGroupAction')" (close)="onJoinClosed()">
+<dialog #joinDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,36rem)] sm:rounded-3xl sm:p-6" [attr.aria-label]="t('joinGroupAction')" (close)="onJoinClosed()">
   <div class="mx-auto max-w-xl">
-    <div class="mb-5 flex items-center justify-between gap-3"><h2 class="text-2xl font-black">{{ t('joinGroupAction') }}</h2><button class="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeJoin()">×</button></div>
+    <span class="mx-auto mb-4 block h-1 w-12 rounded-full bg-pop-lavender sm:hidden" aria-hidden="true"></span>
+    <div class="mb-2 flex items-center justify-between gap-3"><h2 class="text-2xl font-black">{{ t('joinGroupAction') }}</h2><button class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeJoin()">×</button></div>
+    <p class="mb-5 text-sm text-pop-muted">{{ ux().joinChoice }}</p>
     @if (showJoin()) {
-      <app-qr-join-scanner />
-      <div class="my-5 flex items-center gap-3 text-sm font-bold text-pop-muted"><span class="h-px flex-1 bg-pop-border"></span>OU<span class="h-px flex-1 bg-pop-border"></span></div>
-      <form class="space-y-3 rounded-2xl bg-white p-4" (submit)="joinFromLink($event)"><label class="block text-sm font-bold" for="groups-invite-link">{{ ux().join }}</label><input appUiControl id="groups-invite-link" class="w-full" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" [value]="inviteLink" (input)="inviteLink = $any($event.target).value; inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" required />@if (inviteLinkError()) { <app-ui-alert variant="error">{{ t('invitationLinkInvalid') }}</app-ui-alert> }<app-ui-button variant="primary" type="submit">{{ t('joinGroupAction') }}</app-ui-button></form>
+      @if (showScanner()) {
+        <app-qr-join-scanner />
+        <button class="mt-3 min-h-11 text-sm font-bold text-pop-primary-dark underline focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="showScanner.set(false)">{{ ux().backToChoices }}</button>
+      } @else {
+        <button class="flex min-h-20 w-full items-center gap-3 rounded-2xl bg-pop-lavender p-3 text-left focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="showScanner.set(true)">
+          <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-pop-primary-dark"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="15" y="2" width="7" height="7" rx="1"/><rect x="2" y="15" width="7" height="7" rx="1"/><path d="M15 15h3v3h-3zM22 15v3h-3M15 22h3m4-3v3h-3"/></svg></span>
+          <span class="min-w-0 flex-1"><strong class="block">{{ ux().scanQr }}</strong><span class="block text-sm text-pop-muted">{{ ux().scanQrHelp }}</span></span>
+          <span class="text-2xl text-pop-primary-dark" aria-hidden="true">→</span>
+        </button>
+        <div class="my-4 flex items-center gap-3 text-sm font-bold text-pop-muted"><span class="h-px flex-1 bg-pop-border"></span>{{ ux().or }}<span class="h-px flex-1 bg-pop-border"></span></div>
+        <form class="rounded-2xl bg-pop-lavender p-3" (submit)="joinFromLink($event)">
+          <label class="block font-black" for="groups-invite-link">{{ ux().enterCode }}</label>
+          <p class="mb-3 text-sm text-pop-muted">{{ ux().enterCodeHelp }}</p>
+          <div class="relative grid grid-cols-6 gap-1.5 focus-within:rounded-xl focus-within:outline-2 focus-within:outline-pop-primary">
+            @for (slot of [0, 1, 2, 3, 4, 5]; track slot) { <span class="flex h-12 items-center justify-center rounded-xl border border-pop-border bg-white text-lg font-black" aria-hidden="true">{{ inviteLink[slot] || '–' }}</span> }
+            <input id="groups-invite-link" class="absolute inset-0 size-full cursor-text opacity-0" type="text" inputmode="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" [value]="inviteLink" (input)="inviteLink = $any($event.target).value.toUpperCase(); inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" required />
+          </div>
+          @if (inviteLinkError()) { <app-ui-alert class="mt-3 block" variant="error">{{ t('invitationLinkInvalid') }}</app-ui-alert> }
+          <app-ui-button class="mt-3 flex w-full" variant="primary" size="lg" [block]="true" type="submit">{{ t('joinGroupAction') }}</app-ui-button>
+        </form>
+      }
     }
   </div>
 </dialog>
+@if (showGroupInvite() && inviteGroup(); as group) {
+  @if (app.auth?.user(); as user) {
+    <dialog #groupInviteDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,38rem)] sm:rounded-3xl sm:p-6" [attr.aria-label]="t('inviteQrAction')" (close)="onGroupInviteClosed()">
+      <div class="mx-auto max-w-xl">
+        <span class="mx-auto mb-4 block h-1 w-12 rounded-full bg-pop-lavender sm:hidden" aria-hidden="true"></span>
+        <div class="flex items-start justify-between gap-3"><h2 class="text-2xl font-black">{{ t('inviteQrAction') }}</h2><button class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeGroupInvite()">×</button></div>
+        <app-qr-invitation-panel [groups]="app.groups()" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl || ''" [dialogContent]="true" />
+      </div>
+    </dialog>
+  }
+}
