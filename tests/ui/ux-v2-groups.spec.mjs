@@ -238,7 +238,10 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toHaveCount(0);
   if (page.viewportSize().width >= 1024) await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
 });
@@ -258,7 +261,13 @@ test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', asy
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/groups');
   await expect(page.locator('input[name=groupName]')).toBeVisible();
-  await expect(page.locator('#groups-empty-invite-link')).toBeVisible();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
+  const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });
+  await expect(popup).toBeVisible();
+  await expect(popup.locator('#groups-invite-link')).toBeVisible();
 });
 
 test('G1 · le lien d’export ouvre le compte avec le groupe demandé', async ({ page }) => {

@@ -7,7 +7,8 @@ import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { App } from './app';
 import { LoginPage } from './login-page';
 import { groupMemberCountLabel, language, t } from './shared/utils/i18n';
@@ -21,11 +22,12 @@ import { GroupMetadataPanel } from './features/groups/group-metadata-panel';
 import { groupMetadataText } from './features/groups/group-metadata-text';
 import { groupsPageText } from './features/groups/groups-page-text';
 import { QrInvitationPanel } from './features/groups/qr-invitation-panel';
+import { QrJoinScanner } from './features/groups/qr-join-scanner';
 import { InviteAcceptanceCard } from './features/groups/invite-acceptance-card';
 import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
-import { validateInviteLink } from './core/firebase/pending-invite';
+import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
 
 @Component({
   imports: [UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel],
@@ -131,7 +133,7 @@ import { validateInviteLink } from './core/firebase/pending-invite';
         <section class="mt-5 grid gap-3 sm:grid-cols-2" [attr.aria-label]="t('gettingStarted')">
           <form class="rounded-2xl border border-pop-border bg-white p-4" (submit)="joinFromLink($event)">
             <label class="block text-sm font-bold" for="dashboard-invite-link">{{ t('joinGroupAction') }}</label>
-            <input id="dashboard-invite-link" class="mt-2 min-h-11 w-full rounded-xl border border-pop-border px-3 focus-visible:outline-2 focus-visible:outline-pop-primary" type="url" [value]="inviteLink" (input)="inviteLink = $any($event.target).value" [placeholder]="t('invitationLinkPlaceholder')" required />
+            <input id="dashboard-invite-link" class="mt-2 min-h-11 w-full rounded-xl border border-pop-border px-3 focus-visible:outline-2 focus-visible:outline-pop-primary" type="text" autocomplete="off" autocapitalize="characters" [value]="inviteLink" (input)="inviteLink = $any($event.target).value; inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" [placeholder]="t('invitationLinkPlaceholder')" required />
             @if (inviteLinkError()) { <p class="mt-2 text-sm text-red-700" role="alert">{{ t('invitationLinkInvalid') }}</p> }
             <button class="mt-3 min-h-11 rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="submit">{{ t('joinGroupAction') }}</button>
           </form>
@@ -151,7 +153,11 @@ export class DashboardPage {
   readonly inviteLinkError = signal(false);
   joinFromLink(event: Event): void {
     event.preventDefault();
-    try { window.location.assign(validateInviteLink(this.inviteLink.trim(), window.location.origin)); }
+    try {
+      const input = this.inviteLink.trim().toUpperCase();
+      const link = /^[A-F0-9]{6}$/.test(input) ? codeInviteUrl(window.location.origin, input) : validateInviteLink(this.inviteLink.trim(), window.location.origin);
+      window.location.assign(link);
+    }
     catch { this.inviteLinkError.set(true); }
   }
   @ViewChild('inviteDialog') inviteDialog?: ElementRef<HTMLDialogElement>;
@@ -179,10 +185,14 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
+  @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('groupInviteDialog') groupInviteDialog?: ElementRef<HTMLDialogElement>;
+  private joinTrigger?: HTMLElement;
+  private groupInviteTrigger?: HTMLElement;
   readonly groupMemberCountLabel = groupMemberCountLabel;
   balanceTone(amount: bigint): 'positive' | 'negative' | 'neutral' { return amount > 0n ? 'positive' : amount < 0n ? 'negative' : 'neutral'; }
   readonly app = inject(App);
@@ -195,10 +205,31 @@ export class GroupsPage {
   readonly showCreate = signal(false);
   readonly showArchived = signal(false);
   readonly showJoin = signal(false);
+  readonly showGroupInvite = signal(false);
+  readonly showScanner = signal(false);
   readonly tab = signal<'overview' | 'members' | 'categories' | 'settings'>('overview');
   readonly detailGroupId = signal('');
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
+  readonly inviteGroup = computed(() => this.app.groups().find(group => group.id === this.detailGroupId() && group.status === 'active' && group.ownerId === this.app.auth?.user()?.uid));
   readonly showDetail = computed(() => this.detailOpen() && !!this.detailGroup());
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly actionEffect = effect(() => {
+    const params = this.actionParams();
+    const action = params.get('action');
+    if (action === 'create') { this.showCreate.set(true); this.detailOpen.set(false); this.showJoin.set(false); return; }
+    if (action === 'join') { this.showCreate.set(false); this.detailOpen.set(false); this.openJoin(); return; }
+    if (action === 'invite') {
+      const groupId = params.get('group') || this.app.selectedGroupId();
+      if (!this.app.groups().some(group => group.id === groupId)) return;
+      this.detailGroupId.set(groupId);
+      this.detailOpen.set(false);
+      this.showCreate.set(false);
+      this.showJoin.set(false);
+      this.openGroupInvite();
+    }
+  });
   private readonly detailSelectionEffect = effect(() => {
     const target = this.pendingDetailGroupId();
     if (!target) return;
@@ -216,9 +247,40 @@ export class GroupsPage {
   ]);
   inviteLink = '';
   readonly inviteLinkError = signal(false);
+  openJoin(): void {
+    if (this.joinDialog?.nativeElement.open) return;
+    this.joinTrigger = document.activeElement as HTMLElement;
+    this.showJoin.set(true);
+    this.showScanner.set(false);
+    setTimeout(() => { if (this.showJoin() && this.joinDialog && !this.joinDialog.nativeElement.open) this.joinDialog.nativeElement.showModal(); }, 0);
+  }
+  closeJoin(): void { this.joinDialog?.nativeElement.close(); }
+  openGroupInvite(): void {
+    if (this.groupInviteDialog?.nativeElement.open || !this.inviteGroup()) return;
+    this.groupInviteTrigger = document.activeElement as HTMLElement;
+    this.showGroupInvite.set(true);
+    setTimeout(() => { if (this.showGroupInvite() && this.groupInviteDialog && !this.groupInviteDialog.nativeElement.open) this.groupInviteDialog.nativeElement.showModal(); }, 0);
+  }
+  closeGroupInvite(): void { this.groupInviteDialog?.nativeElement.close(); }
+  onGroupInviteClosed(): void {
+    this.showGroupInvite.set(false);
+    if (this.route.snapshot.queryParamMap.get('action') === 'invite') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null, group: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.groupInviteTrigger?.focus();
+  }
+  onJoinClosed(): void {
+    this.showJoin.set(false);
+    this.showScanner.set(false);
+    this.inviteLinkError.set(false);
+    if (this.route.snapshot.queryParamMap.get('action') === 'join') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.joinTrigger?.focus();
+  }
   joinFromLink(event: Event): void {
     event.preventDefault();
-    try { window.location.assign(validateInviteLink(this.inviteLink.trim(), window.location.origin)); }
+    try {
+      const input = this.inviteLink.trim().toUpperCase();
+      const link = /^[A-F0-9]{6}$/.test(input) ? codeInviteUrl(window.location.origin, input) : validateInviteLink(this.inviteLink.trim(), window.location.origin);
+      window.location.assign(link);
+    }
     catch { this.inviteLinkError.set(true); }
   }
   openGroup(groupId: string): void {

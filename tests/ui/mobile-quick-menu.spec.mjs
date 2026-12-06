@@ -1,0 +1,105 @@
+import { test, expect, login } from './fixtures.mjs';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+async function capture(page, name, testInfo) {
+  if (!process.env.PR_UI_CAPTURE_DIR) return;
+  await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+  await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `${name}-${testInfo.project.name}.png`), fullPage: true });
+}
+
+test('le menu + mobile donne accès aux actions sans doublons dans les pages', async ({ page }, testInfo) => {
+  test.skip(page.viewportSize()?.width !== 390, 'Contrôle de la navigation mobile à 390 px');
+  await login(page);
+  const open = page.getByRole('button', { name: 'Actions rapides' });
+  await open.click();
+  for (const name of ['Ajouter une dépense', 'Créer un groupe', 'Rejoindre un groupe', 'Rembourser une dette', 'Inviter des membres']) {
+    await expect(page.getByRole('link', { name })).toBeVisible();
+  }
+  await capture(page, 'quick-actions', testInfo);
+  await expect(page.locator('.dashboard-page .dashboard-action:visible')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('link', { name: 'Créer un groupe' })).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  await expect(page).toHaveURL(/\/groups\?action=create/);
+  await expect(page.locator('input[name=groupName]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' })).toBeHidden();
+});
+
+test('rejoindre par le + propose le scan QR et le code sans démarrer la caméra', async ({ page }, testInfo) => {
+  test.skip(page.viewportSize()?.width !== 390, 'Contrôle de la navigation mobile à 390 px');
+  await login(page);
+  await page.getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
+  await expect(page).toHaveURL(/\/groups\?action=join/);
+  const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });
+  await expect(popup).toBeVisible();
+  await expect(popup.getByRole('button', { name: /Scanner un QR/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeHidden();
+  await expect(popup.locator('#groups-invite-link')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+  await popup.getByRole('button', { name: /Scanner un QR/ }).click();
+  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeVisible();
+  await popup.getByRole('button', { name: 'Retour aux choix' }).click();
+  await expect(page.getByRole('heading', { name: 'Scanner un QR d’invitation' })).toBeHidden();
+  const viewport = page.viewportSize();
+  const bounds = await popup.boundingBox();
+  expect(bounds.width).toBe(viewport.width);
+  expect(bounds.y + bounds.height).toBeLessThan(viewport.height);
+  await capture(page, 'join-group', testInfo);
+  await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page).toHaveURL(/\/groups$/);
+  await page.getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
+  await expect(popup).toBeVisible();
+  await popup.locator('#groups-invite-link').fill('a3f91b');
+  await popup.getByRole('button', { name: 'Rejoindre un groupe' }).click();
+  await expect(page).toHaveURL(/\/join$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('ourfinance.pendingInvite'))).toBe('A3F91B');
+  await expect(page.getByRole('button', { name: 'Créer un groupe' })).toBeHidden();
+});
+
+test('invitation mobile présente un QR et un code partagé de la même invitation', async ({ page }, testInfo) => {
+  test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name), 'Capture aux largeurs principales');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/**', async route => {
+    const url = route.request().url();
+    if (route.request().method() === 'POST' && url.endsWith('/qr-invitations')) {
+      return route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: url.includes('/voyage/') ? 'B4C2D1' : 'A3F91B', expiresAt: '2026-12-06T12:00:00.000Z' } });
+    }
+    return route.fulfill({ json: { invitations: [], nextPageToken: null } });
+  });
+  await login(page);
+  await page.goto('/groups?action=invite&group=famille');
+  const popup = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(popup).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Créer une invitation' })).toHaveCount(0);
+  await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  await expect(page.locator('app-invite-qr-code')).toBeVisible();
+  const qr = await page.locator('app-invite-qr-code qrcode').boundingBox();
+  const panel = await popup.locator('app-qr-invitation-panel').boundingBox();
+  expect(qr.x).toBeGreaterThanOrEqual(panel.x);
+  expect(qr.x + qr.width).toBeLessThanOrEqual(panel.x + panel.width);
+  await capture(page, 'invite-code', testInfo);
+  await popup.getByRole('combobox', { name: 'Groupe' }).click();
+  await popup.getByRole('option', { name: /Voyage recette/ }).click();
+  await expect(page.getByTestId('invitation-short-code')).toHaveText('B4C2D1');
+});
+
+test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ page }) => {
+  test.skip(page.viewportSize()?.width !== 390, 'Contrôle de la navigation mobile à 390 px');
+  await login(page);
+  const open = page.getByRole('button', { name: 'Actions rapides' });
+  await open.click();
+  await page.getByRole('link', { name: 'Rembourser une dette' }).click();
+  await expect(page).toHaveURL(/\/balances\?view=form/);
+  await expect(page.locator('app-settlement-form')).toBeVisible();
+  await open.click();
+  await page.getByRole('link', { name: 'Inviter des membres' }).click();
+  await expect(page).toHaveURL(/\/groups\?action=invite&group=famille/);
+  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
+});

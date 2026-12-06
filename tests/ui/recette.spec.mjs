@@ -104,7 +104,10 @@ test('U1 · la galerie de développement est accessible directement', async ({ p
 test('G1 · le formulaire présente icônes, couleurs et devise', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('button', { name: 'Actions rapides' }).click();
+    await page.getByRole('link', { name: 'Créer un groupe' }).click();
+  } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   const currency = page.locator('#group-currency');
   await expect(currency.locator('img[src="/flags/ca.svg"]')).toBeVisible();
   await currency.click();
@@ -128,7 +131,8 @@ test('G1 · le formulaire de groupe ne déborde pas sur un petit mobile', async 
   await login(page);
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/groups');
-  await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Créer un groupe' }).click();
   await expect(page.locator('input[name=groupName]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
