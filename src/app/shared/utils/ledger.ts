@@ -20,6 +20,13 @@ export interface SettlementLedgerEntry {
   readonly amountMinor: number;
   readonly deleted?: boolean;
 }
+export interface ImportedImpactLedgerEntry {
+  readonly groupId: string;
+  readonly currency: string;
+  readonly date: string;
+  readonly status: 'active' | 'undone';
+  readonly netImpactsMinor: Readonly<Record<string, number | bigint>>;
+}
 export interface LedgerTotal {
   readonly groupId: string;
   readonly currency: string;
@@ -32,7 +39,8 @@ export interface LedgerTotal {
 }
 
 /** Derives balances from source entries; never mixes currencies or groups. */
-export function calculateBalances(expenses: readonly ExpenseLedgerEntry[], settlements: readonly SettlementLedgerEntry[], start?: string, end?: string): LedgerTotal[] {
+export function calculateBalances(expenses: readonly ExpenseLedgerEntry[], settlements: readonly SettlementLedgerEntry[], start?: string, end?: string,
+  importedImpacts: readonly ImportedImpactLedgerEntry[] = []): LedgerTotal[] {
   const totals = new Map<string, LedgerTotal>();
   const inRange = (date: string) => (!start || date >= start) && (!end || date <= end);
   const row = (groupId: string, currency: string, userId: string): LedgerTotal => {
@@ -57,6 +65,13 @@ export function calculateBalances(expenses: readonly ExpenseLedgerEntry[], settl
     row(settlement.groupId, settlement.currency, settlement.fromUserId).settlementsSentMinor += BigInt(settlement.amountMinor);
     row(settlement.groupId, settlement.currency, settlement.toUserId).settlementsReceivedMinor += BigInt(settlement.amountMinor);
   }
-  for (const total of totals.values()) total.balanceMinor = total.paidMinor - total.owedMinor + total.settlementsSentMinor - total.settlementsReceivedMinor;
+  for (const imported of importedImpacts) {
+    if (imported.status !== 'active' || !inRange(imported.date)) continue;
+    const impacts = Object.entries(imported.netImpactsMinor);
+    if (!impacts.length || impacts.some(([, amount]) => typeof amount !== 'bigint' && !Number.isSafeInteger(amount)) ||
+      impacts.reduce((sum, [, amount]) => sum + BigInt(amount), 0n) !== 0n) throw new Error('Impacts importés invalides');
+    for (const [userId, amount] of impacts) row(imported.groupId, imported.currency, userId).balanceMinor += BigInt(amount);
+  }
+  for (const total of totals.values()) total.balanceMinor += total.paidMinor - total.owedMinor + total.settlementsSentMinor - total.settlementsReceivedMinor;
   return [...totals.values()].sort((a, b) => JSON.stringify([a.groupId,a.currency,a.userId]).localeCompare(JSON.stringify([b.groupId,b.currency,b.userId])));
 }
