@@ -6,7 +6,7 @@ import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbo
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -73,6 +73,8 @@ export class ExpenseForm implements OnChanges {
   readonly previewRows = signal<{ userId: string; amountMinor: number }[]>([]);
   readonly splitEditorOpen = signal(false);
   readonly mobileStep = signal<'form' | 'participants' | 'split'>('form');
+  readonly mobileViewport = signal(typeof window !== 'undefined' && window.innerWidth < 1280);
+  @HostListener('window:resize') onResize(): void { this.mobileViewport.set(window.innerWidth < 1280); }
   readonly participantSelection = signal<string[]>([]);
   readonly previousSplitUsed = signal(false);
   readonly draftDirty = signal(false);

@@ -3,7 +3,7 @@ import { language } from '../../shared/utils/i18n';
 const messages = {
   fr: {
     expensePageTitle: 'Les dépenses', expensePageIntro: 'Toutes les opérations du groupe, au même endroit.',
-    newExpense: 'Ajouter une dépense', editExpense: 'Modifier la dépense', authorOnly: 'Seul l’auteur peut modifier cette dépense.', loadingGroup: 'Chargement du groupe et de la répartition…',
+    newExpense: 'Nouvelle dépense', addExpenseTitle: 'Ajouter une dépense', editExpense: 'Modifier la dépense', authorOnly: 'Seul l’auteur peut modifier cette dépense.', loadingGroup: 'Chargement du groupe et de la répartition…',
     splitHelp: 'Vérifiez la répartition proposée pour ce groupe avant d’enregistrer la dépense.',
     draftGroupLocked: 'Enregistrez ou abandonnez ce brouillon avant de changer de groupe.', discardDraft: 'Abandonner le brouillon',
     group: 'Groupe', chooseGroup: 'Choisir un groupe', description: 'Description', amount: 'Montant', fixedCurrency: 'Devise du groupe', back: 'Retour', participants: 'Participants', chooseParticipants: 'Choisir les participants', editParticipants: 'Modifier les participants', participantsHelp: 'Sélectionnez les membres concernés par cette dépense.', confirmParticipants: 'Valider les participants', changeSplit: 'Changer la répartition', confirmSplit: 'Valider la répartition',
@@ -48,7 +48,7 @@ const messages = {
   },
   en: {
     expensePageTitle: 'Expenses', expensePageIntro: 'Every group transaction in one place.',
-    newExpense: 'New expense', editExpense: 'Edit expense', authorOnly: 'Only the author can edit this expense.', loadingGroup: 'Loading group and split…',
+    newExpense: 'New expense', addExpenseTitle: 'Add an expense', editExpense: 'Edit expense', authorOnly: 'Only the author can edit this expense.', loadingGroup: 'Loading group and split…',
     splitHelp: 'Review the suggested split for this group before saving the expense.',
     draftGroupLocked: 'Save or discard this draft before switching groups.', discardDraft: 'Discard draft',
     group: 'Group', chooseGroup: 'Choose a group', description: 'Description', amount: 'Amount', fixedCurrency: 'Group currency', back: 'Back', participants: 'Participants', chooseParticipants: 'Choose participants', editParticipants: 'Edit participants', participantsHelp: 'Select the members involved in this expense.', confirmParticipants: 'Confirm participants', changeSplit: 'Change split', confirmSplit: 'Confirm split',
@@ -93,7 +93,7 @@ const messages = {
   },
   ja: {
     expensePageTitle: '支出', expensePageIntro: 'グループのすべての取引を一か所で確認できます。',
-    newExpense: '新しい支出', editExpense: '支出を編集', authorOnly: 'この支出を編集できるのは作成者のみです。', loadingGroup: 'グループと分け方を読み込み中…',
+    newExpense: '新しい支出', addExpenseTitle: '支出を追加', editExpense: '支出を編集', authorOnly: 'この支出を編集できるのは作成者のみです。', loadingGroup: 'グループと分け方を読み込み中…',
     splitHelp: '支出を保存する前に、このグループで提案された分け方を確認してください。',
     draftGroupLocked: 'グループを変更する前に下書きを保存または破棄してください。', discardDraft: '下書きを破棄',
     group: 'グループ', chooseGroup: 'グループを選択', description: '内容', amount: '金額', fixedCurrency: 'グループの通貨', back: '戻る', participants: '参加者', chooseParticipants: '参加者を選択', editParticipants: '参加者を変更', participantsHelp: 'この支出に参加するメンバーを選択してください。', confirmParticipants: '参加者を確定', changeSplit: '分け方を変更', confirmSplit: '分け方を確定',
