@@ -1,12 +1,20 @@
-import { test, expect, login } from './fixtures.mjs';
-import { email, projectId } from './seed.mjs';
-import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
+import { test, expect } from './fixtures.mjs';
+import { password, projectId } from './seed.mjs';
+import { exportJWK, exportPKCS8, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
+import { testKeys, testKeyId } from './worker-keys.mjs';
 
 test('créer un groupe depuis le panneau mobile enregistre le groupe et son propriétaire', async ({ page }) => {
   test.skip(page.viewportSize()?.width !== 390, 'Parcours complet sur mobile à 390 px');
-  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-group-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await testKeys;
+  const email = `mobile-group-${crypto.randomUUID()}@example.invalid`;
+  const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+  const created = await fetch(`${authUrl}/accounts:signUp?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  expect(created.ok).toBe(true);
+  const { localId } = await created.json();
+  const verified = await fetch(`${authUrl}/accounts:update?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ localId, emailVerified: true }) });
+  expect(verified.ok).toBe(true);
+  const publicJwk = { ...await exportJWK(publicKey), kid: testKeyId, alg: 'RS256', use: 'sig' };
   const nativeFetch = globalThis.fetch;
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
@@ -30,7 +38,7 @@ test('créer un groupe depuis le panneau mobile enregistre le groupe et son prop
     });
     const uid = (await auth.json()).users?.[0]?.localId;
     expect(uid).toBeTruthy();
-    const signedToken = await new SignJWT({ email, email_verified: true }).setProtectedHeader({ alg: 'RS256', kid: 'ui-group-key' })
+    const signedToken = await new SignJWT({ email, email_verified: true }).setProtectedHeader({ alg: 'RS256', kid: testKeyId })
       .setIssuer(`https://securetoken.google.com/${projectId}`).setAudience(projectId).setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
     const request = new Request(route.request().url(), { method: 'POST', headers: {
       Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
@@ -44,7 +52,11 @@ test('créer un groupe depuis le panneau mobile enregistre le groupe et son prop
     } finally { globalThis.fetch = nativeFetch; }
   });
 
-  await login(page);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(email);
+  await page.locator('#login-password').fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.getByRole('button', { name: 'Actions rapides' }).click();
   await page.getByRole('link', { name: 'Créer un groupe' }).click();
   const panel = page.getByRole('dialog', { name: 'Créer un groupe' });
