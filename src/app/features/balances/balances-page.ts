@@ -1,7 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
+import { t } from '../../shared/utils/i18n';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { BalanceSummary } from './balance-summary';
 import { SettlementForm } from '../settlements/settlement-form';
@@ -9,14 +10,34 @@ import { SettlementHistory } from '../settlements/settlement-history';
 import { balancesText } from './balances-text';
 
 @Component({
-  imports: [RouterLink, UiAlert, BalanceSummary, SettlementForm, SettlementHistory],
+  imports: [UiAlert, BalanceSummary, SettlementForm, SettlementHistory],
   templateUrl: './balances-page.html',
   styleUrl: './balances-page.css',
 })
-export class BalancesPage {
+export class BalancesPage implements OnDestroy {
+  @ViewChild('settlementDialog') settlementDialog?: ElementRef<HTMLDialogElement>;
   readonly app = inject(App);
+  readonly t = t;
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly viewForm = computed(() => this.params().get('view') === 'form');
+  readonly isDesktop = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
+  private readonly onWidthChange = (event: MediaQueryListEvent) => { this.isDesktop.set(event.matches); if (event.matches) this.settlementDialog?.nativeElement.close(); };
+  private trigger?: HTMLElement;
+  private readonly dialogEffect = effect(() => {
+    if (this.viewForm() && !this.isDesktop()) {
+      this.trigger = document.activeElement as HTMLElement;
+      setTimeout(() => { if (this.viewForm() && !this.isDesktop() && !this.settlementDialog?.nativeElement.open) this.settlementDialog?.nativeElement.showModal(); }, 0);
+    } else if (this.settlementDialog?.nativeElement.open) this.settlementDialog.nativeElement.close();
+  });
   readonly text = balancesText;
+  constructor() { window.matchMedia('(min-width: 1024px)').addEventListener('change', this.onWidthChange); }
+  closeForm(): void {
+    this.settlementDialog?.nativeElement.close();
+    if (this.route.snapshot.queryParamMap.get('view') === 'form') void this.router.navigate([], { relativeTo: this.route, queryParams: { view: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.trigger?.focus();
+  }
+  onFormCancel(event: Event): void { event.preventDefault(); this.closeForm(); }
+  ngOnDestroy(): void { window.matchMedia('(min-width: 1024px)').removeEventListener('change', this.onWidthChange); }
 }

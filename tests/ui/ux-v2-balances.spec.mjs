@@ -78,7 +78,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   }
 });
 
-test('B2 · le remboursement mobile ouvre un écran dédié et prévisualise le paiement', async ({ page }, testInfo) => {
+test('B2 · le remboursement mobile ouvre un popup et prévisualise le paiement', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/balances');
   if (testInfo.project.name === 'desktop') {
@@ -87,11 +87,18 @@ test('B2 · le remboursement mobile ouvre un écran dédié et prévisualise le 
     await expect(page.getByRole('link', { name: 'Enregistrer un remboursement' })).toHaveCount(0);
     await openRepaymentViaQuickMenu(page);
     await expect(page).toHaveURL(/\/balances\?view=form/);
-    await expect(page.locator('app-balance-summary')).toBeHidden();
-    const backBottom = await page.getByRole('link', { name: 'Soldes du groupe' }).evaluate(element => element.getBoundingClientRect().bottom);
-    const cardTop = await page.locator('app-settlement-form section').first().evaluate(element => element.getBoundingClientRect().top);
-    expect(cardTop - backBottom).toBeGreaterThanOrEqual(12);
-    expect(cardTop - backBottom).toBeLessThanOrEqual(24);
+    const popup = page.getByRole('dialog', { name: 'Enregistrer un remboursement' });
+    await expect(popup).toBeVisible();
+    await expect(page.locator('app-balance-summary')).toBeVisible();
+    if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
+      const bounds = await popup.boundingBox();
+      expect(bounds.width).toBe(page.viewportSize().width);
+      expect(bounds.height).toBe(page.viewportSize().height);
+    }
+    if (process.env.PR6_CAPTURE_DIR) {
+      await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
+      await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-popup-${testInfo.project.name}.png`) });
+    }
   }
   const form = page.locator('app-settlement-form');
   await expect(form.locator('#settlement-recipient')).toBeVisible();
@@ -105,6 +112,18 @@ test('B2 · le remboursement mobile ouvre un écran dédié et prévisualise le 
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `repayment-${testInfo.project.name}.png`), fullPage: true });
   }
+});
+
+test('B2 · fermer le popup de remboursement revient aux soldes', async ({ page }) => {
+  test.skip(page.viewportSize()?.width !== 390, 'Parcours mobile à 390 px');
+  await login(page);
+  await page.goto('/balances?view=form');
+  const popup = page.getByRole('dialog', { name: 'Enregistrer un remboursement' });
+  await expect(popup).toBeVisible();
+  await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page).toHaveURL(/\/balances$/);
+  await expect(page.locator('app-balance-summary')).toBeVisible();
 });
 
 test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus que la suggestion', async ({ page }, testInfo) => {
