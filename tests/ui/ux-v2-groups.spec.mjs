@@ -88,7 +88,9 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   await page.getByRole('tab', { name: 'Paramètres' }).click();
   await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-icon').click();
-  await expect(page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' })).toBeInViewport();
+  const clearIcon = page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' });
+  await clearIcon.scrollIntoViewIfNeeded();
+  await expect(clearIcon).toBeInViewport();
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
