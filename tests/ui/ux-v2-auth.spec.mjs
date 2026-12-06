@@ -1,4 +1,6 @@
 import { test, expect, login } from './fixtures.mjs';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 const fictionalToken = 'a'.repeat(43);
 
@@ -32,6 +34,44 @@ test('une invitation fictive est capturée avant affichage puis conservée penda
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByRole('textbox', { name: /Adresse courriel/i })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('ourfinance.pendingInvite'))).toBe(fictionalToken);
+});
+
+test('un compte non vérifié reprend son invitation après confirmation du courriel', async ({ page, request }, testInfo) => {
+  const address = `invite-${testInfo.project.name}-${Date.now()}@example.invalid`;
+  const password = 'Only-in-local-emulators-123';
+  const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+  const signup = await request.post(`${authUrl}/accounts:signUp?key=demo`, { data: { email: address, password } });
+  expect(signup.ok()).toBe(true);
+  const { localId } = await signup.json();
+  let previews = 0;
+  let accepts = 0;
+  await page.route('https://worker.invalid/qr-invitations/preview', route => {
+    previews++;
+    return route.fulfill({ json: { groupName: 'Groupe invité', currency: 'CAD', expiresAt: '2030-01-01T00:00:00Z' } });
+  });
+  await page.route('https://worker.invalid/qr-invitations/accept', route => { accepts++; return route.fulfill({ json: { groupId: 'famille' } }); });
+  await page.goto(`/join#invite=${fictionalToken}`);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByRole('textbox', { name: /Adresse courriel/i }).fill(address);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page.getByText(/Confirmez votre adresse courriel/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Renvoyer le courriel de confirmation/i })).toBeVisible();
+  const captureDir = process.env.PR_UI_CAPTURE_DIR;
+  if (captureDir) {
+    mkdirSync(captureDir, { recursive: true });
+    await page.screenshot({ path: join(captureDir, `invitation-verification-${testInfo.project.name}.png`), fullPage: true });
+  }
+  expect(await page.evaluate(() => sessionStorage.getItem('ourfinance.pendingInvite'))).toBe(fictionalToken);
+  expect(previews).toBe(0);
+  expect(accepts).toBe(0);
+  const verified = await request.post(`${authUrl}/accounts:update?key=demo`, { data: { localId, emailVerified: true }, headers: { Authorization: 'Bearer owner' } });
+  expect(verified.ok()).toBe(true);
+  await page.getByRole('button', { name: /J’ai confirmé mon adresse/i }).click();
+  await expect(page.getByRole('heading', { name: 'Groupe invité' })).toBeVisible();
+  if (captureDir) await page.screenshot({ path: join(captureDir, `invitation-apercu-${testInfo.project.name}.png`), fullPage: true });
+  expect(previews).toBe(1);
+  expect(accepts).toBe(0);
 });
 
 test('un second lien mal formé efface le premier sans exposer son jeton dans la route', async ({ page }) => {
