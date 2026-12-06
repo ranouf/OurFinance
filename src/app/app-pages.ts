@@ -189,6 +189,8 @@ export class DashboardPage {
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
+  @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
+  private joinTrigger?: HTMLElement;
   readonly groupMemberCountLabel = groupMemberCountLabel;
   balanceTone(amount: bigint): 'positive' | 'negative' | 'neutral' { return amount > 0n ? 'positive' : amount < 0n ? 'negative' : 'neutral'; }
   readonly app = inject(App);
@@ -207,12 +209,13 @@ export class GroupsPage {
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
   readonly showDetail = computed(() => this.detailOpen() && !!this.detailGroup());
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     const action = params.get('action');
     if (action === 'create') { this.showCreate.set(true); this.detailOpen.set(false); this.showJoin.set(false); return; }
-    if (action === 'join') { this.showJoin.set(true); this.showScanner.set(true); this.showCreate.set(false); this.detailOpen.set(false); return; }
+    if (action === 'join') { this.showCreate.set(false); this.detailOpen.set(false); this.openJoin(); return; }
     if (action === 'invite') {
       const groupId = params.get('group') || this.app.selectedGroupId();
       if (!this.app.groups().some(group => group.id === groupId)) return;
@@ -241,6 +244,21 @@ export class GroupsPage {
   ]);
   inviteLink = '';
   readonly inviteLinkError = signal(false);
+  openJoin(): void {
+    if (this.joinDialog?.nativeElement.open) return;
+    this.joinTrigger = document.activeElement as HTMLElement;
+    this.showJoin.set(true);
+    this.showScanner.set(true);
+    setTimeout(() => { if (this.showJoin() && this.joinDialog && !this.joinDialog.nativeElement.open) this.joinDialog.nativeElement.showModal(); }, 0);
+  }
+  closeJoin(): void { this.joinDialog?.nativeElement.close(); }
+  onJoinClosed(): void {
+    this.showJoin.set(false);
+    this.showScanner.set(false);
+    this.inviteLinkError.set(false);
+    if (this.route.snapshot.queryParamMap.get('action') === 'join') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.joinTrigger?.focus();
+  }
   joinFromLink(event: Event): void {
     event.preventDefault();
     try {
