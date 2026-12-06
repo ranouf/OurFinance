@@ -15,10 +15,7 @@
       }
     </div>
     @if (showEditor() && !isDesktop()) { <div class="fixed inset-x-0 top-0 bottom-[4.3rem] z-40 bg-pop-text/40 lg:bottom-0 xl:hidden" aria-hidden="true" (click)="requestCloseEditor()"></div> }
-    <dialog #expenseDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto z-50 m-0 max-h-[calc(100dvh-5.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white p-0 text-pop-text shadow-[0_-16px_48px_#30275224] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,40rem)] sm:rounded-3xl sm:bg-pop-background sm:p-4 xl:hidden" [attr.aria-label]="app.editingExpense() ? expenseText('editExpense') : expenseText('newExpense')" (cancel)="onEditorCancel($event)">
-      <div class="h-full">
-        @if (showEditor() && !isDesktop()) {
-          @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) { <app-expense-form class="block h-full min-w-0 [&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:shadow-none sm:[&>section]:rounded-3xl" id="expense-editor" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [categoryRevision]="app.categoryRevision()" [editing]="app.editingExpense()" [showClose]="true" (closeRequested)="requestCloseEditor()" (draftChanged)="app.expenseDraftActive.set($event)" (saved)="app.onExpenseSaved(); closeEditor()" (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /> }
-        }
-      </div>
-    </dialog>
+    @if (showEditor() && !isDesktop()) {
+      @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) { <app-expense-form id="expense-editor" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [categoryRevision]="app.categoryRevision()" [editing]="app.editingExpense()" (draftChanged)="app.expenseDraftActive.set($event)" (saved)="app.onExpenseSaved(); closeEditor()" (editCancelled)="requestCloseEditor()" /> }
+    }
+

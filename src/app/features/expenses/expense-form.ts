@@ -98,16 +98,18 @@ export class ExpenseForm implements OnChanges {
       this.service = new ExpenseService(this.firebaseApp, this.workerUrl);
       this.categoryService = new CategoryService(this.firebaseApp, this.workerUrl);
     }
+    let reloadGroup = false;
     if (!this.editing && this.selectedGroupId !== this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) {
       this.selectedGroupId = this.preferredGroupId;
-      void this.loadGroup();
+      reloadGroup = true;
     }
     if (changes['categoryRevision'] && !changes['categoryRevision'].firstChange && this.selectedGroupId) void this.loadCategories().catch(() => this.message.set('categoriesUnavailable'));
-    if (changes['user'] && !changes['user'].firstChange && changes['user'].previousValue?.uid !== this.user?.uid) void this.loadGroup();
+    if (changes['user'] && !changes['user'].firstChange && changes['user'].previousValue?.uid !== this.user?.uid) reloadGroup = true;
     if (changes['editing']) {
-      if (this.editing) this.selectedGroupId = this.editing.groupId;
-      void this.loadGroup();
+      if (this.editing) { this.selectedGroupId = this.editing.groupId; reloadGroup = true; }
+      else if (!changes['editing'].firstChange) reloadGroup = true;
     }
+    if (reloadGroup) void this.loadGroup();
   }
   availableCategories() { return [...categories, ...this.customCategories().filter(category => category.status === 'active' || category.id === this.editing?.entry.categoryId)]; }
   private async loadCategories(): Promise<void> {

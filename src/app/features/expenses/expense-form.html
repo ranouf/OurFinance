@@ -1,4 +1,4 @@
-    @if (!editing && mobileViewport()) { <section class="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] top-[5.5rem] z-30 flex flex-col overflow-hidden rounded-t-[2rem] bg-white text-pop-text shadow-[0_-12px_40px_#31235a33] xl:hidden" [attr.aria-label]="text('addExpenseTitle')">
+    @if (!editing && mobileViewport()) { <section role="dialog" class="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] top-[5.5rem] z-50 flex flex-col overflow-hidden rounded-t-[2rem] bg-white text-pop-text shadow-[0_-12px_40px_#31235a33] xl:hidden" [attr.aria-label]="text('addExpenseTitle')">
       <div class="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-pop-lavender"></div>
       @if (loadingGroup()) { <p class="p-5" role="status">{{ text('loadingGroup') }}</p> }
       @else {

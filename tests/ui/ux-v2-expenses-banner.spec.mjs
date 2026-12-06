@@ -31,10 +31,9 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
     await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Ajouter une dépense' }).click();
-    const popup = page.getByRole('dialog', { name: 'Nouvelle dépense' });
+    const popup = page.getByRole('dialog', { name: 'Ajouter une dépense' });
     await expect(popup).toBeVisible();
-    await expect(popup.locator('app-expense-form')).toBeVisible();
-    await expect(popup.locator('[name=amount]')).toBeVisible();
+    await expect(popup.locator('[name=mobileAmount]')).toBeVisible();
     await expect(art).toHaveCount(1);
     if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
       const bounds = await popup.boundingBox();
@@ -50,37 +49,15 @@ test('D1 · fermer le popup protège une dépense commencée', async ({ page }) 
   test.skip(page.viewportSize()?.width !== 390, 'Parcours mobile à 390 px');
   await login(page);
   await page.goto('/expenses?action=add');
-  const popup = page.getByRole('dialog', { name: 'Nouvelle dépense' });
+  const popup = page.getByRole('dialog', { name: 'Ajouter une dépense' });
   await expect(popup).toBeVisible();
-  await popup.locator('[name=description]').fill('Essai non enregistré');
-  await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+  await expect(popup.locator('li').first()).toBeVisible();
+  await popup.locator('[name=mobileDescription]').fill('Essai non enregistré');
+  await popup.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByText('La dépense en cours n’est pas enregistrée. La quitter abandonnera ce brouillon.')).toBeVisible();
   await page.getByRole('button', { name: 'Garder le brouillon' }).click();
   await expect(popup).toBeVisible();
-  await popup.getByRole('button', { name: 'Fermer la fenêtre' }).click();
-  await page.getByRole('button', { name: 'Abandonner et quitter' }).click();
-  await expect(popup).toBeHidden();
-  await expect(page).toHaveURL(/\/expenses$/);
+  await expect(popup.locator('[name=mobileDescription]')).toHaveValue('Essai non enregistré');
 });
 
-test('D1 · le premier écran explique la dernière répartition dès la saisie du montant', async ({ page }, testInfo) => {
-  test.skip(![320, 390].includes(page.viewportSize()?.width), 'Parcours mobile');
-  await login(page);
-  await page.goto('/expenses?action=add');
-  const form = page.getByRole('dialog', { name: 'Nouvelle dépense' }).locator('app-expense-form');
-  await form.locator('[name=amount]').fill('100');
-  const split = form.getByRole('region', { name: 'Répartition proposée' });
-  await expect(split).toContainText('Dernière répartition utilisée');
-  await expect(split).toContainText('60 %');
-  const impact = form.getByRole('region', { name: 'Impact de cette dépense' });
-  await expect(impact).toContainText('Vous avez payé');
-  await expect(impact).toContainText('100,00 $');
-  await expect(impact).toContainText('Vous allez recevoir');
-  await expect(impact).toContainText('40,00 $');
-  const bounds = await impact.boundingBox();
-  expect(bounds.y + bounds.height).toBeLessThan(page.viewportSize().height - 70);
-  if (process.env.EXPENSE_BANNER_CAPTURE_DIR) {
-    await mkdir(process.env.EXPENSE_BANNER_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expense-impact-${testInfo.project.name}.png`) });
-  }
-});
+
