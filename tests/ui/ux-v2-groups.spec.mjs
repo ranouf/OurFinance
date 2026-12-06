@@ -282,11 +282,14 @@ test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', asy
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/groups');
-  await expect(page.locator('input[name=groupName]')).toBeVisible();
   if (page.viewportSize().width < 1024) {
+    await expect(page.locator('input[name=groupName]')).toBeHidden();
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
-  } else await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
+  } else {
+    await expect(page.locator('input[name=groupName]')).toBeVisible();
+    await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
+  }
   const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });
   await expect(popup).toBeVisible();
   await expect(popup.locator('#groups-invite-link')).toBeVisible();
