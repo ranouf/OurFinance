@@ -1,6 +1,45 @@
 import { test, expect, login } from './fixtures.mjs';
 test.use({ video: 'on' });
 
+test('H1 · les liens de l’Accueil ont une cible tactile de 44 px', async ({ page }, testInfo) => {
+  test.skip(![320, 390, 1280].includes(page.viewportSize()?.width ?? 0));
+  await login(page);
+  if (page.viewportSize().width < 640) await page.getByRole('button', { name: /Famille recette/ }).click();
+  else await page.locator('header select').selectOption('famille');
+  const links = [
+    page.locator('main a[routerlink="/expenses"]').filter({ hasText: /Tout voir/ }),
+    page.locator('main a[routerlink="/statistics"]').filter({ hasText: /Tout voir/ }),
+    page.locator('app-group-overview a[routerlink="/groups"]'),
+  ];
+  await expect(links[0]).toBeVisible();
+  await expect(links[1]).toBeVisible();
+  await expect(links[2]).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('dashboard-touch-targets.png'), fullPage: true });
+  for (const link of links) {
+    const box = await link.boundingBox();
+    expect(box?.width, 'largeur de la cible tactile').toBeGreaterThanOrEqual(44);
+    expect(box?.height, 'hauteur de la cible tactile').toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('H1 · le logo et le menu du profil offrent une cible tactile de 44 px', async ({ page }, testInfo) => {
+  test.skip(![320, 390].includes(page.viewportSize()?.width ?? 0));
+  await login(page);
+  const logo = page.locator('header a[routerlink="/dashboard"]');
+  await expect(logo).toBeVisible();
+  const logoBox = await logo.boundingBox();
+  expect(logoBox?.height).toBeGreaterThanOrEqual(44);
+  await page.locator('header details summary').click();
+  const actions = page.locator('header details a, header details button');
+  await expect(actions).toHaveCount(3);
+  await page.screenshot({ path: testInfo.outputPath('profile-menu-touch-targets.png') });
+  for (const action of await actions.all()) {
+    const box = await action.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('D1 · groupe global, recherche et montants du mois restent dans la devise du groupe', async ({ page }, testInfo) => {
   test.skip(page.viewportSize()?.width < 640, 'La composition mobile utilise les cartes de groupe');
   await login(page);
@@ -189,6 +228,7 @@ test('D3b · le bouton central rouvre le formulaire depuis l’historique mobile
 });
 
 test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async ({ page }) => {
+  test.skip(page.viewportSize()?.width < 640, 'Le mobile utilise le menu « + » couvert par mobile-quick-menu.spec.mjs');
   await login(page);
   if (page.viewportSize().width < 640) {
     const trigger = page.getByRole('button', { name: 'Actions rapides' });
@@ -208,6 +248,7 @@ test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async 
 });
 
 test('D7 · un membre voit pourquoi l’invitation est indisponible', async ({ page }) => {
+  test.skip(page.viewportSize()?.width < 640, 'Le raccourci d’invitation desktop est masqué sur mobile');
   await login(page, 'alex@example.invalid');
   if (page.viewportSize().width < 640) {
     await page.getByRole('button', { name: 'Actions rapides' }).click();

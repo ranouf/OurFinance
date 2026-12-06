@@ -216,6 +216,7 @@ export class App implements OnInit, OnDestroy {
   private groupLoadVersion = 0;
   private activeUserId: string | null = null;
   readonly expenseRevision = signal(0);
+  readonly profileTimeZone = signal(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
   readonly editingExpense = signal<{ groupId: string; entry: ExpenseHistoryEntry } | undefined>(undefined);
   readonly categoryRevision = signal(0);
   readonly settlementRevision = signal(0);
@@ -241,7 +242,10 @@ export class App implements OnInit, OnDestroy {
             void import('./core/firebase/profile-service')
               .then(({ ProfileService }) => new ProfileService(app).load(user))
               .then(profile => {
-                if (this.auth?.user()?.uid === user.uid) setLanguage(profile.preferredLanguage);
+                if (this.auth?.user()?.uid === user.uid) {
+                  setLanguage(profile.preferredLanguage);
+                  this.profileTimeZone.set(profile.timeZone);
+                }
               })
               .catch(() => { /* La langue du navigateur reste disponible hors ligne. */ });
           }
@@ -355,7 +359,7 @@ export class App implements OnInit, OnDestroy {
       if (requestId !== this.balanceRequestId) return;
       const today = new Date();
       const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-      const metrics = dashboardMetrics(entries.expenses, entries.settlements, group.id, group.currency, this.auth?.user()?.uid ?? '', month);
+      const metrics = dashboardMetrics(entries.expenses, entries.settlements, group.id, group.currency, this.auth?.user()?.uid ?? '', month, entries.importedImpacts);
       this.selectedBalanceMinor.set(metrics.balanceMinor);
       this.groupSpentMinor.set(metrics.groupSpentMinor);
       this.monthlySpentMinor.set(metrics.monthlySpentMinor);
@@ -416,6 +420,7 @@ export class App implements OnInit, OnDestroy {
     finally { this.busy.set(false); }
   }
   private clearSessionData(): void {
+    this.profileTimeZone.set(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     this.groupLoadVersion++;
     this.groupCreateFailed.set(false);
     this.balanceRequestId++;
@@ -509,6 +514,7 @@ export class App implements OnInit, OnDestroy {
   }
   onCategoryChanged(): void { this.categoryRevision.update(value => value + 1); }
   onSettlementSaved(): void { this.settlementRevision.update(value => value + 1); }
+  onImportChanged(): void { this.expenseRevision.update(value => value + 1); void this.loadGroups(); }
   onCommentAdded(): void { this.commentRevision.update(value => value + 1); }
   onInvitationJoined(): void { void this.loadGroups(); }
   refreshGroups(): void { void this.loadGroups(); }
