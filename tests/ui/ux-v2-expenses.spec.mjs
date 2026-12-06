@@ -65,7 +65,7 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
   const description = `Repas intégré ${crypto.randomUUID().slice(0, 8)}`;
   await form.locator('[name=description]').fill(description);
   await form.locator('[name=amount]').fill('10.01');
-  await expect(form.getByText('À recevoir pour cette dépense')).toBeVisible();
+  await expect(form.getByText('Vous allez recevoir')).toBeVisible();
   await expect(form.getByText('Effet de cette dépense avant remboursements. Le solde actuel du groupe peut différer.')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(page.locator('app-expense-history').getByText(description)).toBeVisible({ timeout: 20_000 });
@@ -154,6 +154,12 @@ test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire
   await login(page);
   for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
     await page.goto(url);
+    if (url.includes('action=add') && page.viewportSize().width < 1280) {
+      const popup = page.getByRole('dialog', { name: 'Nouvelle dépense' });
+      await expect(popup).toBeVisible();
+      await expect(popup.locator(content)).toBeVisible();
+      continue;
+    }
     const heading = page.getByRole('heading', { name: 'Les dépenses' });
     const header = heading.locator('xpath=../..');
     const target = page.locator(content);
@@ -214,7 +220,8 @@ test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ p
   await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
   await expect(form.getByRole('region', { name: 'Impact de cette dépense' }).getByText('4,00 $')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(form.locator('[name=description]')).toHaveValue('');
+  if (page.viewportSize().width < 1280) await expect(page.getByRole('dialog', { name: 'Nouvelle dépense' })).toBeHidden();
+  else await expect(form.locator('[name=description]')).toHaveValue('');
   expect(requests).toHaveLength(1);
   expect(requests[0].payments.map(payment => payment.amountMinor).sort((a, b) => a - b)).toEqual([400, 601]);
   expect(requests[0].amountMinor).toBe(1001);
@@ -423,7 +430,8 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   await expect(form.getByText(/La réponse a été perdue/)).toBeVisible();
   await expect(form.locator('[name=description]')).toHaveValue('Dépense fictive à reprendre');
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
-  await expect(form.locator('[name=description]')).toHaveValue('');
+  if (page.viewportSize().width < 1280) await expect(page.getByRole('dialog', { name: 'Nouvelle dépense' })).toBeHidden();
+  else await expect(form.locator('[name=description]')).toHaveValue('');
   expect(attempts).toHaveLength(3);
   expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
 });
@@ -436,28 +444,23 @@ test('D1 · le formulaire desktop est visible sans bouton d’ajout redondant', 
   await expect(page.locator('header a[href="#expense-editor"]')).toHaveCount(0);
 });
 
-test('D4 · le bouton mobile ne masque pas la dernière ligne de l’historique', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'CTA fixe réservé aux écrans étroits');
+test('D4 · la navigation mobile et son menu ne masquent pas la dernière dépense', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1280, 'Navigation basse réservée aux écrans étroits');
   await login(page);
   await page.goto('/expenses');
   const lastExpense = page.locator('app-expense-history li[id^="expense-"]').last();
-  const addButton = page.getByRole('button', { name: /Ajouter une dépense/ });
+  const quickButton = page.getByRole('button', { name: 'Actions rapides' });
+  const bottomNav = page.locator('nav').filter({ has: quickButton });
   await expect(lastExpense).toBeVisible();
-  await expect(addButton).toBeVisible();
-  await expect(addButton.locator('svg')).toBeVisible();
-  const style = await addButton.evaluate(button => {
-    const css = getComputedStyle(button);
-    return { background: css.backgroundColor, color: css.color, shadow: css.textShadow, stroke: css.webkitTextStrokeWidth };
-  });
-  expect(style.background).toBe('rgb(255, 128, 109)');
-  expect(style.color).toBe('rgb(255, 255, 255)');
-  expect(style.shadow).toBe('none');
-  expect(style.stroke).toBe('0px');
+  await expect(quickButton).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const expenseBounds = await lastExpense.boundingBox();
-  const buttonBounds = await addButton.boundingBox();
-  expect(expenseBounds && buttonBounds).toBeTruthy();
-  expect(expenseBounds.y + expenseBounds.height).toBeLessThan(buttonBounds.y);
+  const navBounds = await bottomNav.boundingBox();
+  expect(expenseBounds && navBounds).toBeTruthy();
+  expect(expenseBounds.y + expenseBounds.height).toBeLessThan(navBounds.y);
+  await quickButton.click();
+  await expect(page.getByRole('link', { name: 'Ajouter une dépense' })).toBeVisible();
 });
 
 test('D3 · un commentaire en échec garde le texte et reprend avec la même clé', async ({ page }) => {
