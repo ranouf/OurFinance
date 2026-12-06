@@ -74,12 +74,14 @@ test('invitation mobile présente un QR et un code partagé de la même invitati
   });
   await login(page);
   await page.goto('/groups?action=invite&group=famille');
-  await expect(page.locator('app-qr-invitation-panel')).toBeVisible();
-  await page.locator('app-qr-invitation-panel form button[type=submit]').click();
+  const popup = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(popup).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Créer une invitation' })).toHaveCount(0);
   await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
   await expect(page.locator('app-invite-qr-code')).toBeVisible();
   const qr = await page.locator('app-invite-qr-code qrcode').boundingBox();
-  const panel = await page.locator('app-qr-invitation-panel').boundingBox();
+  const panel = await popup.locator('app-qr-invitation-panel').boundingBox();
   expect(qr.x).toBeGreaterThanOrEqual(panel.x);
   expect(qr.x + qr.width).toBeLessThanOrEqual(panel.x + panel.width);
   await capture(page, 'invite-code', testInfo);
@@ -96,6 +98,5 @@ test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ p
   await open.click();
   await page.getByRole('link', { name: 'Inviter des membres' }).click();
   await expect(page).toHaveURL(/\/groups\?action=invite&group=famille/);
-  await expect(page.getByRole('tab', { name: 'Membres' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('app-qr-invitation-panel')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
 });
