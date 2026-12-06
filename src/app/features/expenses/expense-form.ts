@@ -6,7 +6,7 @@ import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbo
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -22,6 +22,7 @@ import { language, locale, t } from '../../shared/utils/i18n';
 import { parseMinor, prepareExpense, type ExpenseDraft } from './expense-draft';
 import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback';
 import { expenseImpact } from './expense-impact';
+import { readExpenseParticipants, readExpenseSplit, rememberExpenseSplit } from './expense-split-memory';
 import type { SplitMode } from '../../shared/utils/split-engine';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 
@@ -33,6 +34,7 @@ export class ExpenseForm implements OnChanges {
   expenseCategoryOptions(): DropdownOption[] { return categoryDropdownOptions(this.availableCategories(), category => categoryLabel(category.id, language(), category.label)); }
   payerOptions(): DropdownOption[] { return this.members().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) })); }
   splitModeOptions(): DropdownOption[] { return (['equal', 'exact', 'percentage', 'shares', 'adjustment'] as const).map(value => ({ value, label: this.text(value) })); }
+  mobileSplitModeOptions(): DropdownOption[] { return (['equal', 'percentage', 'exact', 'shares', 'adjustment'] as const).map(value => ({ value, label: this.text(value) })); }
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
   @ViewChild('descriptionInput') private descriptionInput?: ElementRef<HTMLInputElement>;
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
@@ -74,6 +76,10 @@ export class ExpenseForm implements OnChanges {
   readonly dateError = signal(false);
   readonly previewRows = signal<{ userId: string; amountMinor: number }[]>([]);
   readonly splitEditorOpen = signal(false);
+  readonly mobileStep = signal<'form' | 'participants' | 'split'>('form');
+  readonly mobileViewport = signal(typeof window !== 'undefined' && window.innerWidth < 1280);
+  @HostListener('window:resize') onResize(): void { this.mobileViewport.set(window.innerWidth < 1280); }
+  readonly participantSelection = signal<string[]>([]);
   readonly previousSplitUsed = signal(false);
   readonly draftDirty = signal(false);
   selectedGroupId = '';
@@ -120,12 +126,39 @@ export class ExpenseForm implements OnChanges {
     return `${amount < 0 ? '-' : ''}${Math.floor(absolute / scale)}${digits ? '.' + String(absolute % scale).padStart(digits, '0') : ''}`;
   }
   clearValues(): void { this.previewRows.set([]); this.draft.rows.forEach(row => row.value = ''); }
+  memberInitials(userId: string): string { return this.memberLabel(userId).trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toLocaleUpperCase() ?? '').join(''); }
+  openParticipants(): void { this.participantSelection.set(this.draft.rows.filter(row => row.selected).map(row => row.userId)); this.mobileStep.set('participants'); }
+  toggleParticipant(userId: string): void {
+    this.participantSelection.update(ids => ids.includes(userId) ? ids.filter(id => id !== userId) : [...ids, userId]);
+  }
+  confirmParticipants(): void {
+    const chosen = new Set(this.participantSelection());
+    if (!chosen.size) return;
+    const changed = this.draft.rows.some(row => row.selected !== chosen.has(row.userId));
+    this.draft.rows.forEach(row => { row.selected = chosen.has(row.userId); });
+    if (changed) {
+      const saved = this.readRememberedSplit([...chosen]);
+      if (saved) { this.applyPreference(saved); this.previousSplitUsed.set(true); }
+      else { this.draft.kind = 'equal'; this.clearValues(); this.previousSplitUsed.set(false); }
+    }
+    this.mobileStep.set('form'); this.markDraft();
+  }
+  openSplit(): void { this.mobileStep.set('split'); }
+  confirmSplit(): void { this.preview(); if (this.previewRows().length) { this.mobileStep.set('form'); this.markDraft(); } }
+  private readRememberedSplit(ids: readonly string[]): SplitMode | undefined {
+    try { return readExpenseSplit(localStorage, this.user?.uid ?? '', this.selectedGroupId, ids, new Set(this.members().map(member => member.userId))); }
+    catch { return undefined; }
+  }
+  private rememberSplit(mode: SplitMode): void {
+    try { rememberExpenseSplit(localStorage, this.user?.uid ?? '', this.selectedGroupId, mode); }
+    catch { /* Local preferences remain optional when storage is unavailable. */ }
+  }
   async loadGroup(): Promise<void> {
     this.loadingGroup.set(true);
     this.draftDirty.set(false);
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
-    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(!!this.editing); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
+    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(!!this.editing); this.mobileStep.set('form'); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
@@ -163,6 +196,17 @@ export class ExpenseForm implements OnChanges {
         }
         this.applyPreference(preference);
         this.changeDetector.markForCheck();
+      }
+      if (!this.editing && this.selectedGroupId === groupId && requestId === this.groupRequestId) {
+        try {
+          const active = new Set(activeMembers.map(member => member.userId));
+          const savedIds = readExpenseParticipants(localStorage, this.user.uid, groupId, active);
+          if (savedIds) {
+            const saved = this.readRememberedSplit(savedIds);
+            if (saved) { this.applyPreference(saved); this.previousSplitUsed.set(true); }
+            else this.draft.rows.forEach(row => { row.selected = savedIds.includes(row.userId); });
+          }
+        } catch { /* Fall back to the server preference. */ }
       }
     } catch { if (requestId === this.groupRequestId) this.message.set('membersUnavailable'); }
     finally { if (requestId === this.groupRequestId) this.loadingGroup.set(false); }
@@ -291,6 +335,7 @@ export class ExpenseForm implements OnChanges {
         const idempotencyKey = this.pendingKey ?? crypto.randomUUID();
         this.pendingKey = idempotencyKey; this.pendingBody = serialized;
         await this.service.create(this.user, this.selectedGroupId, { idempotencyKey, ...content });
+        this.rememberSplit(result.splitMode);
       }
       if (this.selectedGroupId !== requestGroup || this.user?.uid !== requestUser || this.groupRequestId !== requestGeneration) return;
       this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
