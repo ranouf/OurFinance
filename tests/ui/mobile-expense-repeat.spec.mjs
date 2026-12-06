@@ -80,6 +80,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
     const inputs = form.getByRole('textbox', { name: /Valeur pour/ });
     await expect(inputs).toHaveCount(values.length);
     for (let i = 0; i < values.length; i++) await inputs.nth(i).fill(String(values[i]));
+    if (values.length === 2) await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-split-mobile.png' });
     await form.getByRole('button', { name: 'Valider la répartition' }).click();
   };
   const save = async label => {
@@ -91,6 +92,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await open();
   await form.getByRole('button', { name: 'Modifier les participants' }).click();
   await expect(form.getByRole('heading', { name: 'Choisir les participants' })).toBeVisible();
+  await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-participants-mobile.png' });
   await form.locator('input[type=checkbox]').nth(2).uncheck();
   await form.getByRole('button', { name: 'Valider les participants' }).click();
   await form.locator('[name=mobileAmount]').fill('100');
@@ -98,8 +100,11 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await save('Deux personnes première');
   await open();
   await expect(form.getByRole('heading', { name: 'Participants' })).toBeVisible();
+  await form.locator('[name=mobileDescription]').fill('Deux personnes deuxième');
+  await form.locator('[name=mobileAmount]').fill('100');
   await expect(form.getByText('60 %')).toBeVisible();
   await expect(form.getByText('40 %')).toBeVisible();
+  await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-mobile.png' });
   await save('Deux personnes deuxième');
   await open();
   await form.getByRole('button', { name: 'Modifier les participants' }).click();
@@ -109,7 +114,10 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await setSplit([50, 30, 20]);
   await save('Trois personnes première');
   await open();
+  await form.locator('[name=mobileDescription]').fill('Trois personnes deuxième');
+  await form.locator('[name=mobileAmount]').fill('100');
   for (const share of ['50 %', '30 %', '20 %']) await expect(form.getByText(share)).toBeVisible();
+  await page.screenshot({ path: 'docs/design-proposals/pr351/actual-expense-three-mobile.png' });
   await save('Trois personnes deuxième');
   const docs = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/groups/${groupId}/expenses`;
   const stored = await (await fetch(docs, { headers: { Authorization: 'Bearer owner' } })).json();

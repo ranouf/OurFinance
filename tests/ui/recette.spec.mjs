@@ -42,6 +42,7 @@ test('H1/G1/D3/S1/P1 · session persistante et pages du groupe', async ({ page }
 });
 
 test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Ce scénario cible le calculateur détaillé du formulaire desktop');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
@@ -71,6 +72,7 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
 });
 
 test('D1 · une date vide reste dans le formulaire et ne déclenche aucune création', async ({ page }, testInfo) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'La date est automatiquement renseignée dans le panneau mobile');
   await login(page);
   await page.goto('/expenses?action=add');
   const form = page.locator('app-expense-form');
