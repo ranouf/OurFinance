@@ -50,6 +50,10 @@ test('les cinq modes de répartition restent sur une ligne sur mobile', async ({
   expect(bounds[0].x).toBeGreaterThanOrEqual(container.x);
   expect(bounds.at(-1).right).toBeLessThanOrEqual(container.x + container.width);
   expect(await buttons.evaluateAll(items => items.every(item => item.scrollWidth <= item.clientWidth))).toBe(true);
+  await group.getByRole('button', { name: 'Montants exacts' }).click();
+  await expect(group.getByRole('button', { name: 'Montants exacts' })).toHaveClass(/bg-pop-primary/);
+  await group.getByRole('button', { name: 'Pourcentages' }).click();
+  await expect(group.getByRole('button', { name: 'Pourcentages' })).toHaveClass(/bg-pop-primary/);
 });
 
 test('créer un groupe reste dans un panneau défilant au-dessus de la navigation', async ({ page }) => {
