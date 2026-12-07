@@ -1,9 +1,13 @@
 import { test, expect, login } from './fixtures.mjs';
 import { join } from 'node:path';
 
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64');
+async function ticketImage(page) {
+  await page.setContent('<div id="ticket" style="box-sizing:border-box;width:260px;height:360px;padding:24px;background:#fffdf4;color:#31235a;font:16px Arial;text-align:center;border:1px solid #ddd"><h2>REÇU FICTIF</h2><p>Le Marché</p><hr><p>Repas de recette</p><p>19 nov. 2026</p><hr><strong>Total : 10,01 $</strong><p style="font-size:12px;margin-top:70px">Exemple de validation UI</p></div>');
+  return page.locator('#ticket').screenshot();
+}
 
 test('Une ligne d’historique ouvre l’édition et le reçu reste dans le modal mobile', async ({ page }, testInfo) => {
+  const png = await ticketImage(page);
   await login(page);
   await page.goto('/expenses');
   const row = page.locator('#expense-repas');
@@ -12,7 +16,7 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
   const form = page.locator('app-expense-form');
   const mobile = (page.viewportSize()?.width ?? 0) < 1280;
   await expect(form.locator('section[aria-label="Modifier la dépense"]')).toBeVisible();
-  await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
+  await expect(form.locator(mobile ? '[name=mobileDescription]' : '[name=description]')).toHaveValue('Repas de recette');
   await expect(form.getByRole('navigation', { name: 'Modifier la dépense' })).toHaveCount(0);
   const receiptEntry = form.getByRole('button', { name: 'Ajouter un reçu' });
   const receiptBounds = await receiptEntry.boundingBox();
@@ -32,6 +36,13 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-choices-mobile.png') });
     await form.locator('input[type=file]:not([capture])').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
     await expect(form.getByText('ticket.png')).toBeVisible();
+    await expect(form.getByRole('img', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
+    const receiptLayout = await form.getByRole('img', { name: 'Aperçu du reçu avant envoi' }).evaluate(image => {
+      const panel = image.parentElement;
+      return { imageHeight: image.getBoundingClientRect().height, panelHeight: panel.clientHeight, scrollHeight: panel.scrollHeight };
+    });
+    expect(receiptLayout.imageHeight).toBeGreaterThan(receiptLayout.panelHeight / 2);
+    expect(receiptLayout.scrollHeight).toBeLessThanOrEqual(receiptLayout.panelHeight + 1);
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-mobile.png') });
     await form.getByRole('button', { name: 'Retour' }).click();
     await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
@@ -40,9 +51,10 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
     await expect(form.getByText('ticket.png')).toHaveCount(0);
   } else {
     await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
-    await form.getByRole('button', { name: 'Ajouter un reçu' }).click();
-    await expect(form.getByRole('button', { name: 'Retour' })).toBeVisible();
-    await expect(form.locator('input[capture="environment"]')).toHaveCount(1);
+    await expect(form.getByRole('dialog')).toHaveCount(0);
+    await form.getByRole('button', { name: 'Modifier les participants' }).click();
+    await expect(form.getByRole('group', { name: 'Répartition' })).toBeVisible();
+    await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
     await form.locator('input[type=file]:not([capture])').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
     await expect(form.getByText('ticket.png')).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-desktop.png') });
@@ -59,8 +71,7 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
   const ownerId = group.fields.ownerId.stringValue;
   const receiptId = `exemple-${testInfo.project.name}`;
   const documentUrl = `${root}/expenses/repas/attachments/${receiptId}`;
-  await page.setContent('<div id="ticket" style="box-sizing:border-box;width:260px;height:360px;padding:24px;background:#fffdf4;color:#31235a;font:16px Arial;text-align:center;border:1px solid #ddd"><h2>REÇU FICTIF</h2><p>Le Marché</p><hr><p>Repas de recette</p><p>19 nov. 2026</p><hr><strong>Total : 10,01 $</strong><p style="font-size:12px;margin-top:70px">Exemple de validation UI</p></div>');
-  const ticket = await page.locator('#ticket').screenshot();
+  const ticket = await ticketImage(page);
   await page.route(/https:\/\/worker\.invalid\/groups\/famille\/expenses\/repas\/attachments\/exemple-.*/, route => route.fulfill({ status: 200, contentType: 'image/png', body: ticket }));
   const fields = { status: { stringValue: 'active' }, format: { stringValue: 'png' }, ownerId: { stringValue: ownerId } };
   const created = await fetch(documentUrl, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
@@ -70,9 +81,15 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
     await page.goto('/expenses');
     await page.locator('#expense-repas summary').click();
     const form = page.locator('app-expense-form');
-    await expect(form.getByRole('button', { name: 'Voir ou modifier le reçu' })).toBeVisible();
-    await form.getByRole('button', { name: 'Voir ou modifier le reçu' }).click();
-    await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
+    if (testInfo.project.name === 'mobile') {
+      await expect(form.getByRole('button', { name: 'Voir ou modifier le reçu' })).toBeVisible();
+      await form.getByRole('button', { name: 'Voir ou modifier le reçu' }).click();
+      await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
+    } else {
+      await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
+      await expect(form.getByRole('dialog')).toHaveCount(0);
+      await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
+    }
     await expect(form.getByRole('button', { name: 'Reçu 1' })).toBeVisible();
     await form.getByRole('button', { name: 'Reçu 1' }).click();
     await expect(form.getByRole('img', { name: 'Reçu de la dépense' })).toBeVisible();
