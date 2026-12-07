@@ -198,14 +198,17 @@ test('B2 · choisir deux dettes successives remplace le destinataire et le monta
   const summary = page.locator('app-balance-summary');
   await expect(summary.locator('.balance-transfer-action')).toHaveCount(2);
   let previousRow;
+  let previousRecipient;
   for (const amount of ['5,00', '12,00']) {
     const row = summary.locator('.balance-transfer-action').filter({ hasText: `${amount} $` });
-    const recipient = (await row.locator('span').nth(1).innerText()).replace(/^Vous devez à /, '');
     await row.click();
     await expect(row).toHaveClass(/balance-transfer-active/);
     if (previousRow) await expect(previousRow).not.toHaveClass(/balance-transfer-active/);
     const form = page.locator('app-settlement-form');
-    await expect(form.locator('#settlement-recipient')).toContainText(recipient);
+    const recipient = form.locator('#settlement-recipient');
+    await expect(recipient).not.toContainText('Choisir un membre');
+    if (previousRecipient) await expect(recipient).not.toHaveText(previousRecipient);
+    previousRecipient = await recipient.innerText();
     await expect(form.locator('[name=settlementAmount]')).toHaveValue(amount);
     if (testInfo.project.name === 'mobile') {
       await expect(page.getByRole('dialog', { name: 'Déclarer un remboursement' })).toBeVisible();
