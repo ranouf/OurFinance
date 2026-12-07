@@ -153,7 +153,8 @@ test('B2 · cliquer une dette préremplit le remboursement sans case de sélecti
   await expect(frieze).toHaveCSS('position', 'fixed');
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-selected-${testInfo.project.name}.png`), fullPage: true });
+    if (testInfo.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 1150 });
+    await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-selected-${testInfo.project.name}.png`) });
   }
 });
 
