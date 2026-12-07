@@ -120,7 +120,7 @@
                 </ul>
               }
             </fieldset> }
-            <div class="space-y-2"><h3 class="text-sm font-extrabold">{{ text('expenseReceipt') }}</h3><ng-container *ngTemplateOutlet="receiptControls"></ng-container></div>
+            <div class="space-y-2"><button type="button" class="flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-bold text-pop-primary-dark" [attr.aria-expanded]="receiptEditorOpen()" (click)="receiptEditorOpen.set(!receiptEditorOpen())"><span>📎 {{ receipts().length || receiptFile() ? text('manageReceipt') : text('addReceipt') }}</span><span aria-hidden="true">{{ receiptEditorOpen() ? '⌃' : '›' }}</span></button>@if (receiptEditorOpen()) { <section class="space-y-2 rounded-xl bg-pop-lavender/40 p-3" [attr.aria-label]="text('expenseReceipt')"><h3 class="text-sm font-extrabold">{{ text('expenseReceipt') }}</h3><ng-container *ngTemplateOutlet="receiptControls"></ng-container></section> }</div>
             @if (!editing && impact(); as result) {
               <section class="rounded-2xl border border-pop-border bg-pop-surface p-4" [attr.aria-label]="text('thisExpenseImpact')">
                 <h3 class="font-extrabold text-pop-primary-dark">{{ text('thisExpenseImpact') }}</h3>
