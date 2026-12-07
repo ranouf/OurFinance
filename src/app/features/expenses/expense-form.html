@@ -30,7 +30,7 @@
         </form>
       }
     </section> }
-    @if (editing || !mobileViewport()) { <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="editing ? text('editExpense') : text('newExpense')">
+    @if (editing || !mobileViewport()) { <section [class]="mobileViewport() ? 'fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] top-[5.5rem] z-50 overflow-y-auto rounded-t-[2rem] bg-white p-5 text-pop-text shadow-[0_-12px_40px_#31235a33]' : 'rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7'" [attr.aria-label]="editing ? text('editExpense') : text('newExpense')">
       <div class="flex items-center justify-between gap-3"><h2 class="text-2xl font-extrabold tracking-tight">{{ editing ? text('editExpense') : text('newExpense') }}</h2><span class="shrink-0 rounded-full bg-pop-lavender px-3 py-1 text-sm font-extrabold text-pop-primary-dark" [attr.aria-label]="text('fixedCurrency') + ' : ' + draft.currency">{{ draft.currency }}</span></div>
       @if (editing) { <p class="mt-1 text-sm text-pop-muted">{{ text('authorOnly') }}</p> }
       @if (loadingGroup()) { <p class="mt-5 text-sm text-pop-muted" role="status">{{ text('loadingGroup') }}</p> }

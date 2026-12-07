@@ -20,7 +20,7 @@ import { categories, categoryColorClass, type CategoryDefinition } from '../../s
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale, usesSingular } from '../../shared/utils/i18n';
 import { CommentPanel } from './comment-panel';
-import { matchesDescription } from './matches-description';
+import { matchesExpenseHistoryFilters } from './expense-history-filter';
 import { ReceiptPanel } from './receipt-panel';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 import { recordedExpenseImpact } from './expense-impact';
@@ -248,12 +248,13 @@ export class ExpenseHistory implements OnChanges {
       for (let pageNumber = 0; pageNumber < (this.hasFilter() ? 5 : 1); pageNumber++) {
         const page = await this.service.history(groupId, cursor, this.from, this.to);
         if (requestId !== this.requestId) return;
-        matches.push(...page.entries.filter(entry =>
-          (!this.searchTerm || matchesDescription(entry.description, this.searchTerm)) &&
-          (!this.selectedCategoryId || entry.categoryId === this.selectedCategoryId) &&
-          (!this.selectedParticipantId || entry.allocations.some(part => part.userId === this.selectedParticipantId)) &&
-          (amountMin === null || entry.amountMinor >= amountMin) &&
-          (amountMax === null || entry.amountMinor <= amountMax)));
+        matches.push(...page.entries.filter(entry => matchesExpenseHistoryFilters(entry, {
+          search: this.searchTerm,
+          categoryId: this.selectedCategoryId,
+          participantId: this.selectedParticipantId,
+          minMinor: amountMin,
+          maxMinor: amountMax,
+        })));
         scanned += page.scanned;
         cursor = page.last;
         hasMore = page.hasMore;

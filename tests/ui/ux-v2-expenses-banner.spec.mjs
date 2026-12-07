@@ -63,6 +63,16 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   await expect(page.locator('[name=historyAmountMin]')).toHaveValue('');
   await expect(reset).toBeEnabled();
   await expect(page.locator('app-expense-history').getByText('Repas de recette')).toBeVisible();
+  await page.locator('[name=historyAmountMax]').fill('10');
+  await expect(page.locator('app-expense-history').getByText('Repas de recette')).toHaveCount(0);
+  await reset.click();
+  await expect(page.locator('[name=historyAmountMax]')).toHaveValue('');
+  await page.locator('[name=historyAmountMin]').fill('20');
+  await page.locator('[name=historyAmountMax]').fill('10');
+  await expect(page.getByRole('alert').filter({ hasText: 'minimum inférieur ou égal au maximum' })).toBeVisible();
+  await reset.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'minimum inférieur ou égal au maximum' })).toHaveCount(0);
+  await expect(page.locator('app-expense-history').getByText('Repas de recette')).toBeVisible();
   if (testInfo.project.name !== 'desktop') {
     await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Actions rapides' }).click();
