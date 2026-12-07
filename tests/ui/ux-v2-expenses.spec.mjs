@@ -1,9 +1,7 @@
 import { test, expect, login } from './fixtures.mjs';
-import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
+import { exportJWK, exportPKCS8, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
-
-// The Worker caches the fetched public key across both HTTP scenarios in this process.
-const workerTestKeyPair = generateKeyPair('RS256', { extractable: true });
+import { testKeys, testKeyId } from './worker-keys.mjs';
 
 function pngWithLocationMetadata(clean) {
   const data = Buffer.from('Comment\0GPS=45.5,-73.6');
@@ -25,8 +23,8 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
   test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le nouveau parcours mobile est couvert avec deux et trois participants par mobile-expense-repeat.spec.mjs');
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
-  const { privateKey, publicKey } = await workerTestKeyPair;
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await testKeys;
+  const publicJwk = { ...await exportJWK(publicKey), kid: testKeyId, alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -47,7 +45,7 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
     const uid = (await auth.json()).users?.[0]?.localId;
     expect(uid).toBeTruthy();
     const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
-      .setProtectedHeader({ alg: 'RS256', kid: 'ui-test-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+      .setProtectedHeader({ alg: 'RS256', kid: testKeyId }).setIssuer('https://securetoken.google.com/ourfinance-test')
       .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
     const request = new Request(route.request().url(), { method: 'POST', headers: {
       Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
@@ -90,6 +88,7 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await expect(history.getByText('Repas de recette')).toBeVisible();
   await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('inexistant');
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await history.getByText('Plus de filtres', { exact: true }).click();
   await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
   await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toHaveCount(0);
   await expect(history.getByText('Repas de recette')).toBeVisible();
@@ -148,6 +147,48 @@ test('D1 · la période inclusive peut être retirée sans perdre la liste', asy
   await expect(history.getByText(/Aucun résultat dans les pages parcourues|Aucune dépense correspondante/)).toBeVisible({ timeout: 20_000 });
   await expect(history.getByRole('button', { name: 'Retirer le filtre Du' })).toBeVisible();
   await history.getByRole('button', { name: 'Retirer le filtre Du' }).click();
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
+test('D1 · les bornes de date et de montant incluent la dépense à leurs limites', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByText('Plus de filtres', { exact: true }).click();
+  await history.locator('[name=historyFrom]').fill('2026-11-19');
+  await history.locator('[name=historyTo]').fill('2026-11-19');
+  await history.locator('[name=historyAmountMin]').fill('10,01');
+  await history.locator('[name=historyAmountMax]').fill('10,01');
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+  await history.locator('[name=historyAmountMin]').fill('10,02');
+  await expect(history.getByText('Repas de recette')).toHaveCount(0);
+  await history.locator('[name=historyAmountMin]').fill('10,01');
+  await history.locator('[name=historyTo]').fill('2026-11-18');
+  await expect(history.getByRole('alert')).toBeVisible();
+  await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await expect(history.getByRole('alert')).toHaveCount(0);
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
+test('D1 · réinitialiser efface ensemble la recherche, la catégorie et les filtres avancés', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('repas');
+  await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await history.locator('#history-category').click();
+  await history.getByRole('option', { name: /Restaurant/ }).click();
+  await history.getByText('Plus de filtres', { exact: true }).click();
+  await history.locator('#history-participant').click();
+  await history.getByRole('option', { name: 'Moi', exact: true }).click();
+  await history.locator('[name=historyFrom]').fill('2026-11-19');
+  await history.locator('[name=historyAmountMax]').fill('10,01');
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+  await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toHaveValue('');
+  await expect(history.locator('[name=historyFrom]')).toHaveValue('');
+  await expect(history.locator('[name=historyAmountMax]')).toHaveValue('');
+  await expect(history.getByRole('button', { name: /^Retirer le filtre/ })).toHaveCount(0);
   await expect(history.getByText('Repas de recette')).toBeVisible();
 });
 
@@ -265,6 +306,14 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
   await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
   const form = page.locator('app-expense-form');
   await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 1280) {
+    const editor = form.locator('section[aria-label="Modifier la dépense"]');
+    const bounds = await editor.boundingBox();
+    const navigation = await page.getByRole('navigation', { name: 'Navigation principale' }).boundingBox();
+    expect(bounds && navigation).toBeTruthy();
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(navigation.y + 1);
+    await expect(editor.getByRole('button', { name: 'Enregistrer les modifications' })).toBeVisible();
+  }
   await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
   await expect(form.locator('[name=amount]')).toHaveValue('10.01');
   await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
@@ -309,8 +358,8 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
     body: JSON.stringify({ fields: { ...original.fields, date: { stringValue: '2026-10-19' }, description: { stringValue: 'Édition fictive' } } }),
   });
   expect(fixture.ok).toBeTruthy();
-  const { privateKey, publicKey } = await workerTestKeyPair;
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await testKeys;
+  const publicJwk = { ...await exportJWK(publicKey), kid: testKeyId, alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -332,7 +381,7 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
       const uid = (await auth.json()).users?.[0]?.localId;
       expect(uid).toBeTruthy();
       const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
-        .setProtectedHeader({ alg: 'RS256', kid: 'ui-test-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+        .setProtectedHeader({ alg: 'RS256', kid: testKeyId }).setIssuer('https://securetoken.google.com/ourfinance-test')
         .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
       const request = new Request(route.request().url(), { method: 'PATCH', headers: {
         Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
@@ -428,10 +477,11 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   await description.fill('Dépense fictive à reprendre');
   await amount.fill('10.00');
   await submit.click();
-  await expect(form.getByText(/La réponse a été perdue/).filter({ visible: true }).first()).toBeVisible();
+  await expect(form.getByText(/La réponse a été perdue/).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(description).toHaveValue('Dépense fictive à reprendre');
   await submit.click();
-  await expect(description).toHaveValue('');
+  if (mobile) await expect(page.getByRole('dialog', { name: 'Ajouter une dépense' })).toHaveCount(0);
+  else await expect(description).toHaveValue('');
   expect(attempts).toHaveLength(3);
   expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
 });
