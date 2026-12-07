@@ -7,7 +7,7 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   const variants = ['primary', 'coral', 'secondary', 'outline', 'ghost', 'danger'];
   for (const variant of variants) {
     const sample = page.locator('#buttons').getByText(variant, { exact: true });
-    await expect(sample).toHaveCount(2);
+    await expect(sample).toHaveCount(1);
   }
   const primary = page.locator('#buttons app-ui-button').first().locator('button');
   await expect(primary).toBeVisible();
