@@ -14,30 +14,44 @@
         </app-field> }
       </div>
       @if (selectedGroupId) {
-        @if (searchTerm || from || to || selectedCategoryId || selectedParticipantId) {
+        @if (searchTerm || from || to || selectedCategoryId || selectedParticipantId || amountMin || amountMax) {
           <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold" [class.hidden]="opened().size > 0" [attr.aria-label]="text('moreFilters')">
             @if (searchTerm) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('search')" (click)="removeFilter('search')">{{ text('search') }} : {{ searchTerm }} ×</button> }
             @if (from) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('from')" (click)="removeFilter('from')">{{ text('from') }} : {{ from }} ×</button> }
             @if (to) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('to')" (click)="removeFilter('to')">{{ text('to') }} : {{ to }} ×</button> }
             @if (selectedCategoryId) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('category')" (click)="removeFilter('category')">{{ text('category') }} : {{ categoryFilterLabel() }} ×</button> }
             @if (selectedParticipantId) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('participant')" (click)="removeFilter('participant')">{{ text('participant') }} : {{ participantFilterLabel() }} ×</button> }
-            <app-ui-button variant="ghost" type="button" (click)="resetFilters()">{{ text('resetFilters') }}</app-ui-button>
+            @if (amountMin) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('amountMin')" (click)="removeFilter('amountMin')">{{ text('amountMin') }} : {{ amountMin }} ×</button> }
+            @if (amountMax) { <button type="button" class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary" [attr.aria-label]="text('removeFilter') + ' ' + text('amountMax')" (click)="removeFilter('amountMax')">{{ text('amountMax') }} : {{ amountMax }} ×</button> }
           </div>
         }
-        <details class="mt-3 rounded-xl border border-pop-border px-4 py-3" [class.hidden]="opened().size > 0">
+        <details class="mt-3 min-w-0" [class.hidden]="opened().size > 0">
           <summary class="cursor-pointer text-sm font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary">{{ text('moreFilters') }}</summary>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="mt-3 grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(13rem,1.2fr)]">
             <label class="block text-sm font-bold">{{ text('from') }}
               <input appUiControl class="mt-2 w-full" type="date" name="historyFrom" [(ngModel)]="from" (ngModelChange)="refresh()" [attr.aria-invalid]="from && to && from > to ? 'true' : null" [attr.aria-describedby]="from && to && from > to ? 'history-date-error' : null" />
             </label>
             <label class="block text-sm font-bold">{{ text('to') }}
               <input appUiControl class="mt-2 w-full" type="date" name="historyTo" [(ngModel)]="to" (ngModelChange)="refresh()" [attr.aria-invalid]="from && to && from > to ? 'true' : null" [attr.aria-describedby]="from && to && from > to ? 'history-date-error' : null" />
             </label>
+            <app-field class="order-5 col-span-2 block xl:order-3 xl:col-span-1" controlId="history-participant" [label]="text('participant')">
+              <app-dropdown controlId="history-participant" name="historyParticipant" [options]="participantDropdownOptions()" [(ngModel)]="selectedParticipantId" (ngModelChange)="refresh()" />
+            </app-field>
+            <label class="order-3 block min-w-0 text-sm font-bold xl:order-4">{{ text('amountMin') }}
+              <input appUiControl class="mt-2 w-full" type="text" inputmode="decimal" name="historyAmountMin" [(ngModel)]="amountMin" (ngModelChange)="refresh()" [placeholder]="'0,00'" [attr.aria-invalid]="amountRangeError() ? 'true' : null" [attr.aria-describedby]="amountRangeError() ? 'history-amount-error' : null" />
+            </label>
+            <label class="order-4 block min-w-0 text-sm font-bold xl:order-5">{{ text('amountMax') }}
+              <input appUiControl class="mt-2 w-full" type="text" inputmode="decimal" name="historyAmountMax" [(ngModel)]="amountMax" (ngModelChange)="refresh()" [placeholder]="'250,00'" [attr.aria-invalid]="amountRangeError() ? 'true' : null" [attr.aria-describedby]="amountRangeError() ? 'history-amount-error' : null" />
+            </label>
           </div>
-          <app-field class="mt-3 block" controlId="history-participant" [label]="text('participant')">
-            <app-dropdown controlId="history-participant" name="historyParticipant" [options]="participantDropdownOptions()" [(ngModel)]="selectedParticipantId" (ngModelChange)="refresh()" />
-          </app-field>
+          <div class="mt-3 flex justify-end">
+            <button type="button" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-pop-primary bg-white px-4 text-sm font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary sm:w-auto" (click)="resetFilters()">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/illustrations/lucide-actions.svg#rotate-ccw" /></svg>
+              {{ text('resetFilters') }}
+            </button>
+          </div>
           @if (from && to && from > to) { <p id="history-date-error" role="alert" class="mt-2 text-sm text-rose-700">{{ text('invalidDates') }}</p> }
+          @if (amountRangeError(); as error) { <p id="history-amount-error" role="alert" class="mt-2 text-sm text-rose-700">{{ text(error) }}</p> }
         </details>
         @if (hasFilter() && !opened().size) { <p class="mt-2 text-sm text-pop-muted">{{ scannedCount() }} {{ text(usesSingular(scannedCount()) ? 'scannedOne' : 'scanned') }}</p> }
         @if (entries().length) {
@@ -102,7 +116,7 @@
           </div>
         }
         @if (hasMore() && !opened().size) { <app-ui-button variant="secondary" class="mt-4" type="button" [disabled]="busy()" (click)="loadMore()">{{ hasFilter() ? text('continueSearch') : text('loadMore') }}</app-ui-button> }
-        @if (!entries().length && !busy() && !message() && !(from && to && from > to)) { <p class="mt-5 rounded-2xl bg-pop-lavender p-5 text-center text-sm text-pop-muted">{{ hasMore() ? text('noPageResults') : hasFilter() ? text('noResults') : text('emptyHistory') }}</p> }
+        @if (!entries().length && !busy() && !message() && !(from && to && from > to) && !amountRangeError()) { <p class="mt-5 rounded-2xl bg-pop-lavender p-5 text-center text-sm text-pop-muted">{{ hasMore() ? text('noPageResults') : hasFilter() ? text('noResults') : text('emptyHistory') }}</p> }
       }
       @if (message()) { <app-ui-alert [variant]="message() === 'deleted' ? 'success' : 'error'" class="mt-4">{{ displayMessage(message()) }}</app-ui-alert> }
     </section>

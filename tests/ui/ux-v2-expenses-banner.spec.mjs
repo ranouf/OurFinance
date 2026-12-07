@@ -31,10 +31,25 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   await expect(page.locator('[name=historyFrom]')).toBeVisible();
   await expect(page.locator('[name=historyTo]')).toBeVisible();
   await expect(page.locator('#history-participant')).toBeVisible();
+  await expect(page.locator('[name=historyAmountMin]')).toBeVisible();
+  await expect(page.locator('[name=historyAmountMax]')).toBeVisible();
+  await expect(page.locator('app-expense-history').getByText('Statut', { exact: true })).toHaveCount(0);
+  const searchRow = await page.locator('[name=historySearch]').locator('xpath=../..').boundingBox();
+  const expanded = await page.locator('app-expense-history details').first().boundingBox();
+  expect(Math.abs(searchRow.x - expanded.x)).toBeLessThan(2);
+  expect(Math.abs(searchRow.x + searchRow.width - expanded.x - expanded.width)).toBeLessThan(2);
   if (process.env.EXPENSE_BANNER_CAPTURE_DIR) {
     if (testInfo.project.name === 'mobile') await page.evaluate(() => window.scrollBy(0, 140));
     await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expenses-filters-open-${testInfo.project.name}.png`) });
   }
+  await page.locator('[name=historyAmountMin]').fill('11');
+  await expect(page.locator('app-expense-history').getByText('Repas de recette')).toHaveCount(0);
+  const reset = page.getByRole('button', { name: 'Réinitialiser les filtres' });
+  await expect(reset.locator('use')).toHaveAttribute('href', /#rotate-ccw$/);
+  await reset.click();
+  await expect(page.locator('[name=historyAmountMin]')).toHaveValue('');
+  await expect(reset).toBeEnabled();
+  await expect(page.locator('app-expense-history').getByText('Repas de recette')).toBeVisible();
   if (testInfo.project.name !== 'desktop') {
     await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Actions rapides' }).click();
