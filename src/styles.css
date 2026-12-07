@@ -42,7 +42,7 @@ button:disabled { cursor: not-allowed; }
 .ui-button-coral { background: var(--color-pop-coral); color: #fff; box-shadow: 0 4px 10px #ca52432b; }
 @media (max-width: 639px) {
   .ui-form-action { display: flex; width: 100%; }
-  .ui-form-action > button { width: 100%; }
+  .ui-form-action > app-ui-button > button { width: 100%; }
   .ui-form-actions { display: flex; width: 100%; gap: .5rem; }
   .ui-form-actions > app-ui-button { display: flex; min-width: 0; flex: 1 1 0; }
   .ui-form-actions > app-ui-button > button { width: 100%; min-height: 2.75rem; white-space: normal; }

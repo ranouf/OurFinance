@@ -10,7 +10,7 @@
   @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline" type="button" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button> }
   @else if (showCreate() || (!activeGroups().length && !archivedGroups().length)) {
     @if (!activeGroups().length && !archivedGroups().length) { <div class="max-w-2xl rounded-2xl bg-white p-4 text-sm text-pop-muted">{{ t('noGroups') }}<div class="mt-3 hidden lg:block"><app-ui-button variant="outline" type="button" (click)="openJoin()">{{ ux().join }}</app-ui-button></div></div> }
-    @if (activeGroups().length || archivedGroups().length) { <app-ui-button class="max-lg:hidden" variant="ghost" type="button" (click)="closeCreate()">← {{ ux().back }}</app-ui-button> }
+    @if (activeGroups().length || archivedGroups().length) { <div class="max-lg:hidden"><app-ui-button  variant="ghost" type="button" (click)="closeCreate()">← {{ ux().back }}</app-ui-button></div> }
       @if (app.groupServiceReady() && app.auth?.user()?.emailVerified && !app.groupsError()) {
         @if (showCreate()) { <button type="button" class="fixed inset-x-0 bottom-[4.3rem] top-0 z-20 bg-pop-text/40 lg:hidden" [attr.aria-label]="t('closeDialog')" (click)="closeCreate()"></button> }
         <form class="max-w-2xl min-w-0 space-y-4 rounded-[1.7rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[4.3rem] max-lg:top-[24dvh] max-lg:z-40 max-lg:m-0 max-lg:flex max-lg:max-w-none max-lg:flex-col max-lg:gap-0 max-lg:space-y-0 max-lg:overflow-hidden max-lg:rounded-b-none max-lg:rounded-t-[2rem] max-lg:border-0 max-lg:p-0" [class.max-lg:hidden]="!showCreate()" [attr.role]="showCreate() ? 'dialog' : null" [attr.aria-label]="t('createGroup')" (ngSubmit)="createGroup()">
@@ -18,9 +18,9 @@
           <span class="mx-auto block h-1.5 w-12 rounded-full bg-pop-lavender lg:hidden" aria-hidden="true"></span>
           <div class="flex min-w-0 items-start justify-between gap-3"><div><h2 class="text-2xl font-black">{{ t('createGroup') }}</h2><p class="mt-1 text-sm text-pop-muted">{{ t('groupCreateHelp') }}</p></div><button type="button" class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl lg:hidden" [attr.aria-label]="t('closeDialog')" (click)="closeCreate()">×</button></div>
           <label class="block text-sm font-bold">{{ t('groupName') }}<input appUiControl class="mt-1 w-full" name="groupName" [(ngModel)]="app.groupName" maxlength="80" required /></label>
-          <app-field class="block" controlId="group-currency" [label]="t('groupCurrency')">
+          <div class="block"><app-field  controlId="group-currency" [label]="t('groupCurrency')">
             <app-dropdown controlId="group-currency" name="groupCurrency" [options]="currencyDropdownOptions(app.currencies())" [searchable]="true" [searchLabel]="t('search')" [(ngModel)]="app.groupCurrency" />
-          </app-field>
+          </app-field></div>
           <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <app-field controlId="group-icon" [label]="metadataText().icon + ' · ' + metadataText().optional">
               <app-dropdown controlId="group-icon" name="groupIconId" [options]="iconOptions()" [(ngModel)]="app.groupIconId" />
@@ -32,7 +32,7 @@
           <label class="block text-sm font-bold" for="group-description">{{ metadataText().description }} · {{ metadataText().optional }}</label>
           <textarea appUiControl id="group-description" class="min-h-24 w-full" name="groupDescription" [(ngModel)]="app.groupDescription" maxlength="500"></textarea>
           </div>
-          <div class="shrink-0 max-lg:border-t max-lg:border-pop-border max-lg:bg-white max-lg:px-5 max-lg:py-3"><app-ui-button variant="primary" [block]="true" size="lg" class="w-full lg:w-auto" type="submit" [disabled]="app.busy() || !app.online()">{{ t('createGroup') }}</app-ui-button></div>
+          <div class="shrink-0 max-lg:border-t max-lg:border-pop-border max-lg:bg-white max-lg:px-5 max-lg:py-3"><div class="w-full lg:w-auto"><app-ui-button variant="primary" [block]="true" size="lg"  type="submit" [disabled]="app.busy() || !app.online()">{{ t('createGroup') }}</app-ui-button></div></div>
           @if (app.groupCreateFailed()) { <app-ui-alert variant="error">{{ t('groupCreateFailed') }}</app-ui-alert> }
         </form>
       } @else if (!app.groupsError()) { <app-ui-alert variant="error">{{ t('groupServiceMissing') }}</app-ui-alert> }
@@ -53,7 +53,7 @@
       </section>
       @if (detailGroup(); as group) {
         <section id="group-detail" tabindex="-1" class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm sm:p-6" [class.max-lg:hidden]="!detailOpen()" [attr.aria-label]="group.name">
-          <app-ui-button variant="ghost" class="mb-4 lg:hidden" type="button" (click)="closeDetail()">← {{ ux().back }}</app-ui-button>
+          <div class="mb-4 lg:hidden"><app-ui-button variant="ghost"  type="button" (click)="closeDetail()">← {{ ux().back }}</app-ui-button></div>
           <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-2xl font-black sm:text-3xl">{{ group.name }}</h2>@if (group.description) { <p class="mt-1 text-sm text-pop-muted">{{ group.description }}</p> }</div><span class="shrink-0 whitespace-nowrap rounded-full bg-pop-lavender px-2 py-2 text-xs font-black text-pop-primary-dark sm:px-3 sm:text-sm">{{ group.currency }} · {{ group.status === 'archived' ? ux().archived : ux().active }}</span></div>
           @if (group.id === app.selectedGroupId() && app.dashboardActiveMembers().length) { <div class="mt-4 flex -space-x-2" role="group" [attr.aria-label]="ux().members">@for (member of app.dashboardActiveMembers(); track member.userId) { <span class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-pop-peach text-xs font-black text-pop-text" [attr.title]="app.dashboardMemberName(member.userId)" [attr.aria-label]="app.dashboardMemberName(member.userId)">{{ app.dashboardMemberName(member.userId).slice(0, 2).toLocaleUpperCase() }}</span> }@if (group.status === 'active') { <button class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-pop-lavender text-xl font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="ux().members" (click)="tab.set('members')">+</button> }</div> }
           <div class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3"><div class="rounded-2xl bg-pop-lavender p-4"><small class="text-pop-muted">{{ t('myBalance') }}</small><strong class="mt-1 block text-lg" [class.text-emerald-700]="app.groupBalanceTone(group) === 'positive'" [class.text-red-700]="app.groupBalanceTone(group) === 'negative'">{{ app.dashboardGroupBalances()[group.id] === undefined ? '…' : app.formatGroupBalance(group) }}</strong></div><div class="rounded-2xl bg-pop-mint-soft p-4"><small class="text-pop-muted">{{ t('receivable') }}</small><strong class="mt-1 block text-lg" [class.text-emerald-700]="group.id === app.selectedGroupId() && app.groupBalanceTone(group) === 'positive'">{{ group.id === app.selectedGroupId() ? app.receivableAmount() : '…' }}</strong></div><div class="col-span-2 rounded-2xl bg-pop-peach p-4 sm:col-span-1"><small class="text-pop-muted">{{ t('payable') }}</small><strong class="mt-1 block text-lg">{{ group.id === app.selectedGroupId() ? app.payableAmount() : '…' }}</strong></div></div>
@@ -104,8 +104,8 @@
             @for (slot of [0, 1, 2, 3, 4, 5]; track slot) { <span class="flex h-12 items-center justify-center rounded-xl border border-pop-primary/35 bg-white text-lg font-black text-pop-primary-dark" aria-hidden="true">{{ inviteLink[slot] || '–' }}</span> }
             <input id="groups-invite-link" class="absolute inset-0 size-full cursor-text opacity-0" type="text" inputmode="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" [value]="inviteLink" (input)="inviteLink = $any($event.target).value.toUpperCase(); inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" required />
           </div>
-          @if (inviteLinkError()) { <app-ui-alert class="mt-3 block" variant="error">{{ t('invitationLinkInvalid') }}</app-ui-alert> }
-          <app-ui-button class="mt-4 flex w-full" variant="primary" size="lg" [block]="true" type="submit">{{ t('joinGroupAction') }}</app-ui-button>
+          @if (inviteLinkError()) { <div class="mt-3 block"><app-ui-alert  variant="error">{{ t('invitationLinkInvalid') }}</app-ui-alert></div> }
+          <div class="mt-4 flex w-full"><app-ui-button  variant="primary" size="lg" [block]="true" type="submit">{{ t('joinGroupAction') }}</app-ui-button></div>
         </form>
       }
     }

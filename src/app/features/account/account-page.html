@@ -20,7 +20,7 @@
           @case ('security') {
             <p class="mb-4 text-pop-muted">{{ text('securityIntro') }}</p>
             <app-profile-panel mode="security" [user]="user" [firebaseApp]="app.firebaseApp" />
-            <app-ui-button variant="secondary" type="button" class="mt-5" (click)="app.logout()">{{ t('logout') }}</app-ui-button>
+            <div class="mt-5"><app-ui-button variant="secondary" type="button" (click)="app.logout()">{{ t('logout') }}</app-ui-button></div>
           }
           @case ('data') {
             <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>
@@ -39,7 +39,7 @@
                   @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
                 @case ('export') {
-                  <app-ui-alert variant="info" class="mb-4">{{ text('exportInfo') }}</app-ui-alert>
+                  <div class="mb-4"><app-ui-alert variant="info">{{ text('exportInfo') }}</app-ui-alert></div>
                   <app-export-panel [groups]="app.groups()" [preferredGroupId]="exportGroupId()" preferredKind="csv" formatScope="consultation" [title]="text('export')" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
                 }
                 @case ('backup') {

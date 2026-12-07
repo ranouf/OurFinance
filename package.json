@@ -9,6 +9,7 @@
     "test": "ng test",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "lint": "eslint src/app workers/ourfinance-api/src workers/ourfinance-api/tests",
+    "lint:components": "node scripts/check-component-host-attributes.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project ourfinance-rules-test \"node --import tsx --test tests/firestore-rules/*.test.mjs\"",
     "test:expense-integration": "firebase emulators:exec --only firestore --project ourfinance-test \"node --import tsx --test tests/integration/expense-firestore-emulator.test.ts tests/integration/receipt-cleanup-query.test.ts\"",
     "test:unit": "tsx --test tests/unit/*.test.ts",

@@ -10,14 +10,14 @@
       <div class="balance-layout">
         <div class="balance-overview" [class.mobile-hidden]="viewForm()">
           <app-balance-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()">
-            @if (app.workerUrl) { <app-settlement-history class="balance-history" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.settlementRevision()" /> }
+            @if (app.workerUrl) { <div class="balance-history"><app-settlement-history  [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.settlementRevision()" /></div> }
           </app-balance-summary>
           @if (app.workerUrl) { <a class="mobile-record mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-pop-primary px-5 font-extrabold text-white lg:hidden" routerLink="/balances" [queryParams]="{ view: 'form' }">{{ text('record') }}</a> }
         </div>
         @if (app.workerUrl) {
           <div id="settlement-form" [class.mobile-hidden]="!viewForm()"><app-settlement-form [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (saved)="app.onSettlementSaved()" /></div>
-        } @else { <app-ui-alert variant="info" class="mt-6">{{ text('unavailable') }}</app-ui-alert> }
+        } @else { <div class="mt-6"><app-ui-alert variant="info" >{{ text('unavailable') }}</app-ui-alert></div> }
       </div>
-    } @else { <app-ui-alert variant="info" class="mt-5">{{ text('noGroup') }}</app-ui-alert> }
+    } @else { <div class="mt-5"><app-ui-alert variant="info" >{{ text('noGroup') }}</app-ui-alert></div> }
   }
 </main>

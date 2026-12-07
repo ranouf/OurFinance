@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import type { ExpensesPage } from './features/expenses/expenses-page';
-import { isDevMode } from '@angular/core';
 import { galleryRoutes } from './gallery/gallery.routes';
 
 export const routes: Routes = [
@@ -14,6 +13,6 @@ export const routes: Routes = [
   { path: 'balances', loadComponent: () => import('./features/balances/balances-page').then(m => m.BalancesPage) },
   { path: 'account', loadComponent: () => import('./features/account/account-page').then(m => m.AccountPage) },
   { path: 'account/:section', loadComponent: () => import('./features/account/account-page').then(m => m.AccountPage) },
-  ...(isDevMode() ? galleryRoutes : []),
+  ...galleryRoutes,
   { path: '**', redirectTo: 'dashboard' },
 ];

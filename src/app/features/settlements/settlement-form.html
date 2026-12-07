@@ -4,9 +4,9 @@
       <p class="mt-1 text-sm text-pop-muted">{{ text('intro') }}</p>
       <form class="mt-5 space-y-4" (ngSubmit)="save()">
         @if (selectedGroupId) {
-          <app-field class="block" controlId="settlement-recipient" [label]="text('recipient')">
+          <div class="block"><app-field  controlId="settlement-recipient" [label]="text('recipient')">
             <app-dropdown controlId="settlement-recipient" name="settlementRecipient" [options]="recipientOptions()" [(ngModel)]="recipientId" required />
-          </app-field>
+          </app-field></div>
           <div class="grid grid-cols-2 gap-3">
             <label class="block text-sm font-bold">{{ text('amount') }}
               <input #amountInput appUiControl class="mt-2 w-full" name="settlementAmount" [(ngModel)]="amount" (ngModelChange)="clearAmountError()" inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="amountError() ? 'true' : null" [attr.aria-describedby]="amountError() ? 'settlement-amount-error' : null" required />
@@ -30,9 +30,9 @@
             </div>
           }
           @if (message() && !amountError()) {
-            <app-ui-alert [variant]="messageVariant()" class="block">{{ displayMessage(message()) }}</app-ui-alert>
+            <div class="block"><app-ui-alert [variant]="messageVariant()" >{{ displayMessage(message()) }}</app-ui-alert></div>
           }
-          <app-ui-button variant="primary" [block]="true" class="w-full" type="submit" [disabled]="busy() || !recipientId">{{ text('save') }}</app-ui-button>
+          <div class="w-full"><app-ui-button variant="primary" [block]="true"  type="submit" [disabled]="busy() || !recipientId">{{ text('save') }}</app-ui-button></div>
         }
       </form>
     </section>
