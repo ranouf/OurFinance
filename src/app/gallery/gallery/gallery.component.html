@@ -33,10 +33,13 @@
                                                                                                       [icon]="variant === 'coral' ? 'plus' : undefined"
                                                                                                       [block]="true">@switch (variant) { @case ('primary') { {{ 'gallery.text.primary' | translate }} } @case ('coral') { {{ 'gallery.kit.action' | translate }} } @case ('secondary') { {{ 'gallery.text.secondary' | translate }} } @case ('outline') { {{ 'gallery.kit.outline' | translate }} } @case ('ghost') { {{ 'gallery.kit.ghost' | translate }} } @case ('danger') { {{ 'gallery.text.danger' | translate }} } }</app-ui-button></div>
           }
+          <div class="flex flex-col gap-2"><code class="text-xs">disabled</code><app-ui-button variant="primary"
+                                                                                               [disabled]="true"
+                                                                                               [block]="true">{{ ('gallery.text.disabled' | translate) }}</app-ui-button></div>
+          <div class="flex flex-col gap-2"><code class="text-xs">loading</code><app-ui-button variant="primary"
+                                                                                              [loading]="true"
+                                                                                              [block]="true">{{ ('gallery.text.loading' | translate) }}</app-ui-button></div>
         </div>
-        <div class="mt-4 border-t border-pop-border pt-3"><h4 class="text-xs font-bold">{{ ('gallery.text.states' | translate) }}</h4><div class="mt-2 flex flex-wrap gap-2"><app-ui-button variant="primary"
-                                                                                                                                                                                            [disabled]="true">{{ ('gallery.text.disabled' | translate) }}</app-ui-button><app-ui-button variant="primary"
-                                                                                                                                                                                                                                                                                        [loading]="true">{{ ('gallery.text.loading' | translate) }}</app-ui-button></div></div>
       </div>
       <div id="badges"
            class="gallery-panel scroll-mt-4"
