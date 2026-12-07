@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarComponent } from '../../shared/components/calendar/calendar.component';
@@ -92,40 +92,85 @@ import { galleryAmount, galleryDate } from './gallery-format';
 })
 export class GalleryComponent {
   readonly t = t;
+  @ViewChild('searchDemo') searchDemo?: UiAutocomplete;
+  readonly searchDemoStates = ['closed', 'focused', 'typing', 'empty', 'partial', 'all'] as const;
+  searchDemoState: (typeof this.searchDemoStates)[number] | 'custom' = 'closed';
+  searchDemoQuery = '';
+  searchDemoLoading = false;
+  showSearchDemo(state: (typeof this.searchDemoStates)[number], event: MouseEvent): void {
+    event.stopPropagation();
+    this.searchDemoState = state;
+    this.searchDemoQuery = {
+      closed: '',
+      focused: '',
+      typing: 'Te',
+      empty: 'xyz',
+      partial: 'Repas',
+      all: 'Test',
+    }[state];
+    this.searchDemoLoading = state === 'typing';
+    if (!this.searchDemo) return;
+    this.searchDemo.query = this.searchDemoQuery;
+    this.searchDemo.open.set(state !== 'closed' && state !== 'focused');
+    if (state === 'focused')
+      document.querySelector<HTMLInputElement>('#autocomplete-demo input')?.focus();
+  }
+  updateSearchDemo(query: string): void {
+    this.searchDemoState = 'custom';
+    this.searchDemoQuery = query;
+    this.searchDemoLoading = false;
+  }
   searchDemoSections(): readonly UiAutocompleteSection[] {
+    const matches = (title: string): boolean =>
+      title.toLocaleLowerCase().includes(this.searchDemoQuery.toLocaleLowerCase());
     return [
       {
         kind: 'expenses',
         title: t('navExpenses'),
         emptyLabel: t('noSearchExpenses'),
-        options: [1, 2, 3, 4].map((index) => ({
-          id: `expense-${index}`,
-          title: `Test ${index}`,
-          detail: '50 % · 50 %',
-          amount: `${index * 10},00 $`,
-          icon: '◉',
-        })),
+        options: [1, 2, 3, 4]
+          .map((index) => ({
+            id: `expense-${index}`,
+            title: `Test ${index}`,
+            detail: '50 % · 50 %',
+            amount: `${index * 10},00 $`,
+            icon: '◉',
+          }))
+          .concat([
+            {
+              id: 'expense-repas',
+              title: 'Repas fictif',
+              detail: '50 % · 50 %',
+              amount: '42,00 $',
+              icon: '◉',
+            },
+          ])
+          .filter((option) => matches(option.title)),
       },
       {
         kind: 'groups',
         title: t('navGroups'),
         emptyLabel: t('noSearchGroups'),
-        options: [1, 2, 3, 4].map((index) => ({
-          id: `group-${index}`,
-          title: `Test ${index}`,
-          detail: 'CAD',
-          icon: '⌂',
-        })),
+        options: [1, 2, 3, 4]
+          .map((index) => ({
+            id: `group-${index}`,
+            title: `Test ${index}`,
+            detail: 'CAD',
+            icon: '⌂',
+          }))
+          .filter((option) => matches(option.title)),
       },
       {
         kind: 'participants',
         title: t('searchParticipants'),
         emptyLabel: t('noSearchParticipants'),
-        options: [1, 2, 3, 4].map((index) => ({
-          id: `member-${index}`,
-          title: `Test ${index}`,
-          detail: `Groupe ${index}`,
-        })),
+        options: [1, 2, 3, 4]
+          .map((index) => ({
+            id: `member-${index}`,
+            title: `Test ${index}`,
+            detail: `Groupe ${index}`,
+          }))
+          .filter((option) => matches(option.title)),
       },
     ];
   }

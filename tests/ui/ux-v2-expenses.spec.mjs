@@ -1,4 +1,5 @@
 import { test, expect, login } from './fixtures.mjs';
+import { selectHeaderGroup } from './header-picker.mjs';
 import { exportJWK, exportPKCS8, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
 import { testKeys, testKeyId } from './worker-keys.mjs';
@@ -97,7 +98,7 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
 test('D1 · un groupe vide n’est pas présenté comme une recherche sans résultat', async ({ page }) => {
   await login(page);
   await page.goto('/expenses');
-  await page.getByRole('combobox', { name: 'Choisir un groupe' }).selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   const history = page.locator('app-expense-history');
   await expect(history.getByText('Aucune dépense enregistrée dans ce groupe.')).toBeVisible();
   await expect(history.getByText('Repas de recette')).toHaveCount(0);
@@ -668,7 +669,7 @@ test('R1 · un reçu lu tardivement ne réapparaît pas après changement de gro
     await expect(receipts.getByRole('button', { name: 'Voir' })).toBeVisible();
     await receipts.getByRole('button', { name: 'Voir' }).click();
     await readStartedPromise;
-    await page.getByRole('combobox', { name: 'Choisir un groupe' }).selectOption('voyage');
+    await selectHeaderGroup(page, 'voyage');
     releaseRead();
     await expect(page.getByText('Aucune dépense enregistrée dans ce groupe.')).toBeVisible();
     await expect(page.locator('app-receipt-panel')).toHaveCount(0);

@@ -36,7 +36,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   }
   const content = page.locator('main').last();
   await expect(content.getByRole('heading', { name: 'Équilibrer les comptes' })).toBeVisible();
-  await expect(content).toContainText('Famille recette · CAD');
+  await expectHeaderGroup(page, 'famille');
   await expect(content.locator('#balanceGroup')).toHaveCount(0);
   await expect(content.locator('#settlementHistoryGroup')).toHaveCount(0);
   await expect(content.locator('#settlementGroup')).toHaveCount(0);

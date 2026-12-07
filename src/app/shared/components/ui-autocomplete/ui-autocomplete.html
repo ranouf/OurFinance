@@ -29,7 +29,7 @@
   </form>
   @if (open() && query.trim()) {
     <div id="global-expense-results"
-         class="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,32rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-pop-border bg-white p-2 shadow-[0_18px_48px_#30275230]"
+         class="absolute left-0 top-full z-50 mt-2 max-h-[70dvh] w-[min(28rem,92vw)] overflow-y-auto rounded-2xl border border-pop-border bg-white p-2 shadow-xl sm:left-auto sm:right-0"
          role="region"
          [attr.aria-label]="label">
       @if (loading) { <p class="px-3 py-4 text-sm text-pop-muted"
