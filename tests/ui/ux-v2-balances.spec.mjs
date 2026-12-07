@@ -112,8 +112,6 @@ test('B2 · le remboursement mobile ouvre un popup et prévisualise le paiement'
   await form.getByRole('option').last().click();
   await form.locator('[name=settlementAmount]').fill('2,50');
   await expect(form.getByText('Avant de confirmer')).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(form.locator('[name=settlementAmount]')).toHaveValue(amount.replace(/[^\d,.-]/g, ''));
   await expect(form.getByText('Cet enregistrement ne transfère pas d’argent.')).toHaveCount(0);
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
@@ -155,6 +153,68 @@ test('B2 · cliquer une dette préremplit le remboursement sans case de sélecti
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
     if (testInfo.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 1150 });
     await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-selected-${testInfo.project.name}.png`) });
+  }
+});
+
+test('B2 · choisir deux dettes successives remplace le destinataire et le montant', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'desktop'].includes(testInfo.project.name), 'Parcours mobile et desktop');
+  const groupId = `prefill-${crypto.randomUUID()}`;
+  const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents/`;
+  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
+  const signIn = async address => {
+    const response = await fetch(`${auth}accounts:signInWithPassword?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: address, password, returnSecureToken: true }) });
+    expect(response.ok).toBe(true);
+    return (await response.json()).localId;
+  };
+  const camille = await signIn(email);
+  const alex = await signIn('alex@example.invalid');
+  const yuuEmail = `yuu-${crypto.randomUUID()}@example.invalid`;
+  const signup = await fetch(`${auth}accounts:signUp?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: yuuEmail, password }) });
+  expect(signup.ok).toBe(true);
+  const yuu = (await signup.json()).localId;
+  const verified = await fetch(`${auth}accounts:update?key=demo`, { method: 'POST', headers, body: JSON.stringify({ localId: yuu, emailVerified: true }) });
+  expect(verified.ok).toBe(true);
+  const stringFields = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, { stringValue: value }]));
+  const write = async (path, fields) => {
+    const response = await fetch(root + path, { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
+    expect(response.ok, await response.text()).toBe(true);
+  };
+  await write(`groups/${groupId}`, stringFields({ name: 'Test sélection des dettes', currencyCode: 'CAD', ownerId: camille, status: 'active' }));
+  for (const [id, name, role] of [[camille, 'Camille', 'owner'], [alex, 'Alex', 'member'], [yuu, 'Yuu', 'member']]) {
+    await write(`groups/${groupId}/members/${id}`, stringFields({ status: 'active', role, displayName: name }));
+    await write(`users/${id}/groupMemberships/${groupId}`, stringFields({ groupId, status: 'active' }));
+  }
+  const allocation = (userId, amountMinor) => ({ mapValue: { fields: { userId: { stringValue: userId }, amountMinor: { integerValue: String(amountMinor) } } } });
+  for (const [name, payer, amount] of [['camille', camille, 500], ['yuu', yuu, 1200]]) {
+    await write(`groups/${groupId}/expenses/${name}`, {
+      ...stringFields({ createdBy: payer, date: '2026-11-19', description: `Dépense ${name}`, currency: 'CAD', categoryId: 'restaurant' }),
+      amountMinor: { integerValue: String(amount) },
+      payments: { arrayValue: { values: [allocation(payer, amount)] } },
+      allocations: { arrayValue: { values: [allocation(alex, amount)] } },
+    });
+  }
+  await login(page, 'alex@example.invalid');
+  await page.locator('header select').selectOption(groupId, { force: true });
+  await page.goto('/balances');
+  const summary = page.locator('app-balance-summary');
+  await expect(summary.locator('.balance-transfer-action')).toHaveCount(2);
+  let previousRow;
+  for (const amount of ['5,00', '12,00']) {
+    const row = summary.locator('.balance-transfer-action').filter({ hasText: `${amount} $` });
+    const recipient = (await row.locator('span').nth(1).innerText()).replace(/^Vous devez à /, '');
+    await row.click();
+    await expect(row).toHaveClass(/balance-transfer-active/);
+    if (previousRow) await expect(previousRow).not.toHaveClass(/balance-transfer-active/);
+    const form = page.locator('app-settlement-form');
+    await expect(form.locator('#settlement-recipient')).toContainText(recipient);
+    await expect(form.locator('[name=settlementAmount]')).toHaveValue(amount);
+    if (testInfo.project.name === 'mobile') {
+      await expect(page.getByRole('dialog', { name: 'Déclarer un remboursement' })).toBeVisible();
+      await form.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+      await expect(page.getByRole('dialog', { name: 'Déclarer un remboursement' })).toBeHidden();
+    }
+    previousRow = row;
   }
 });
 

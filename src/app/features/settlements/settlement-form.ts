@@ -13,11 +13,12 @@ import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { SettlementService, type SettlementRequest } from '../../core/firebase/settlement-service';
 import { t } from '../../shared/utils/i18n';
-import { formatMinorExact, minorDigits } from '../../shared/utils/currency';
+import { formatMinorExact } from '../../shared/utils/currency';
 import { locale } from '../../shared/utils/i18n';
 import { suggestTransfers } from '../../shared/utils/suggested-transfers';
 import { parseMinor } from '../expenses/expense-draft';
 import { settlementMessage, settlementText } from './settlement-text';
+import { repaymentInputAmount } from '../balances/repayment-prefill';
 
 @Component({
   selector: 'app-settlement-form',
@@ -80,10 +81,8 @@ export class SettlementForm implements OnChanges {
 
   private applyPrefill(): void {
     if (!this.prefillRecipientId || this.prefillAmountMinor === undefined || !this.recipients().some(member => member.userId === this.prefillRecipientId)) return;
-    const digits = minorDigits(this.currency);
-    const scale = 10n ** BigInt(digits);
     this.recipientId = this.prefillRecipientId;
-    this.amount = `${this.prefillAmountMinor / scale}${digits ? `,${String(this.prefillAmountMinor % scale).padStart(digits, '0')}` : ''}`;
+    this.amount = repaymentInputAmount(this.prefillAmountMinor, this.currency);
     this.amountError.set(false); this.message.set('');
     this.changeDetector.markForCheck();
   }

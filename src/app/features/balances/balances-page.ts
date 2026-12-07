@@ -9,6 +9,7 @@ import { settlementText } from '../settlements/settlement-text';
 import { SettlementHistory } from '../settlements/settlement-history';
 import { balancesText } from './balances-text';
 import type { SuggestedTransfer } from '../../shared/utils/suggested-transfers';
+import { repaymentPrefillFor, type RepaymentPrefill } from './repayment-prefill';
 
 @Component({
   imports: [UiAlert, BalanceSummary, SettlementForm, SettlementHistory],
@@ -23,7 +24,7 @@ export class BalancesPage implements OnDestroy {
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly viewForm = computed(() => this.params().get('view') === 'form');
   readonly isDesktop = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
-  readonly selectedDebt = signal<SuggestedTransfer | null>(null);
+  readonly selectedDebt = signal<RepaymentPrefill | null>(null);
   private readonly onWidthChange = (event: MediaQueryListEvent) => { this.isDesktop.set(event.matches); if (event.matches) this.settlementDialog?.nativeElement.close(); };
   private trigger?: HTMLElement;
   private readonly dialogEffect = effect(() => {
@@ -35,7 +36,9 @@ export class BalancesPage implements OnDestroy {
   readonly text = balancesText;
   readonly settlementText = settlementText;
   selectDebt(transfer: SuggestedTransfer): void {
-    this.selectedDebt.set(transfer);
+    const prefill = repaymentPrefillFor(transfer, this.app.auth?.user()?.uid ?? '');
+    if (!prefill) return;
+    this.selectedDebt.set(prefill);
     if (!this.isDesktop()) void this.router.navigate([], { relativeTo: this.route, queryParams: { view: 'form' }, queryParamsHandling: 'merge' });
   }
   onSettlementSaved(): void { this.selectedDebt.set(null); this.app.onSettlementSaved(); }
