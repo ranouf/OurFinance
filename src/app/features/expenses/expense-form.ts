@@ -87,7 +87,13 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   readonly receiptBusy = signal(false);
   readonly receiptError = signal('');
   readonly receiptDeleteId = signal('');
-  readonly receiptSourceOpen = signal(false);
+  private receiptTouchStartX = 0;
+  receiptTouchStart(event: TouchEvent): void { this.receiptTouchStartX = event.changedTouches[0]?.clientX ?? 0; }
+  receiptTouchEnd(event: TouchEvent, receiptId: string): void {
+    const endX = event.changedTouches[0]?.clientX ?? this.receiptTouchStartX;
+    if (this.receiptTouchStartX - endX > 48) this.receiptDeleteId.set(receiptId);
+    else if (endX - this.receiptTouchStartX > 48) this.receiptDeleteId.set('');
+  }
   canRemoveReceipt(receipt: Receipt): boolean { return receipt.ownerId === this.user?.uid || this.groups.find(group => group.id === this.selectedGroupId)?.ownerId === this.user?.uid; }
   readonly mobileViewport = signal(typeof window !== 'undefined' && window.innerWidth < 1280);
   @HostListener('window:resize') onResize(): void { this.mobileViewport.set(window.innerWidth < 1280); }
@@ -190,7 +196,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     if (!['image/png', 'image/jpeg'].includes(file.type)) { this.receiptError.set('receiptInvalidType'); return; }
     if (file.size > 2_000_000) { this.receiptError.set('receiptTooLarge'); return; }
     this.revokeReceiptUrls(); this.receiptFile.set(file); this.receiptPreviewUrl.set(URL.createObjectURL(file));
-    this.receiptError.set(''); this.receiptSourceOpen.set(false); this.markDraft();
+    this.receiptError.set(''); this.markDraft();
   }
   discardPendingReceipt(): void { this.revokeReceiptUrls(); this.receiptFile.set(null); this.markDraft(); }
   async viewReceipt(receipt: Receipt): Promise<void> {
@@ -244,7 +250,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
     this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.mobileStep.set('form'); this.desktopStep.set('form'); this.desktopSplitBefore = undefined; this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
-    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.receiptSourceOpen.set(false); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
+    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
@@ -317,7 +323,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   summaryAmount(userId: string): string {
     const assigned = this.summaryAllocations().find(row => row.userId === userId);
     if (assigned) return formatMinor(assigned.amountMinor, this.draft.currency, locale());
-    return this.text('amountPending');
+    return '—';
   }
   summaryInput(userId: string): string {
     if (this.draft.kind === 'equal') return '';

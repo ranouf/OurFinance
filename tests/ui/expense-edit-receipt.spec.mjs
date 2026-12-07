@@ -25,16 +25,26 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
   if (process.env.PR_UI_CAPTURE_DIR && ['mobile', 'desktop'].includes(testInfo.project.name)) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `expense-edit-${testInfo.project.name}.png`), fullPage: !mobile });
   if (mobile) {
     await expect(form.getByRole('dialog', { name: 'Modifier la dépense' })).toBeVisible();
+    await form.getByRole('button', { name: 'Modifier les participants' }).click();
+    await expect(form.getByRole('heading', { name: 'Choisir les participants' })).toBeVisible();
+    if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-participants-mobile.png') });
+    await form.getByRole('button', { name: 'Retour' }).click();
+    await form.getByRole('button', { name: 'Changer la répartition' }).click();
+    await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
+    if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-split-mobile.png') });
+    await form.getByRole('button', { name: 'Retour' }).click();
     await form.getByRole('button', { name: /Ajouter un reçu|Voir ou modifier le reçu/ }).click();
     await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
     await expect(form.locator('[name=mobileDescription]')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
-    await expect(form.locator('input[capture="environment"]')).toHaveCount(1);
+    await expect(form.locator('input[capture]')).toHaveCount(0);
+    await expect(form.getByRole('button', { name: 'Appareil photo' })).toHaveCount(0);
+    await expect(form.locator('button').filter({ hasText: 'Photos et fichiers' })).toHaveCount(0);
+    if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-picker-mobile.png') });
+    const chooserPromise = page.waitForEvent('filechooser');
     await form.getByRole('button', { name: /Ajouter un reçu|Remplacer le reçu/ }).click();
-    await expect(form.locator('button').filter({ hasText: 'Appareil photo' })).toBeVisible();
-    await expect(form.locator('button').filter({ hasText: 'Photos et fichiers' })).toBeVisible();
-    if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-choices-mobile.png') });
-    await form.locator('input[type=file]:not([capture])').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
+    const chooser = await chooserPromise;
+    await chooser.setFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
     await expect(form.getByText('ticket.png')).toBeVisible();
     await expect(form.getByRole('img', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
     const receiptLayout = await form.getByRole('img', { name: 'Aperçu du reçu avant envoi' }).evaluate(image => {
@@ -143,8 +153,18 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
     await expect(form.getByRole('img', { name: 'Reçu de la dépense' })).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-mobile.png') });
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await form.getByRole('region', { name: 'Modifier la dépense' }).screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-desktop.png') });
-    await form.getByRole('button', { name: 'Supprimer le reçu' }).first().click();
-    await expect(form.getByText('Supprimer définitivement ce reçu ?')).toBeVisible();
+    if (testInfo.project.name === 'mobile') {
+      const receiptRow = form.getByRole('button', { name: 'Reçu 1' }).locator('..');
+      await receiptRow.evaluate(row => {
+        const touch = x => new Touch({ identifier: 1, target: row, clientX: x, clientY: 100 });
+        row.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, changedTouches: [touch(180)] }));
+        row.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch(100)] }));
+      });
+    } else {
+      await form.getByRole('button', { name: 'Supprimer le reçu' }).first().click();
+    }
+    await expect(form.getByRole('button', { name: 'Supprimer le reçu' })).toHaveCount(1);
+    await expect(form.locator('button.bg-rose-600')).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-delete-mobile.png') });
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await form.getByRole('region', { name: 'Modifier la dépense' }).screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-delete-desktop.png') });
   } finally {
