@@ -42,8 +42,8 @@
            class="gallery-panel scroll-mt-4"
            [attr.aria-label]="('gallery.text.badges' | translate)"><h3 class="text-sm">{{ ('gallery.text.badges' | translate) }}</h3>
         <div class="mt-2 flex flex-wrap gap-2"><app-ui-badge>{{ ('gallery.text.active' | translate) }}</app-ui-badge><app-ui-badge tone="positive">{{ ('gallery.text.receivable' | translate) }}</app-ui-badge><app-ui-badge tone="negative">{{ ('gallery.text.payable' | translate) }}</app-ui-badge></div>
-        <div class="mt-3 flex flex-wrap gap-2"><app-ui-chip [selected]="chipSelected"
-                                                            (selectedChange)="chipSelected = $event">{{ ('gallery.kit.restaurant' | translate) }}</app-ui-chip><app-ui-chip [disabled]="true">{{ ('gallery.kit.travel' | translate) }}</app-ui-chip></div>
+        <div class="mt-3 flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-pop-muted">{{ ('gallery.kit.category' | translate) }}</span><app-ui-chip [selected]="chipSelected"
+                                                                                                                                                                         (selectedChange)="chipSelected = $event">{{ ('gallery.kit.restaurant' | translate) }}</app-ui-chip></div>
       </div>
     </div>
     <div class="grid content-start gap-3">
@@ -79,13 +79,11 @@
                                                                                                                                                                          [closeLabel]="('gallery.text.close' | translate)">{{ ('gallery.text.success' | translate) }}</app-ui-alert><app-ui-alert variant="warning"
                                                                                                                                                                                                                                                                                                   [title]="('gallery.text.warningTitle' | translate)"
                                                                                                                                                                                                                                                                                                   [dismissible]="true"
-                                                                                                                                                                                                                                                                                                  [closeLabel]="('gallery.text.close' | translate)">{{ ('gallery.kit.warning' | translate) }}</app-ui-alert><app-ui-alert variant="error"
+                                                                                                                                                                                                                                                                                                  [closeLabel]="('gallery.text.close' | translate)">{{ ('gallery.kit.warning' | translate) }}</app-ui-alert><app-ui-alert variant="danger"
                                                                                                                                                                                                                                                                                                                                                                                                                           [title]="('gallery.text.errorTitle' | translate)"
                                                                                                                                                                                                                                                                                                                                                                                                                           [dismissible]="true"
                                                                                                                                                                                                                                                                                                                                                                                                                           [closeLabel]="('gallery.text.close' | translate)">{{ ('gallery.text.error' | translate) }}</app-ui-alert></div>
-        <div class="mt-3"><app-ui-toast variant="success"
-                                        [dismissible]="true"
-                                        [closeLabel]="('gallery.text.close' | translate)">{{ ('gallery.text.success' | translate) }}</app-ui-toast></div>
+
       </div>
     </div>
   </section>
@@ -154,7 +152,17 @@
                                                                                                                                                         [max]="8"
                                                                                                                                                         [decreaseLabel]="('gallery.demo.decrease' | translate)"
                                                                                                                                                         [increaseLabel]="('gallery.demo.increase' | translate)"
-                                                                                                                                                        (valueChange)="quantity = $event" /></div></section></div>
+                                                                                                                                                        (valueChange)="quantity = $event" /></div></section><app-ui-section id="split-slider"
+                                                                                                                                                                                                                            [title]="('gallery.demo.splitSlider' | translate)"><div class="grid gap-2"><label for="gallery-split-slider"
+                                                                                                                                                                                                                                                                                                              class="flex items-center justify-between text-xs font-bold"><span>{{ ('gallery.kit.split' | translate) }}</span><strong>{{ splitPercentage }} %</strong></label><input id="gallery-split-slider"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     type="range"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     class="w-full accent-pop-primary focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     min="0"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     max="100"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     step="1"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     [value]="splitPercentage"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     (input)="splitPercentage = $any($event.target).valueAsNumber" /><p class="text-xs text-pop-muted">{{ ('gallery.demo.splitPreview' | translate) }} : {{ splitPercentage }} % / {{ 100 - splitPercentage }} %</p></div></app-ui-section><app-ui-section [title]="('gallery.demo.progress' | translate)"><div class="grid gap-2"><span class="text-xs text-pop-muted">60 %</span><app-ui-progress-bar [value]="60"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        [label]="('gallery.demo.progress' | translate)" /></div></app-ui-section></div>
   </div>
 
   <section id="period-range"
@@ -195,31 +203,30 @@
     <h2 class="text-xl font-extrabold">{{ ('gallery.form.inputs' | translate) }}</h2>
     <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       <app-field controlId="demo-text"
-                 [label]="('gallery.form.text' | translate)"><app-input controlId="demo-text"
-                                                                        type="text"
-                                                                        [formControl]="textControl" /></app-field>
+                 [label]="('gallery.form.text' | translate)"><app-text-input controlId="demo-text"
+                                                                             [formControl]="textControl" /></app-field>
       <app-field controlId="demo-number"
-                 [label]="('gallery.form.number' | translate)"><app-input controlId="demo-number"
-                                                                          type="number"
-                                                                          [formControl]="numberControl" /></app-field>
+                 [label]="('gallery.form.number' | translate)"><app-number-input controlId="demo-number"
+                                                                                 [formControl]="numberControl" /></app-field>
       <app-field controlId="demo-email"
                  [label]="('gallery.form.email' | translate)"><app-input controlId="demo-email"
                                                                          type="email"
                                                                          autocomplete="email"
                                                                          [formControl]="emailControl"
                                                                          [invalid]="emailControl.invalid && emailControl.touched"
-                                                                         describedBy="demo-email-error" /><app-control-errors errorId="demo-email-error"
-                                                                                                                              [control]="emailControl" /></app-field>
+                                                                         describedBy="demo-email-error" /><app-field-error errorId="demo-email-error"
+                                                                                                                           [control]="emailControl" /></app-field>
       <app-field controlId="demo-phone"
                  [label]="('gallery.form.phone' | translate)"><app-input controlId="demo-phone"
                                                                          type="tel"
                                                                          autocomplete="tel"
                                                                          [formControl]="phoneControl" /></app-field>
       <app-field controlId="demo-password"
-                 [label]="('gallery.form.password' | translate)"><app-input controlId="demo-password"
-                                                                            type="password"
-                                                                            autocomplete="new-password"
-                                                                            [formControl]="passwordControl" /></app-field>
+                 [label]="('gallery.form.password' | translate)"><app-password-input controlId="demo-password"
+                                                                                     autocomplete="new-password"
+                                                                                     [showPasswordLabel]="('gallery.demo.showPassword' | translate)"
+                                                                                     [hidePasswordLabel]="('gallery.demo.hidePassword' | translate)"
+                                                                                     [formControl]="passwordControl" /></app-field>
       <app-field controlId="demo-search"
                  [label]="('gallery.form.search' | translate)"><app-input controlId="demo-search"
                                                                           type="search"
@@ -246,8 +253,8 @@
                                                                                     [placeholder]="('gallery.kit.category' | translate)"
                                                                                     [invalid]="selectorErrorCategory.invalid && selectorErrorCategory.touched"
                                                                                     describedBy="demo-category-error-message"
-                                                                                    [options]="[{ value: 'restaurant', label: ('gallery.kit.restaurant' | translate), iconName: 'utensils' }, { value: 'groceries', label: ('gallery.kit.groceries' | translate), iconName: 'shopping-cart' }]" /><app-control-errors errorId="demo-category-error-message"
-                                                                                                                                                                                                                                                                                                                      [control]="selectorErrorCategory" /></app-field>
+                                                                                    [options]="[{ value: 'restaurant', label: ('gallery.kit.restaurant' | translate), iconName: 'utensils' }, { value: 'groceries', label: ('gallery.kit.groceries' | translate), iconName: 'shopping-cart' }]" /><app-field-error errorId="demo-category-error-message"
+                                                                                                                                                                                                                                                                                                                   [control]="selectorErrorCategory" /></app-field>
       <app-field controlId="demo-textarea"
                  [label]="('gallery.form.textarea' | translate)"><app-textarea controlId="demo-textarea"
                                                                                [formControl]="textareaControl" /></app-field>

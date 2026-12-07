@@ -7,6 +7,9 @@ import { ControlErrorsComponent } from '../../shared/components/control-errors/c
 import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { InputComponent } from '../../shared/components/input/input.component';
+import { NumberInputComponent } from '../../shared/components/input/number-input.component';
+import { PasswordInputComponent } from '../../shared/components/input/password-input.component';
+import { TextInputComponent } from '../../shared/components/input/text-input.component';
 import { InviteQrCode } from '../../shared/components/invite-qr-code/invite-qr-code';
 import { RadioGroupComponent } from '../../shared/components/radio-group/radio-group.component';
 import { SelectComponent } from '../../shared/components/select/select.component';
@@ -29,13 +32,14 @@ import {
   type UiAppliedRange,
   UiPeriodRange,
 } from '../../shared/components/ui-period-range/ui-period-range';
+import { UiProgressBar } from '../../shared/components/ui-progress-bar/ui-progress-bar';
 import { UiQuickAction } from '../../shared/components/ui-quick-action/ui-quick-action';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { UiSkeleton } from '../../shared/components/ui-skeleton/ui-skeleton';
 import { UiStepper } from '../../shared/components/ui-stepper/ui-stepper';
 import { UiSuccessState } from '../../shared/components/ui-success-state/ui-success-state';
 import { UiTable } from '../../shared/components/ui-table/ui-table';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
-import { UiToast } from '../../shared/components/ui-toast/ui-toast';
 import { UiTooltip } from '../../shared/components/ui-tooltip/ui-tooltip';
 import { galleryAmount, galleryDate } from './gallery-format';
 
@@ -48,6 +52,9 @@ import { galleryAmount, galleryDate } from './gallery-format';
     DropdownComponent,
     FieldComponent,
     InputComponent,
+    NumberInputComponent,
+    PasswordInputComponent,
+    TextInputComponent,
     InviteQrCode,
     RadioGroupComponent,
     ReactiveFormsModule,
@@ -61,14 +68,15 @@ import { galleryAmount, galleryDate } from './gallery-format';
     UiButton,
     UiCard,
     UiChip,
-    UiToast,
     UiDialog,
     UiDonutChart,
     UiEmptyState,
     UiGroupCard,
     UiIconBadge,
     UiPagination,
+    UiProgressBar,
     UiQuickAction,
+    UiSection,
     UiSkeleton,
     UiStepper,
     UiSuccessState,
@@ -90,6 +98,7 @@ export class GalleryComponent {
   activeSplit = 'equal';
   quantity = 2;
   chipSelected = false;
+  splitPercentage = 60;
   readonly textControl = new FormControl('Famille fictive');
   readonly numberControl = new FormControl<number | null>(42);
   readonly emailControl = new FormControl('incorrect', [Validators.email]);

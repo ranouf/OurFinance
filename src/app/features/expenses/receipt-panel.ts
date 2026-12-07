@@ -1,5 +1,6 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiProgressBar } from '../../shared/components/ui-progress-bar/ui-progress-bar';
 import { Component, Input, OnChanges, OnDestroy, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -8,7 +9,7 @@ import { expenseMessage, expenseText } from './expense-text';
 import { publishThenRefresh } from './publish-refresh';
 
 @Component({
-  selector: 'app-receipt-panel', imports: [UiButton, UiAlert],
+  selector: 'app-receipt-panel', imports: [UiButton, UiAlert, UiProgressBar],
   templateUrl: './receipt-panel.html',
 })
 export class ReceiptPanel implements OnChanges, OnDestroy {
