@@ -55,6 +55,13 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
     await form.getByRole('button', { name: 'Modifier les participants' }).click();
     await expect(form.getByRole('group', { name: 'Répartition' })).toBeVisible();
     await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
+    if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') {
+      await expect(form.getByText('Chargement du groupe et de la répartition…')).toHaveCount(0);
+      await expect(form.getByRole('group', { name: 'Répartition' })).toBeVisible();
+      await form.getByRole('region', { name: 'Modifier la dépense' }).screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-participants-desktop.png') });
+    }
+    await form.getByRole('button', { name: 'Ajouter un reçu' }).click();
+    await expect(form.getByRole('region', { name: 'Reçu de la dépense' })).toBeVisible();
     await form.locator('input[type=file]:not([capture])').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
     await expect(form.getByText('ticket.png')).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-desktop.png') });
@@ -88,6 +95,7 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
     } else {
       await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
       await expect(form.getByRole('dialog')).toHaveCount(0);
+      await form.getByRole('button', { name: 'Voir ou modifier le reçu' }).click();
       await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
     }
     await expect(form.getByRole('button', { name: 'Reçu 1' })).toBeVisible();

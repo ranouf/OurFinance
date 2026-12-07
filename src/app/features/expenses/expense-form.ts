@@ -87,6 +87,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   readonly receiptError = signal('');
   readonly receiptDeleteId = signal('');
   readonly receiptSourceOpen = signal(false);
+  readonly receiptEditorOpen = signal(false);
   canRemoveReceipt(receipt: Receipt): boolean { return receipt.ownerId === this.user?.uid || this.groups.find(group => group.id === this.selectedGroupId)?.ownerId === this.user?.uid; }
   readonly mobileViewport = signal(typeof window !== 'undefined' && window.innerWidth < 1280);
   @HostListener('window:resize') onResize(): void { this.mobileViewport.set(window.innerWidth < 1280); }
@@ -231,7 +232,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
     this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(false); this.mobileStep.set('form'); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
-    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.receiptSourceOpen.set(false); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
+    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.receiptSourceOpen.set(false); this.receiptEditorOpen.set(false); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
