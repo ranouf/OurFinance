@@ -3,7 +3,7 @@ import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { Component, Input, OnChanges, OnDestroy, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { ReceiptService, type Receipt } from '../../core/firebase/receipt-service';
+import { type Receipt, ReceiptService } from '../../core/firebase/receipt-service';
 import { expenseMessage, expenseText } from './expense-text';
 import { publishThenRefresh } from './publish-refresh';
 

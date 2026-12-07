@@ -1,4 +1,4 @@
-import { serializeGroupExportV1, type GroupExportV1 } from './export-v1';
+import { type GroupExportV1, serializeGroupExportV1 } from './export-v1';
 
 /** Schema only: collection and restoration require privileged, separately tested routes. */
 export interface GroupExportV2 extends Omit<GroupExportV1, 'version'> {

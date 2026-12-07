@@ -19,6 +19,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run lint:components
+      - run: npm run lint:html-attributes
+      - run: npm run lint:imports
+      - run: npm run format:check
       - run: npm run build
       - run: npm run typecheck:worker
       - run: npm run test:coverage

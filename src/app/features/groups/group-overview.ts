@@ -3,9 +3,9 @@ import { Component, Input, OnChanges, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { ActivityService, type ActivityEntry } from '../../core/firebase/activity-service';
+import { type ActivityEntry, ActivityService } from '../../core/firebase/activity-service';
 import type { Group } from '../../core/firebase/group-model';
-import { locale, t, type MessageKey } from '../../shared/utils/i18n';
+import { type MessageKey, locale, t } from '../../shared/utils/i18n';
 import { formatActivityDate } from '../activity/activity-date';
 
 const actions: Record<string, MessageKey> = {

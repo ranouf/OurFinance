@@ -1,15 +1,29 @@
-<section class="min-w-0 text-pop-text" [attr.aria-label]="text('title')">
+<section class="min-w-0 text-pop-text"
+         [attr.aria-label]="text('title')">
       <header class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between">
         <div class="hidden min-w-0 md:block md:flex-1"><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ t('navStatistics') }}</h1></div>
         <div class="relative block w-full md:hidden">
-          <picture aria-hidden="true"><img class="block h-auto w-full" src="/illustrations/statistics-family-mobile-wide.webp" width="2022" height="778" alt="" fetchpriority="high" /></picture>
+          <picture aria-hidden="true"><img class="block h-auto w-full"
+                                           src="/illustrations/statistics-family-mobile-wide.webp"
+                                           width="2022"
+                                           height="778"
+                                           alt=""
+                                           fetchpriority="high" /></picture>
           <div class="absolute left-[5%] top-1/2 z-10 w-[40%] -translate-y-1/2 text-white"><p class="break-words text-[.65rem] font-bold leading-tight text-white/90">{{ groupLabel }}</p><h1 class="mt-1 whitespace-nowrap text-[clamp(1rem,5vw,1.35rem)] font-black leading-tight">{{ t('navStatistics') }}</h1></div>
         </div>
         <div class="flex flex-wrap items-end gap-3 md:order-2">
-        @if (selectedGroupId) { <app-ui-period-range [compact]="true" [range]="range" (rangeChange)="setRange($event)" /> }
+        @if (selectedGroupId) { <app-ui-period-range [compact]="true"
+                                                     [range]="range"
+                                                     (rangeChange)="setRange($event)" /> }
         </div>
-        <picture class="hidden w-full md:order-3 md:block" aria-hidden="true">
-          <img class="block h-auto w-full" src="/illustrations/statistics-family-desktop.webp" width="1205" height="247" alt="" fetchpriority="high" />
+        <picture class="hidden w-full md:order-3 md:block"
+                 aria-hidden="true">
+          <img class="block h-auto w-full"
+               src="/illustrations/statistics-family-desktop.webp"
+               width="1205"
+               height="247"
+               alt=""
+               fetchpriority="high" />
         </picture>
       </header>
       @if (selectedGroupId) {
@@ -19,11 +33,22 @@
             <dl class="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 md:grid-cols-4">
               <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('spent') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.spentMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-peach p-4"><dt class="text-pop-muted">{{ text('paid') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myPaidMinor, row.currency) }}</dd></div>
-              <div class="rounded-2xl p-4" [class.bg-pop-mint-soft]="row.myBalanceMinor > 0" [class.bg-red-50]="row.myBalanceMinor < 0" [class.bg-pop-lavender]="!row.myBalanceMinor"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold" [class.text-emerald-700]="row.myBalanceMinor > 0" [class.text-red-700]="row.myBalanceMinor < 0">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
+              <div class="rounded-2xl p-4"
+                   [class.bg-pop-mint-soft]="row.myBalanceMinor > 0"
+                   [class.bg-red-50]="row.myBalanceMinor < 0"
+                   [class.bg-pop-lavender]="!row.myBalanceMinor"><dt class="text-pop-muted">{{ text('balance') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold"
+                                                                                                                          [class.text-emerald-700]="row.myBalanceMinor > 0"
+                                                                                                                          [class.text-red-700]="row.myBalanceMinor < 0">{{ amount(row.myBalanceMinor, row.currency) }}</dd></div>
               <div class="rounded-2xl bg-pop-lavender p-4"><dt class="text-pop-muted">{{ text('owed') }}</dt><dd class="mt-2 break-words text-2xl font-extrabold">{{ amount(row.myOwedMinor, row.currency) }}</dd></div>
             </dl>
-            @if (charts()[row.currency]; as chart) { <app-statistics-charts [data]="chart" [currency]="row.currency" [userId]="user?.uid ?? ''" [groupId]="selectedGroupId" [range]="range" [memberNames]="memberNames" /> }
-            @if (settlementAvailable) { <a class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/balances">{{ text('settleAccounts') }} →</a> }
+            @if (charts()[row.currency]; as chart) { <app-statistics-charts [data]="chart"
+                                                                            [currency]="row.currency"
+                                                                            [userId]="user?.uid ?? ''"
+                                                                            [groupId]="selectedGroupId"
+                                                                            [range]="range"
+                                                                            [memberNames]="memberNames" /> }
+            @if (settlementAvailable) { <a class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                           routerLink="/balances">{{ text('settleAccounts') }} →</a> }
             <details class="mt-3 rounded-xl border border-pop-border px-4 py-3"><summary class="cursor-pointer font-bold text-pop-primary-dark">{{ text('moreMeasures') }}</summary>
               <dl class="mt-3 grid grid-cols-1 gap-3">
                 <div><dt class="text-pop-muted">{{ text('settled') }}</dt><dd class="font-extrabold">{{ amount(row.settledMinor, row.currency) }}</dd></div>

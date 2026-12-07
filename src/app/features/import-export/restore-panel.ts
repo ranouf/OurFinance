@@ -1,7 +1,7 @@
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -9,11 +9,11 @@ import type { Group } from '../../core/firebase/group-model';
 import { ReceiptCleanupService } from '../../core/firebase/receipt-cleanup-service';
 import { t } from '../../shared/utils/i18n';
 import { decodeBackupZipV2 } from './backup-zip-read';
-import { archiveForGroup, backupGroupChoices, type BackupGroupChoice } from './backup-bundle';
+import { type BackupGroupChoice, archiveForGroup, backupGroupChoices } from './backup-bundle';
 import { FirebaseExportReader } from './export-collector';
-import { restoreFailure, type RestoreFailureMessage } from './restore-failure';
+import { type RestoreFailureMessage, restoreFailure } from './restore-failure';
 import { RestoreAttemptStore } from './restore-attempt-store';
-import { preflightBackupRestoreV2, type RestorePreflightV2 } from './restore-preflight-v2';
+import { type RestorePreflightV2, preflightBackupRestoreV2 } from './restore-preflight-v2';
 import { RestoreService } from './restore-service';
 
 interface RestoreDiffCounts { readonly create: number; readonly replace: number; readonly delete: number }

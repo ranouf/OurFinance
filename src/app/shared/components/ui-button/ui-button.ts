@@ -1,7 +1,14 @@
 import { Component, Input } from '@angular/core';
 
-export const uiButtonVariants = ['primary', 'coral', 'secondary', 'outline', 'ghost', 'danger'] as const;
-export type UiButtonVariant = typeof uiButtonVariants[number];
+export const uiButtonVariants = [
+  'primary',
+  'coral',
+  'secondary',
+  'outline',
+  'ghost',
+  'danger',
+] as const;
+export type UiButtonVariant = (typeof uiButtonVariants)[number];
 
 @Component({
   selector: 'app-ui-button',

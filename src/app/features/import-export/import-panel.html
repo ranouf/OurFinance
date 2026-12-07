@@ -1,11 +1,24 @@
-    <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="text('title')">
-      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun" aria-hidden="true"></div>
+    <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7"
+             [attr.aria-label]="text('title')">
+      <div class="mb-5 h-1.5 w-14 rounded-full bg-pop-sun"
+           aria-hidden="true"></div>
       <h2 class="text-2xl font-extrabold tracking-tight">{{ text('title') }}</h2>
       <p class="mt-1 text-sm text-pop-muted">{{ text('intro') }}</p>
       <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div class="block"><app-field  controlId="importGroup" [label]="text('target')"><app-dropdown controlId="importGroup" [options]="groupDropdownOptions(ownedGroups(), t('chooseGroup'), true)" name="importGroup" [(ngModel)]="groupId" (ngModelChange)="loadGroup()" /></app-field></div>
+        <div class="block"><app-field controlId="importGroup"
+                                      [label]="text('target')"><app-dropdown controlId="importGroup"
+                                                                             [options]="groupDropdownOptions(ownedGroups(), t('chooseGroup'), true)"
+                                                                             name="importGroup"
+                                                                             [(ngModel)]="groupId"
+                                                                             (ngModelChange)="loadGroup()" /></app-field></div>
         <label class="block text-sm font-bold">{{ text('file') }}
-          <input appUiControl class="mt-2 block min-h-11 w-full rounded-xl border border-pop-border bg-pop-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark file:mr-3 file:rounded-lg file:border-0 file:bg-pop-lavender file:px-3 file:py-2 file:font-bold file:text-pop-primary-dark" type="file" accept=".csv,text/csv" (change)="loadFile($event)" [attr.aria-invalid]="message() === 'invalidFile' || message() === 'fileTooLarge' || message() === 'fileMissing' ? 'true' : null" [attr.aria-describedby]="message() === 'invalidFile' || message() === 'fileTooLarge' || message() === 'fileMissing' ? 'importFeedback' : null" />
+          <input appUiControl
+                 class="mt-2 block min-h-11 w-full rounded-xl border border-pop-border bg-pop-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark file:mr-3 file:rounded-lg file:border-0 file:bg-pop-lavender file:px-3 file:py-2 file:font-bold file:text-pop-primary-dark"
+                 type="file"
+                 accept=".csv,text/csv"
+                 (change)="loadFile($event)"
+                 [attr.aria-invalid]="message() === 'invalidFile' || message() === 'fileTooLarge' || message() === 'fileMissing' ? 'true' : null"
+                 [attr.aria-describedby]="message() === 'invalidFile' || message() === 'fileTooLarge' || message() === 'fileMissing' ? 'importFeedback' : null" />
         </label>
       </div>
       @if (!ownedGroups().length) { <p class="mt-4 rounded-xl bg-pop-peach p-3 text-sm">{{ text('ownerOnly') }}</p> }
@@ -15,18 +28,37 @@
           <p class="mt-1 text-sm text-pop-muted">{{ text('nativeHint') }}</p>
           <p class="mt-3 text-sm font-bold">{{ source.rows.length }} {{ text(source.rows.length === 1 ? 'nativeRecord' : 'nativeRecords') }} · {{ source.currency }}</p>
           <label class="mt-4 block text-sm font-bold">{{ text('nativeSourceGroup') }}
-            <input appUiControl class="mt-2 w-full" name="nativeSourceGroup" [(ngModel)]="sourceGroupId" (ngModelChange)="clearPreview(); message.set('')" maxlength="128" autocomplete="off" required pattern="[A-Za-z0-9_-]{1,128}" [attr.aria-invalid]="message() === 'nativeSourceGroupInvalid' ? 'true' : null" [attr.aria-describedby]="message() === 'nativeSourceGroupInvalid' ? 'nativeSourceGroupError' : null" />
+            <input appUiControl
+                   class="mt-2 w-full"
+                   name="nativeSourceGroup"
+                   [(ngModel)]="sourceGroupId"
+                   (ngModelChange)="clearPreview(); message.set('')"
+                   maxlength="128"
+                   autocomplete="off"
+                   required
+                   pattern="[A-Za-z0-9_-]{1,128}"
+                   [attr.aria-invalid]="message() === 'nativeSourceGroupInvalid' ? 'true' : null"
+                   [attr.aria-describedby]="message() === 'nativeSourceGroupInvalid' ? 'nativeSourceGroupError' : null" />
           </label>
-          @if (message() === 'nativeSourceGroupInvalid') { <div class="mt-2"><app-ui-alert variant="error"  id="nativeSourceGroupError">{{ text('nativeSourceGroupInvalid') }}</app-ui-alert></div> }
+          @if (message() === 'nativeSourceGroupInvalid') { <div class="mt-2"><app-ui-alert variant="error"
+                                                                                           id="nativeSourceGroupError">{{ text('nativeSourceGroupInvalid') }}</app-ui-alert></div> }
           <h4 class="mt-5 font-extrabold">{{ text('impacts') }}</h4>
           <div class="mt-3 grid gap-3 sm:grid-cols-2">
             @for (participant of source.participants; track participant) {
-              <div class="block"><app-field  [controlId]="'native-member-' + $index" [label]="participant + ' · ' + source.balances[participant] + ' ' + source.currency">
-                <app-dropdown [controlId]="'native-member-' + $index" [name]="'native_member_' + $index" [options]="memberOptions()" [(ngModel)]="memberMapping[participant]" (ngModelChange)="clearPreview()" />
+              <div class="block"><app-field [controlId]="'native-member-' + $index"
+                                            [label]="participant + ' · ' + source.balances[participant] + ' ' + source.currency">
+                <app-dropdown [controlId]="'native-member-' + $index"
+                              [name]="'native_member_' + $index"
+                              [options]="memberOptions()"
+                              [(ngModel)]="memberMapping[participant]"
+                              (ngModelChange)="clearPreview()" />
               </app-field></div>
             }
           </div>
-          <div class="ui-form-action mt-5"><app-ui-button variant="primary"  type="button" [disabled]="busy() || !groupId" (click)="prepareNativePreview()">{{ text('preview') }}</app-ui-button></div>
+          <div class="ui-form-action mt-5"><app-ui-button variant="primary"
+                                                          type="button"
+                                                          [disabled]="busy() || !groupId"
+                                                          (click)="prepareNativePreview()">{{ text('preview') }}</app-ui-button></div>
           @if (nativeAlreadyImported() || nativeAlreadyUndone()) {
             <p class="mt-3 text-sm font-bold">{{ text('nativeRemaining') }} : {{ source.rows.length - nativeAlreadyImported() - nativeAlreadyUndone() }} · {{ text('nativeExisting') }} : {{ nativeAlreadyImported() }} · {{ text('nativeUndone') }} : {{ nativeAlreadyUndone() }}</p>
             @if (nativeAlreadyUndone() && nativeBatches().length) { <p class="mt-2 text-sm text-pop-muted">{{ text('nativeUndoneHelp') }}</p> }
@@ -38,8 +70,13 @@
           <h3 class="font-extrabold">{{ text('columns') }}</h3>
           <div class="mt-3 grid gap-3 sm:grid-cols-2">
             @for (field of fields; track field.key) {
-              <div class="block"><app-field  [controlId]="'import-column-' + field.key" [label]="text(field.label)">
-                <app-dropdown [controlId]="'import-column-' + field.key" [name]="'import_' + field.key" [options]="headerOptions()" [(ngModel)]="mapping[field.key]" (ngModelChange)="clearPreview()" />
+              <div class="block"><app-field [controlId]="'import-column-' + field.key"
+                                            [label]="text(field.label)">
+                <app-dropdown [controlId]="'import-column-' + field.key"
+                              [name]="'import_' + field.key"
+                              [options]="headerOptions()"
+                              [(ngModel)]="mapping[field.key]"
+                              (ngModelChange)="clearPreview()" />
               </app-field></div>
             }
           </div>
@@ -49,27 +86,49 @@
             @for (header of impactCandidates(); track header; let index = $index) {
               <div class="rounded-xl border border-pop-border bg-pop-surface p-3">
                 <label class="flex min-h-11 items-center gap-2 text-sm font-bold">
-                  <input appUiCheckbox type="checkbox" [checked]="impactHeaders().includes(header)" (change)="toggleImpact(header, $event)" /> {{ text('useImpact') }} · {{ header }}
+                  <input appUiCheckbox
+                         type="checkbox"
+                         [checked]="impactHeaders().includes(header)"
+                         (change)="toggleImpact(header, $event)" /> {{ text('useImpact') }} · {{ header }}
                 </label>
                 @if (impactHeaders().includes(header)) {
-                  <div class="mt-2 block"><app-field  [controlId]="'import-member-' + index" [label]="text('targetMember')">
-                    <app-dropdown [controlId]="'import-member-' + index" [name]="'member_' + header" [options]="memberOptions()" [(ngModel)]="memberMapping[header]" (ngModelChange)="recompute()" />
+                  <div class="mt-2 block"><app-field [controlId]="'import-member-' + index"
+                                                     [label]="text('targetMember')">
+                    <app-dropdown [controlId]="'import-member-' + index"
+                                  [name]="'member_' + header"
+                                  [options]="memberOptions()"
+                                  [(ngModel)]="memberMapping[header]"
+                                  (ngModelChange)="recompute()" />
                   </app-field></div>
                   <label class="mt-2 block text-sm">{{ text('expected') }} · {{ selectedGroup()?.currency }}
-                    <input appUiControl class="mt-1 w-full" [name]="'expected_' + header" inputmode="decimal" [(ngModel)]="expected[header]" (ngModelChange)="recompute()" placeholder="0.00" />
+                    <input appUiControl
+                           class="mt-1 w-full"
+                           [name]="'expected_' + header"
+                           inputmode="decimal"
+                           [(ngModel)]="expected[header]"
+                           (ngModelChange)="recompute()"
+                           placeholder="0.00" />
                   </label>
                 }
               </div>
             }
           </div>
-          <div class="ui-form-action mt-5"><app-ui-button variant="primary"  type="button" [disabled]="busy()" (click)="preparePreview()">{{ text('preview') }}</app-ui-button></div>
+          <div class="ui-form-action mt-5"><app-ui-button variant="primary"
+                                                          type="button"
+                                                          [disabled]="busy()"
+                                                          (click)="preparePreview()">{{ text('preview') }}</app-ui-button></div>
         </div>
       }
       @if (preview(); as result) {
         <div class="mt-6 rounded-2xl border border-pop-border p-4 sm:p-5">
           <h3 class="text-lg font-extrabold">{{ text('previewTitle') }}</h3>
-          <div class="mt-4 block"><app-field  controlId="import-source-group" [label]="text('sourceGroup')">
-            <app-dropdown controlId="import-source-group" name="sourceGroup" [options]="sourceGroupOptions()" [(ngModel)]="sourceGroupId" (ngModelChange)="recompute()" />
+          <div class="mt-4 block"><app-field controlId="import-source-group"
+                                             [label]="text('sourceGroup')">
+            <app-dropdown controlId="import-source-group"
+                          name="sourceGroup"
+                          [options]="sourceGroupOptions()"
+                          [(ngModel)]="sourceGroupId"
+                          (ngModelChange)="recompute()" />
           </app-field></div>
           <div class="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <p class="rounded-xl bg-pop-lavender p-3"><strong>{{ compatibleRecords().length }}</strong> {{ text('records') }}</p>
@@ -79,7 +138,10 @@
           </div>
           @if (otherGroupCount()) { <p class="mt-3 text-sm text-pop-muted">{{ otherGroupCount() }} {{ text('otherGroups') }}</p> }
           @if (foreignCount()) {
-            <label class="mt-4 flex min-h-11 items-start gap-3 rounded-xl bg-pop-peach p-3 text-sm"><input appUiCheckbox class="mt-1" type="checkbox" [(ngModel)]="excludeForeign" />{{ text('acknowledgeForeign') }}</label>
+            <label class="mt-4 flex min-h-11 items-start gap-3 rounded-xl bg-pop-peach p-3 text-sm"><input appUiCheckbox
+                                                                                                           class="mt-1"
+                                                                                                           type="checkbox"
+                                                                                                           [(ngModel)]="excludeForeign" />{{ text('acknowledgeForeign') }}</label>
           }
           @if (result.errors.length || result.duplicateIds.length) {
             <ul class="mt-4 list-inside list-disc text-sm text-rose-700">
@@ -100,7 +162,10 @@
               }
             </div>
           }
-          <div class="ui-form-action mt-5"><app-ui-button variant="primary"  type="button" [disabled]="!canImport()" (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button></div>
+          <div class="ui-form-action mt-5"><app-ui-button variant="primary"
+                                                          type="button"
+                                                          [disabled]="!canImport()"
+                                                          (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button></div>
         </div>
       }
       @if (nativeBatches().length && nativeSource(); as source) {
@@ -115,7 +180,10 @@
             }
           </ul>
           <p class="mt-4 rounded-xl bg-pop-mint-soft p-3 text-sm font-bold">{{ text('matched') }}</p>
-          <div class="ui-form-action mt-5"><app-ui-button variant="primary"  type="button" [disabled]="!canImport()" (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button></div>
+          <div class="ui-form-action mt-5"><app-ui-button variant="primary"
+                                                          type="button"
+                                                          [disabled]="!canImport()"
+                                                          (click)="save()">{{ busy() ? text('importing') : text('import') }}</app-ui-button></div>
         </div>
       }
       @if (batches().length) {
@@ -126,12 +194,21 @@
               <li class="rounded-xl bg-pop-lavender p-3 text-sm">
                 <p class="font-bold">{{ text('batch') }} {{ batch.id.slice(0, 8) }} · {{ batch.recordCount }} {{ text('records') }}</p>
                 @if (undoConfirmId() === batch.id) {
-                  <div class="ui-form-actions mt-2 flex flex-wrap gap-2"><app-ui-button variant="coral" type="button" [disabled]="busy()" (click)="undo(batch.id)">{{ text('confirmUndo') }}</app-ui-button><app-ui-button variant="secondary" type="button" (click)="undoConfirmId.set('')">{{ text('cancel') }}</app-ui-button></div>
-                } @else { <div class="mt-2"><app-ui-button variant="outline"  type="button" (click)="undoConfirmId.set(batch.id)">{{ text('undo') }}</app-ui-button></div> }
+                  <div class="ui-form-actions mt-2 flex flex-wrap gap-2"><app-ui-button variant="coral"
+                                                                                        type="button"
+                                                                                        [disabled]="busy()"
+                                                                                        (click)="undo(batch.id)">{{ text('confirmUndo') }}</app-ui-button><app-ui-button variant="secondary"
+                                                                                                                                                                         type="button"
+                                                                                                                                                                         (click)="undoConfirmId.set('')">{{ text('cancel') }}</app-ui-button></div>
+                } @else { <div class="mt-2"><app-ui-button variant="outline"
+                                                           type="button"
+                                                           (click)="undoConfirmId.set(batch.id)">{{ text('undo') }}</app-ui-button></div> }
               </li>
             }
           </ul>
         </div>
       }
-      @if (message() && message() !== 'nativeSourceGroupInvalid') { <p id="importFeedback" class="mt-4 rounded-xl bg-pop-lavender p-3 text-sm" [attr.role]="message() === 'importedOk' || message() === 'undone' || message() === 'nativeAllImported' || message() === 'nativeReserved' ? 'status' : 'alert'">{{ displayMessage() }}</p> }
+      @if (message() && message() !== 'nativeSourceGroupInvalid') { <p id="importFeedback"
+                                                                       class="mt-4 rounded-xl bg-pop-lavender p-3 text-sm"
+                                                                       [attr.role]="message() === 'importedOk' || message() === 'undone' || message() === 'nativeAllImported' || message() === 'nativeReserved' ? 'status' : 'alert'">{{ displayMessage() }}</p> }
     </section>
