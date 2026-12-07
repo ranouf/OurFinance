@@ -9,9 +9,10 @@
         <ul class="mt-4 divide-y divide-pop-border">
           @for (member of activeMembers(); track member.userId) {
             <li class="flex flex-wrap items-center gap-3 py-3">
-              <span class="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-pop-lavender font-black text-pop-primary-dark shadow-sm"
-                    aria-hidden="true">{{ initial(member) }}</span>
-              <span class="min-w-0 flex-1"><strong class="block break-words">{{ label(member) }}</strong><small class="text-pop-muted">{{ member.role === 'owner' ? text().owner : text().member }}</small></span>
+              <app-ui-list-item [title]="label(member)"
+                                [detail]="member.role === 'owner' ? text().owner : text().member"
+                                [icon]="initial(member)"
+                                variant="participant" />
               @if (canManage() && member.role !== 'owner') {
                 <app-ui-button variant="secondary"
                                type="button"

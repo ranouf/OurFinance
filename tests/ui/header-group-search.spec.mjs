@@ -2,6 +2,7 @@ import { test, expect, login } from './fixtures.mjs';
 
 test('la carte Mes groupes ouvre le détail du groupe', async ({ page }) => {
   await login(page);
+  await expect(page.locator('app-ui-group-card:visible app-ui-list-item').first()).toBeVisible();
   await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
   await expect(page).toHaveURL(/\/groups\?group=famille&view=detail/);
   await expect(page.locator('#group-detail')).toBeVisible();
@@ -25,6 +26,7 @@ test('la recherche suggère les dépenses et explique les résultats vides', asy
   await search.fill('Repas');
   const results = page.locator('#global-expense-results');
   await expect(results.getByRole('button', { name: /Repas de recette/ })).toBeVisible();
+  await expect(results.locator('app-ui-list-item').first()).toBeVisible();
   await expect(results.locator('strong').filter({ hasText: 'Repas' })).toBeVisible();
   await expect(results).toContainText('10,01');
   await expect(results).toContainText('%');
@@ -32,6 +34,7 @@ test('la recherche suggère les dépenses et explique les résultats vides', asy
   await expect(results.getByRole('button', { name: /Repas de recette/ })).toContainText(/À recevoir pour cette dépense\s*:\s*5,00/);
   await results.getByRole('button', { name: /Repas de recette/ }).click();
   await expect(page).toHaveURL(/\/expenses\?.*expense=/);
+  await expect(page.locator('app-expense-history app-ui-list-item').first()).toBeVisible();
   await page.goto('/dashboard');
   await page.locator('#global-expense-search').fill('aucune-depense-fictive-xyz');
   await expect(page.locator('#global-expense-results')).toContainText('Aucune dépense trouvée.', { timeout: 15000 });

@@ -1,4 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, signal } from '@angular/core';
+import { UiListItem } from '../ui-list-item/ui-list-item';
 
 export interface UiAutocompleteOption {
   readonly id: string;
@@ -21,6 +22,7 @@ export interface UiAutocompleteSection {
 
 @Component({
   selector: 'app-ui-autocomplete',
+  imports: [UiListItem],
   templateUrl: './ui-autocomplete.html',
 })
 export class UiAutocomplete {
