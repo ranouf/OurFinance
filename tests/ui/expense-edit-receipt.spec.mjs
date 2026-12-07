@@ -14,6 +14,10 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
   await expect(form.locator('section[aria-label="Modifier la dépense"]')).toBeVisible();
   await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
   await expect(form.getByRole('navigation', { name: 'Modifier la dépense' })).toHaveCount(0);
+  const receiptEntry = form.getByRole('button', { name: 'Ajouter un reçu' });
+  const receiptBounds = await receiptEntry.boundingBox();
+  expect(receiptBounds).toBeTruthy();
+  if (mobile) expect(receiptBounds.y + receiptBounds.height).toBeLessThanOrEqual(page.viewportSize().height);
   if (process.env.PR_UI_CAPTURE_DIR && ['mobile', 'desktop'].includes(testInfo.project.name)) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `expense-edit-${testInfo.project.name}.png`), fullPage: !mobile });
   if (mobile) {
     await expect(form.getByRole('dialog', { name: 'Modifier la dépense' })).toBeVisible();
@@ -41,8 +45,42 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
     await expect(form.locator('input[capture="environment"]')).toHaveCount(1);
     await form.locator('input[type=file]:not([capture])').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
     await expect(form.getByText('ticket.png')).toBeVisible();
-    if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-desktop.png'), fullPage: true });
+    if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-edit-receipt-desktop.png') });
     await form.getByRole('button', { name: 'Supprimer le reçu' }).click();
     await expect(form.getByText('ticket.png')).toHaveCount(0);
+  }
+});
+
+test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ page }, testInfo) => {
+  const host = process.env.FIRESTORE_EMULATOR_HOST;
+  expect(host).toBeTruthy();
+  const root = `http://${host}/v1/projects/ourfinance-test/databases/(default)/documents/groups/famille`;
+  const group = await (await fetch(root, { headers: { Authorization: 'Bearer owner' } })).json();
+  const ownerId = group.fields.ownerId.stringValue;
+  const receiptId = `exemple-${testInfo.project.name}`;
+  const documentUrl = `${root}/expenses/repas/attachments/${receiptId}`;
+  await page.setContent('<div id="ticket" style="box-sizing:border-box;width:260px;height:360px;padding:24px;background:#fffdf4;color:#31235a;font:16px Arial;text-align:center;border:1px solid #ddd"><h2>REÇU FICTIF</h2><p>Le Marché</p><hr><p>Repas de recette</p><p>19 nov. 2026</p><hr><strong>Total : 10,01 $</strong><p style="font-size:12px;margin-top:70px">Exemple de validation UI</p></div>');
+  const ticket = await page.locator('#ticket').screenshot();
+  await page.route(/https:\/\/worker\.invalid\/groups\/famille\/expenses\/repas\/attachments\/exemple-.*/, route => route.fulfill({ status: 200, contentType: 'image/png', body: ticket }));
+  const fields = { status: { stringValue: 'active' }, format: { stringValue: 'png' }, ownerId: { stringValue: ownerId } };
+  const created = await fetch(documentUrl, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+  expect(created.ok).toBeTruthy();
+  try {
+    await login(page);
+    await page.goto('/expenses');
+    await page.locator('#expense-repas summary').click();
+    const form = page.locator('app-expense-form');
+    await expect(form.getByRole('button', { name: 'Voir ou modifier le reçu' })).toBeVisible();
+    await form.getByRole('button', { name: 'Voir ou modifier le reçu' }).click();
+    await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Reçu 1' })).toBeVisible();
+    await form.getByRole('button', { name: 'Reçu 1' }).click();
+    await expect(form.getByRole('img', { name: 'Reçu de la dépense' })).toBeVisible();
+    if (process.env.PR_UI_CAPTURE_DIR && ['mobile', 'desktop'].includes(testInfo.project.name)) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `expense-existing-receipt-${testInfo.project.name}.png`) });
+    await form.getByRole('button', { name: 'Supprimer le reçu' }).first().click();
+    await expect(form.getByText('Supprimer définitivement ce reçu ?')).toBeVisible();
+    if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-delete-mobile.png') });
+  } finally {
+    await fetch(documentUrl, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
   }
 });
