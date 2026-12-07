@@ -24,7 +24,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
   template: `
     <div class="pop-app-shell min-h-screen text-pop-text">
       @if (signedIn) {
-        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 -z-10 h-auto w-[min(90vw,34rem)] sm:w-[min(48vw,42rem)] lg:bottom-0" src="/illustrations/footer-paris-houses.png" alt="" aria-hidden="true" />
+        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 z-0 h-auto w-[min(90vw,34rem)] sm:w-[min(48vw,42rem)] lg:bottom-0" src="/illustrations/footer-paris-houses.png" alt="" aria-hidden="true" />
         <aside class="pop-sidebar fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border px-4 py-7 lg:flex lg:flex-col" [class.lg:w-64]="dashboardLayout" [attr.aria-label]="t('navLabel')">
           <a class="mb-10 flex items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/dashboard">
             <img src="/illustrations/ourfinance-mark.svg" width="40" height="40" alt="" />
@@ -76,7 +76,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
             </div>
           </header>
         }
-        <main class="mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
+        <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
       </div>
       @if (signedIn) {
         <nav class="fixed max-[240px]:static inset-x-0 bottom-0 z-30 border-t border-pop-border bg-white px-2 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_#30275212] lg:hidden" [attr.aria-label]="t('navLabel')">
