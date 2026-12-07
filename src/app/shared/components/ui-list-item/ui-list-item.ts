@@ -9,6 +9,7 @@ export interface UiListItemPart {
 
 @Component({
   selector: 'app-ui-list-item',
+  host: { class: 'block min-w-0 w-full' },
   imports: [UiIconBadge],
   templateUrl: './ui-list-item.html',
 })
