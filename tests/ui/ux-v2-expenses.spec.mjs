@@ -318,12 +318,11 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
     await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
     await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
   } else {
-    await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
-    await expect(form.locator('[name=mobileAmount]')).toHaveValue('10.01');
-    await expect(form.locator('[name=mobileDate]')).toHaveValue('2026-11-19');
+    await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
+    await expect(form.locator('[name=amount]')).toHaveValue('10.01');
+    await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
     await form.getByRole('button', { name: 'Changer la répartition' }).click();
-    await expect(form.getByRole('group', { name: 'Méthode de répartition' })).toBeVisible();
-    await form.getByRole('button', { name: 'Retour' }).click();
+    await expect(form.getByRole('group', { name: 'Répartition' })).toBeVisible();
     await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
     await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
   }
@@ -339,7 +338,7 @@ test('D3 · enregistrer une édition conserve le groupe et les parts affichées'
   await page.goto('/expenses');
   await page.locator('#expense-repas summary').click();
   const form = page.locator('app-expense-form');
-  const descriptionInput = form.locator('[name=mobileDescription]');
+  const descriptionInput = form.locator((page.viewportSize()?.width ?? 0) < 1280 ? '[name=mobileDescription]' : '[name=description]');
   await expect(descriptionInput).toHaveValue('Repas de recette');
   await descriptionInput.fill('Repas de recette modifié');
   await expect(descriptionInput).toHaveValue('Repas de recette modifié');
@@ -405,7 +404,7 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
     await row.getByRole('button', { name: 'Voir les détails' }).click();
     await row.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.locator('app-expense-form');
-    await form.locator('[name=mobileDescription]').fill('Édition persistée');
+    await form.locator((page.viewportSize()?.width ?? 0) < 1280 ? '[name=mobileDescription]' : '[name=description]').fill('Édition persistée');
     const responsePromise = page.waitForResponse(response => response.url().endsWith(`/groups/famille/expenses/${id}`) && response.request().method() === 'PATCH');
     await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
     const response = await responsePromise;
