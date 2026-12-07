@@ -1,6 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { collection, getDocs, getFirestore, type DocumentData, type QuerySnapshot } from 'firebase/firestore';
+import { type DocumentData, type QuerySnapshot, collection, getDocs, getFirestore } from 'firebase/firestore';
 
 export interface Receipt { readonly id: string; readonly format: 'jpg' | 'png'; readonly ownerId: string; }
 

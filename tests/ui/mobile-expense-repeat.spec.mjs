@@ -88,7 +88,7 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
     await page.goto(`/expenses?group=${groupId}&action=add`);
     await expect(page.getByRole('heading', { name: 'Ajouter une dépense' }).filter({ visible: true })).toBeVisible();
   };
-  const form = page.locator('app-expense-form > section').first();
+  const form = page.locator('app-expense-form app-ui-mobile-sheet > section').first();
   const openParticipants = async () => {
     const participants = form.locator('input[type=checkbox]');
     for (let attempt = 0; attempt < 5; attempt++) {

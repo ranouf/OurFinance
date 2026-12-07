@@ -1,5 +1,5 @@
 import type { FirebaseApp } from 'firebase/app';
-import { collection, getDocs, getFirestore, limit, orderBy, query, startAfter, type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot, type Timestamp } from 'firebase/firestore';
+import { type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot, type Timestamp, collection, getDocs, getFirestore, limit, orderBy, query, startAfter } from 'firebase/firestore';
 
 export interface ActivityEntry {
   readonly id: string;

@@ -1,6 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { collection, getDocs, getFirestore, limit, orderBy, query, startAfter, type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot } from 'firebase/firestore';
+import { type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot, collection, getDocs, getFirestore, limit, orderBy, query, startAfter } from 'firebase/firestore';
 
 export interface SettlementRequest {
   readonly idempotencyKey: string;

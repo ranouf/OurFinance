@@ -1,4 +1,4 @@
-import { serializeGroupExportV2, type GroupExportV2 } from './export-v2';
+import { type GroupExportV2, serializeGroupExportV2 } from './export-v2';
 
 export interface RestoreInventoryV2 {
   readonly groupDocuments: readonly string[];

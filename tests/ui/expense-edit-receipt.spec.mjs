@@ -138,7 +138,7 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
     await page.goto('/expenses');
     await page.locator('#expense-repas summary').click();
     const form = page.locator('app-expense-form');
-    if (testInfo.project.name === 'mobile') {
+    if ((page.viewportSize()?.width ?? 0) < 1280) {
       await expect(form.getByRole('button', { name: 'Voir ou modifier le reçu' })).toBeVisible();
       await form.getByRole('button', { name: 'Voir ou modifier le reçu' }).click();
       await expect(form.getByRole('heading', { name: 'Reçu de la dépense' })).toBeVisible();
@@ -153,7 +153,7 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
     await expect(form.getByRole('img', { name: 'Reçu de la dépense' })).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-mobile.png') });
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await form.getByRole('region', { name: 'Modifier la dépense' }).screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-desktop.png') });
-    if (testInfo.project.name === 'mobile') {
+    if ((page.viewportSize()?.width ?? 0) < 1280) {
       const receiptRow = form.getByRole('button', { name: 'Reçu 1' }).locator('..');
       await receiptRow.evaluate(row => {
         const touch = x => new Touch({ identifier: 1, target: row, clientX: x, clientY: 100 });

@@ -1,4 +1,4 @@
-import { validateGroupExportV1, type GroupExportV1 } from './export-v1';
+import { type GroupExportV1, validateGroupExportV1 } from './export-v1';
 
 type CsvRow = readonly [string, string, string, string, string, number | string, string, number | string, number | string, number | string, string, string, string, string, string, string, string];
 
