@@ -1,6 +1,6 @@
 import { sha256Hex } from './backup-package';
 import type { BackupPackageV1 } from './backup-package';
-import { verifyBackupPackageV2, type BackupPackageV2 } from './backup-package-v2';
+import { type BackupPackageV2, verifyBackupPackageV2 } from './backup-package-v2';
 import { verifyBackupPackageV1 } from './backup-package';
 import { encodeBackupZipV1, encodeBackupZipV2, encodeStoredZipFiles } from './backup-zip';
 import { decodeBackupZipV1, decodeBackupZipV2, readStoredBackupZip } from './backup-zip-read';

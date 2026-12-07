@@ -1,6 +1,10 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import type { Group } from '../../../core/firebase/group-model';
+import type { ExpenseHistoryEntry, ExpenseService } from '../../../core/firebase/expense-service';
+import type { FirebaseApp } from 'firebase/app';
+import { DropdownComponent } from '../dropdown/dropdown.component';
+import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection } from '../ui-autocomplete/ui-autocomplete';
 import { t } from '../../utils/i18n';
 
 @Component({
@@ -20,11 +24,11 @@ class NavIcon { @Input({ required: true }) name = ''; }
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, NavIcon],
+  imports: [DropdownComponent, RouterLink, RouterLinkActive, UiAutocomplete, NavIcon],
   template: `
     <div class="pop-app-shell min-h-screen text-pop-text">
       @if (signedIn) {
-        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 -z-10 h-auto w-[min(90vw,34rem)] sm:w-[min(48vw,42rem)] lg:bottom-0" src="/illustrations/footer-paris-houses.png" alt="" aria-hidden="true" />
+        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 z-0 h-auto w-[min(90vw,34rem)] sm:w-[min(48vw,42rem)] lg:bottom-0" src="/illustrations/footer-paris-houses.png" alt="" aria-hidden="true" />
         <aside class="pop-sidebar fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border px-4 py-7 lg:flex lg:flex-col" [class.lg:w-64]="dashboardLayout" [attr.aria-label]="t('navLabel')">
           <a class="mb-10 flex items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/dashboard">
             <img src="/illustrations/ourfinance-mark.svg" width="40" height="40" alt="" />
@@ -43,7 +47,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
       }
       <div [class.lg:pl-56]="signedIn && !dashboardLayout" [class.lg:pl-64]="signedIn && dashboardLayout">
         @if (signedIn) {
-          <header class="relative z-40 bg-transparent" [class.dashboard-shell-header]="dashboardLayout" [class.groups-mobile-header]="compactGroupsHeader">
+          <header class="relative z-40" [class.dashboard-shell-header]="dashboardLayout">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8" [class.lg:max-w-none]="dashboardLayout" [class.max-lg:flex-nowrap]="compactGroupsHeader">
               @if (compactGroupsHeader) {
                 <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
@@ -53,13 +57,22 @@ class NavIcon { @Input({ required: true }) name = ''; }
               @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block" data-testid="page-title">{{ pageTitle }}</span> }
               @if (groups.length) {
                 <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1" [class.max-lg:hidden]="compactGroupsHeader" [class.max-sm:hidden]="dashboardLayout">
-                  @if (showExpenseSearch) { <form class="pop-header-search" role="search" (submit)="submitSearch($event)">
-                    <label class="sr-only" for="global-expense-search">{{ t('searchExpenses') }}</label>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
-                    <input id="global-expense-search" type="search" name="globalExpenseSearch" [value]="searchText" (input)="onSearchInput($event)" [placeholder]="t('searchExpenses')" />
-                    <button class="sr-only focus:not-sr-only" type="submit">{{ t('search') }}</button>
-                  </form> }
-                  <label class="pop-group-picker"><span class="sr-only">{{ t('chooseGroup') }}</span><select [value]="selectedGroupId" (change)="onGroupChange($event)">@for (group of groups; track group.id) { <option [value]="group.id" [selected]="group.id === selectedGroupId">{{ group.name }} · {{ group.currency }}</option> }</select></label>
+                  @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                                                                    [loadingLabel]="t('loadingExpenseHistory')"
+                                                                    [moreLabel]="t('viewMore')"
+                                                                    [sections]="searchSections()"
+                                                                    [loading]="searchBusy()"
+                                                                    (queryChange)="suggestExpenses($event)"
+                                                                    (submitted)="searchRequested.emit($event)"
+                                                                    (selected)="selectSearchResult($event)"
+                                                                    (moreRequested)="showMoreSearch($event)" /> } }
+                  <div class="pop-group-picker">@defer (on immediate) { <app-dropdown #groupPicker
+                                                                                                                                    controlId="header-group"
+                                                                                                                                    variant="pill"
+                                                                                                                                    [label]="t('chooseGroup')"
+                                                                                                                                    [options]="groupOptions()"
+                                                                                                                                    [value]="selectedGroupId"
+                                                                                                                                    (selectionChange)="onGroupChange($event)" /> }</div>
                 </div>
               }
               <details #profileMenu class="relative order-2 group lg:order-none">
@@ -76,7 +89,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
             </div>
           </header>
         }
-        <main class="mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
+        <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8" [class.lg:max-w-none]="dashboardLayout" [class.pb-28]="signedIn" [class.sm:pb-28]="signedIn" [class.lg:px-8]="signedIn"><ng-content /></main>
       </div>
       @if (signedIn) {
         <nav class="fixed max-[240px]:static inset-x-0 bottom-0 z-30 border-t border-pop-border bg-white px-2 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_#30275212] lg:hidden" [attr.aria-label]="t('navLabel')">
@@ -115,39 +128,107 @@ class NavIcon { @Input({ required: true }) name = ''; }
     .pop-quick-action:hover, .pop-quick-action:focus-visible { background:var(--color-pop-lavender); outline:none; }
     .pop-quick-action:focus-visible { box-shadow:inset 0 0 0 2px var(--color-pop-primary); }
     .pop-quick-action-icon { display:flex; width:2.4rem; height:2.4rem; flex:none; align-items:center; justify-content:center; border-radius:.85rem; }
-    .pop-header-search { display:flex; align-items:center; gap:.5rem; min-width:0; width:100%; max-width:18rem; min-height:2.75rem; border:1px solid var(--color-pop-border); border-radius:999px; background:white; padding:0 .8rem; box-shadow:0 4px 12px #6455ec14; }
-    .pop-header-search:focus-within, .pop-group-picker:focus-within { outline:2px solid var(--color-pop-primary); outline-offset:2px; }
-    .pop-header-search svg { width:1.1rem; height:1.1rem; flex:none; color:var(--color-pop-primary-dark); }
-    .pop-header-search input { min-width:0; width:100%; background:transparent; outline:none; font-size:.82rem; }
-    .pop-group-picker { min-width:0; max-width:13rem; border:1px solid var(--color-pop-border); border-radius:999px; background:white; padding:.45rem .7rem; }
-    .pop-group-picker select { max-width:100%; background:transparent; font-size:.78rem; font-weight:800; outline:none; }
-    @media (min-width:1280px) { .dashboard-shell-header { position:absolute; top:0; right:0; left:16rem; background:transparent; } .dashboard-shell-header > div { justify-content:flex-end; } }
-    @media (max-width:1023px) { .groups-mobile-header { background:transparent; } }
-    @media (max-width:639px) { .pop-header-search { max-width:none; } .pop-group-picker { max-width:none; } }
+    .pop-group-picker { min-width:0; width:100%; max-width:13rem; }
+    @media (min-width:1280px) { .dashboard-shell-header { position:absolute; top:0; right:0; left:16rem; } .dashboard-shell-header > div { justify-content:flex-end; } }
+    @media (max-width:639px) { .pop-group-picker { max-width:none; } }
   `],
 })
-export class AppShell {
+export class AppShell implements OnDestroy {
+  private readonly router = inject(Router);
   @Input() signedIn = false;
   @Input() dashboardLayout = false;
   @Input() hasGroups = false;
   @Input() canInvite = false;
   @Input() userInitial = '?';
-  @Input() userName = '';
   @Input() pageTitle = '';
   @Input() groups: readonly Group[] = [];
+  @Input() firebaseApp?: FirebaseApp;
+  @Input() workerUrl = '';
+  @Input() memberNames: Readonly<Record<string, string>> = {};
+  @Input() userId = '';
   @Input() selectedGroupId = '';
   @Input() showExpenseSearch = true;
   @Input() compactGroupsHeader = false;
   @Output() signOut = new EventEmitter<void>();
   @Output() groupSelected = new EventEmitter<string>();
   @Output() searchRequested = new EventEmitter<string>();
+  @Output() expenseSelected = new EventEmitter<string>();
   @ViewChild('profileMenu') profileMenu?: ElementRef<HTMLDetailsElement>;
   @ViewChild('quickMenu') quickMenu?: ElementRef<HTMLDetailsElement>;
+  @ViewChild('groupPicker') groupPicker?: DropdownComponent;
   readonly t = t;
-  searchText = '';
-  onSearchInput(event: Event): void { this.searchText = (event.target as HTMLInputElement).value; }
-  submitSearch(event: Event): void { event.preventDefault(); this.searchRequested.emit(this.searchText.trim()); }
-  onGroupChange(event: Event): void { const select = event.target as HTMLSelectElement; const requested = select.value; select.value = this.selectedGroupId; this.groupSelected.emit(requested); }
+  readonly searchOptions = signal<readonly UiAutocompleteOption[]>([]);
+  readonly participantOptions = signal<readonly UiAutocompleteOption[]>([]);
+  readonly searchBusy = signal(false);
+  searchQuery = '';
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private searchRequest = 0;
+  private memberCache?: readonly { userId: string; displayName?: string; groupId: string; groupName: string }[];
+  searchSections(): readonly UiAutocompleteSection[] {
+    const query = this.searchQuery.toLocaleLowerCase();
+    return [
+      { kind: 'expenses', title: t('navExpenses'), emptyLabel: t('noSearchExpenses'), options: this.searchOptions() },
+      { kind: 'groups', title: t('navGroups'), emptyLabel: t('noGroups'), options: this.groups.filter(group => group.name.toLocaleLowerCase().includes(query)).map(group => ({ id: group.id, title: group.name, detail: group.currency, icon: '⌂' })) },
+      { kind: 'participants', title: t('searchParticipants'), emptyLabel: t('noSearchParticipants'), options: this.participantOptions() },
+    ];
+  }
+  suggestExpenses(query: string): void {
+    clearTimeout(this.searchTimer);
+    const request = ++this.searchRequest;
+    this.searchQuery = query;
+    this.searchOptions.set([]);
+    this.participantOptions.set([]);
+    this.searchBusy.set(!!query);
+    if (!query || !this.firebaseApp || !this.selectedGroupId) { this.searchBusy.set(false); return; }
+    this.searchTimer = setTimeout(() => { void this.loadSuggestions(query, request, this.selectedGroupId); }, 250);
+  }
+  private async loadSuggestions(query: string, request: number, groupId: string): Promise<void> {
+    try {
+      const { ExpenseService } = await import('../../../core/firebase/expense-service');
+      const { loadSearchableMemberProfiles } = await import('../../../core/firebase/member-search-service');
+      const { searchExpenseOption } = await import('./search-expense-option');
+      const service = new ExpenseService(this.firebaseApp!, this.workerUrl);
+      const matches: ExpenseHistoryEntry[] = [];
+      let after: Awaited<ReturnType<ExpenseService['history']>>['last'];
+      let hasMore = true;
+      while (hasMore && request === this.searchRequest && groupId === this.selectedGroupId) {
+        const page = await service.history(groupId, after);
+        matches.push(...page.entries.filter(entry => entry.description.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+        after = page.last;
+        hasMore = page.hasMore && !!after;
+      }
+      if (request === this.searchRequest && groupId === this.selectedGroupId) this.searchOptions.set(matches.map(entry => searchExpenseOption(entry, this.memberNames, this.userId)));
+      if (request === this.searchRequest) this.searchBusy.set(false);
+      if (!this.memberCache) {
+        const lists = await Promise.all(this.groups.map(async group => (await loadSearchableMemberProfiles(this.firebaseApp!, group.id).catch(() => [])).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))));
+        this.memberCache = lists.flat();
+      }
+      if (request === this.searchRequest) {
+        const profiles = [...(this.memberCache ?? [])];
+        const currentGroup = this.groups.find(group => group.id === groupId);
+        for (const [userId, displayName] of Object.entries(this.memberNames)) {
+          if (currentGroup && !profiles.some(profile => profile.groupId === groupId && profile.userId === userId)) profiles.push({ userId, displayName, groupId, groupName: currentGroup.name });
+        }
+        this.participantOptions.set(profiles.filter(profile => profile.displayName?.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(profile => ({ id: profile.userId, groupId: profile.groupId, title: profile.displayName!, detail: profile.groupName })));
+      }
+    } catch { if (request === this.searchRequest) this.searchOptions.set([]); }
+    finally { if (request === this.searchRequest) this.searchBusy.set(false); }
+  }
+  selectSearchResult(result: { kind: UiAutocompleteSection['kind']; option: UiAutocompleteOption }): void {
+    const { kind, option } = result;
+    if (kind === 'expenses') this.expenseSelected.emit(option.id);
+    else void this.router.navigate(['/groups'], { queryParams: { group: option.groupId ?? option.id, view: 'detail', ...(kind === 'participants' ? { tab: 'members' } : {}) } });
+  }
+  showMoreSearch(kind: UiAutocompleteSection['kind']): void {
+    if (kind === 'expenses') this.searchRequested.emit(this.searchQuery);
+    else void this.router.navigate(['/groups'], { queryParams: { search: this.searchQuery, ...(kind === 'participants' ? { view: 'members' } : {}) } });
+  }
+  ngOnDestroy(): void { clearTimeout(this.searchTimer); this.searchRequest++; }
+  groupOptions(): readonly { value: string; label: string }[] { return this.groups.map(group => ({ value: group.id, label: `${group.name} · ${group.currency}` })); }
+  onGroupChange(groupId: string): void {
+    this.groupSelected.emit(groupId);
+    queueMicrotask(() => this.groupPicker?.writeValue(this.selectedGroupId));
+  }
   @HostListener('document:click', ['$event']) closeMenuOutside(event: MouseEvent): void {
     const menu = this.profileMenu?.nativeElement;
     if (menu && !menu.contains(event.target as Node)) menu.open = false;

@@ -12,7 +12,7 @@ test('QA-02 D1 · un brouillon conserve ou abandonne ses valeurs sans écriture'
   const description = form.locator(mobile ? '[name=mobileDescription]' : '[name=description]');
   await description.fill('Brouillon QA-02');
   await page.getByRole('link', { name: 'Groupes', exact: true }).filter({ visible: true }).first().click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Quitter la dépense ?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: /Garder|Conserver/i }).click();
   await expect(description).toHaveValue('Brouillon QA-02');

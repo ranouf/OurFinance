@@ -117,6 +117,7 @@ export async function collectLiveRestoreInventory(uid: string, groupId: string, 
       for (const kind of ['groupMemberships', 'groupPreferences']) {
         const path = `users/${memberId}/${kind}/${groupId}`;
         if (await read(path)) userDocuments.push(path);
+        if (kind === 'groupPreferences') for (const item of await list(`${path}/participantSets`)) userDocuments.push(item.name!.slice(`${root}/`.length));
       }
       for (const batch of await list(`users/${memberId}/importBatches`)) {
         if (batch.fields?.['groupId']?.stringValue === groupId) userDocuments.push(batch.name!.slice(`${root}/`.length));

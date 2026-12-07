@@ -1,5 +1,5 @@
 import type { ImportPreviewV1 } from './import-v1';
-import { reconcileNativeSplitwiseCsv, type NativeSplitwiseCsv } from './splitwise-native-csv';
+import { type NativeSplitwiseCsv, reconcileNativeSplitwiseCsv } from './splitwise-native-csv';
 
 interface ImportRecordBase {
   readonly sourceId: string;

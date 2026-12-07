@@ -8,8 +8,8 @@ import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { GoogleAuthProvider, linkWithPopup } from 'firebase/auth';
-import { ProfileService, type ProfilePreferences } from '../../core/firebase/profile-service';
-import { setLanguage, t, type MessageKey } from '../../shared/utils/i18n';
+import { type ProfilePreferences, ProfileService } from '../../core/firebase/profile-service';
+import { type MessageKey, setLanguage, t } from '../../shared/utils/i18n';
 import { accountText } from '../account/account-text';
 
 @Component({
@@ -31,15 +31,15 @@ import { accountText } from '../account/account-text';
             </label>
             }
             @if (mode === 'preferences') {
-            <app-field class="block" controlId="profile-language" [label]="t('language')">
+            <app-field controlId="profile-language" [label]="t('language')">
               <app-dropdown controlId="profile-language" name="profileLanguage" [options]="languageOptions" [(ngModel)]="preferredLanguage" (ngModelChange)="applyLanguage()" />
             </app-field>
-            <app-field class="block" controlId="profile-zone" [label]="t('timeZone')">
+            <app-field controlId="profile-zone" [label]="t('timeZone')">
               <app-dropdown controlId="profile-zone" name="profileZone" [options]="zoneOptions" [searchable]="true"
                 [searchLabel]="t('search')" [(ngModel)]="timeZone" required />
             </app-field>
             }
-            <app-ui-button variant="coral" [block]="true" size="lg" class="w-full" type="submit" [disabled]="busy() || !user?.emailVerified">{{ mode === 'profile' ? t('saveProfile') : accountText('savePreferences') }}</app-ui-button>
+            <app-ui-button variant="coral" [block]="true" size="lg" type="submit" [disabled]="busy() || !user?.emailVerified">{{ mode === 'profile' ? t('saveProfile') : accountText('savePreferences') }}</app-ui-button>
           </form>
           }
           @if (mode === 'security') {
@@ -48,14 +48,14 @@ import { accountText } from '../account/account-text';
             <h3 class="text-lg font-black">{{ t('signInMethods') }}</h3>
             @if (googleLinked()) { <p class="mt-2 text-sm text-pop-muted">{{ t('googleLinked') }}</p> }
             @else {
-              <app-ui-button variant="outline" class="mt-4" type="button"
-                [disabled]="busy() || !user?.emailVerified" (click)="linkGoogle()">{{ t('linkGoogle') }}</app-ui-button>
+              <div class="mt-4"><app-ui-button variant="outline" type="button"
+                [disabled]="busy() || !user?.emailVerified" (click)="linkGoogle()">{{ t('linkGoogle') }}</app-ui-button></div>
             }
           </div>
           }
         </div>
       }
-      @if (message(); as key) { <app-ui-alert [variant]="key === 'profileSaved' || key === 'googleLinkDone' ? 'success' : 'error'" class="mt-4">{{ t(key) }}</app-ui-alert> }
+      @if (message(); as key) { <div class="mt-4"><app-ui-alert [variant]="key === 'profileSaved' || key === 'googleLinkDone' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert></div> }
     </section>
   `,
 })

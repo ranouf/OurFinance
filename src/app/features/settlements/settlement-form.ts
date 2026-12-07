@@ -4,34 +4,40 @@ import { UiControlDirective } from '../../shared/components/ui-field/ui-control.
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, signal, SimpleChanges, ViewChild } from '@angular/core';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { ExpenseService } from '../../core/firebase/expense-service';
 import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
-import { SettlementService, type SettlementRequest } from '../../core/firebase/settlement-service';
+import { type SettlementRequest, SettlementService } from '../../core/firebase/settlement-service';
 import { t } from '../../shared/utils/i18n';
 import { formatMinorExact } from '../../shared/utils/currency';
 import { locale } from '../../shared/utils/i18n';
 import { suggestTransfers } from '../../shared/utils/suggested-transfers';
 import { parseMinor } from '../expenses/expense-draft';
 import { settlementMessage, settlementText } from './settlement-text';
+import { repaymentInputAmount } from '../balances/repayment-prefill';
 
 @Component({
   selector: 'app-settlement-form',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, ControlErrorsComponent, UiAlert, UiButton, FormsModule],
+  imports: [FieldComponent, DropdownComponent, UiControlDirective, ControlErrorsComponent, UiAlert, UiButton, UiSection, FormsModule],
   templateUrl: './settlement-form.html',
 })
 export class SettlementForm implements OnChanges {
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
   recipientOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseMember') }, ...this.recipients().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   @Output() readonly saved = new EventEmitter<void>();
+  @Output() readonly closeRequested = new EventEmitter<void>();
+  @Input() showClose = false;
   @Output() readonly groupChange = new EventEmitter<string>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() memberNames: Record<string, string> = {};
   @Input() preferredGroupId = '';
+  @Input() prefillRecipientId = '';
+  @Input() prefillAmountMinor?: bigint;
   @Input({ required: true }) user?: User;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) workerUrl?: string;
@@ -71,6 +77,15 @@ export class SettlementForm implements OnChanges {
     } else if (this.selectedGroupId && (changes['user'] || changes['firebaseApp'] || changes['workerUrl'])) {
       void this.loadMembers();
     }
+    if (changes['prefillRecipientId'] || changes['prefillAmountMinor']) this.applyPrefill();
+  }
+
+  private applyPrefill(): void {
+    if (!this.prefillRecipientId || this.prefillAmountMinor === undefined || !this.recipients().some(member => member.userId === this.prefillRecipientId)) return;
+    this.recipientId = this.prefillRecipientId;
+    this.amount = repaymentInputAmount(this.prefillAmountMinor, this.currency);
+    this.amountError.set(false); this.message.set('');
+    this.changeDetector.markForCheck();
   }
 
   onGroupChange(): void { this.groupChange.emit(this.selectedGroupId); void this.loadMembers(); }
@@ -110,6 +125,7 @@ export class SettlementForm implements OnChanges {
       const members = await this.expenseService.members(groupId);
       if (this.loadedContext !== context) return;
       this.recipients.set(members.filter(member => member.status === 'active' && member.userId !== this.user?.uid));
+      this.applyPrefill();
       if (this.balanceService) {
         const balances = await this.balanceService.load(groupId);
         if (this.loadedContext !== context) return;

@@ -1,9 +1,8 @@
 import { test, expect, login } from './fixtures.mjs';
-import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
+import { selectHeaderGroup } from './header-picker.mjs';
+import { exportJWK, exportPKCS8, SignJWT } from 'jose';
 import { handleRequest } from '../../workers/ourfinance-api/src/index';
-
-// The Worker caches the fetched public key across both HTTP scenarios in this process.
-const workerTestKeyPair = generateKeyPair('RS256', { extractable: true });
+import { testKeys, testKeyId } from './worker-keys.mjs';
 
 function pngWithLocationMetadata(clean) {
   const data = Buffer.from('Comment\0GPS=45.5,-73.6');
@@ -25,8 +24,8 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
   test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le nouveau parcours mobile est couvert avec deux et trois participants par mobile-expense-repeat.spec.mjs');
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   expect(emulator).toBeTruthy();
-  const { privateKey, publicKey } = await workerTestKeyPair;
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await testKeys;
+  const publicJwk = { ...await exportJWK(publicKey), kid: testKeyId, alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -47,7 +46,7 @@ test('D2 · le formulaire traverse le handler HTTP Worker vers Firestore émulé
     const uid = (await auth.json()).users?.[0]?.localId;
     expect(uid).toBeTruthy();
     const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
-      .setProtectedHeader({ alg: 'RS256', kid: 'ui-test-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+      .setProtectedHeader({ alg: 'RS256', kid: testKeyId }).setIssuer('https://securetoken.google.com/ourfinance-test')
       .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
     const request = new Request(route.request().url(), { method: 'POST', headers: {
       Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
@@ -90,6 +89,7 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
   await expect(history.getByText('Repas de recette')).toBeVisible();
   await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('inexistant');
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await history.getByText('Plus de filtres', { exact: true }).click();
   await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
   await expect(history.getByRole('button', { name: 'Retirer le filtre Rechercher' })).toHaveCount(0);
   await expect(history.getByText('Repas de recette')).toBeVisible();
@@ -98,7 +98,7 @@ test('D1 · les filtres actifs sont visibles et peuvent être effacés', async (
 test('D1 · un groupe vide n’est pas présenté comme une recherche sans résultat', async ({ page }) => {
   await login(page);
   await page.goto('/expenses');
-  await page.getByRole('combobox', { name: 'Choisir un groupe' }).selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   const history = page.locator('app-expense-history');
   await expect(history.getByText('Aucune dépense enregistrée dans ce groupe.')).toBeVisible();
   await expect(history.getByText('Repas de recette')).toHaveCount(0);
@@ -148,6 +148,48 @@ test('D1 · la période inclusive peut être retirée sans perdre la liste', asy
   await expect(history.getByText(/Aucun résultat dans les pages parcourues|Aucune dépense correspondante/)).toBeVisible({ timeout: 20_000 });
   await expect(history.getByRole('button', { name: 'Retirer le filtre Du' })).toBeVisible();
   await history.getByRole('button', { name: 'Retirer le filtre Du' }).click();
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
+test('D1 · les bornes de date et de montant incluent la dépense à leurs limites', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByText('Plus de filtres', { exact: true }).click();
+  await history.locator('[name=historyFrom]').fill('2026-11-19');
+  await history.locator('[name=historyTo]').fill('2026-11-19');
+  await history.locator('[name=historyAmountMin]').fill('10,01');
+  await history.locator('[name=historyAmountMax]').fill('10,01');
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+  await history.locator('[name=historyAmountMin]').fill('10,02');
+  await expect(history.getByText('Repas de recette')).toHaveCount(0);
+  await history.locator('[name=historyAmountMin]').fill('10,01');
+  await history.locator('[name=historyTo]').fill('2026-11-18');
+  await expect(history.getByRole('alert')).toBeVisible();
+  await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await expect(history.getByRole('alert')).toHaveCount(0);
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+});
+
+test('D1 · réinitialiser efface ensemble la recherche, la catégorie et les filtres avancés', async ({ page }) => {
+  await login(page);
+  await page.goto('/expenses');
+  const history = page.locator('app-expense-history');
+  await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('repas');
+  await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await history.locator('#history-category').click();
+  await history.getByRole('option', { name: /Restaurant/ }).click();
+  await history.getByText('Plus de filtres', { exact: true }).click();
+  await history.locator('#history-participant').click();
+  await history.getByRole('option', { name: 'Moi', exact: true }).click();
+  await history.locator('[name=historyFrom]').fill('2026-11-19');
+  await history.locator('[name=historyAmountMax]').fill('10,01');
+  await expect(history.getByText('Repas de recette')).toBeVisible();
+  await history.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toHaveValue('');
+  await expect(history.locator('[name=historyFrom]')).toHaveValue('');
+  await expect(history.locator('[name=historyAmountMax]')).toHaveValue('');
+  await expect(history.getByRole('button', { name: /^Retirer le filtre/ })).toHaveCount(0);
   await expect(history.getByText('Repas de recette')).toBeVisible();
 });
 
@@ -207,15 +249,18 @@ test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ p
   await secondPayment.fill('6.00');
   await expect(form.getByText(/Paiements restants\s*:\s*0,01/)).toBeVisible();
   await expect(form.getByText(/fractions de centime/)).toBeVisible();
-  await form.getByRole('button', { name: 'Modifier les parts' }).click();
-  await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
+  await form.getByRole('button', { name: 'Changer la répartition' }).click();
+  await expect(form.locator('[name=description]')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Valider la répartition' }).click();
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toBeVisible();
-  await expect(form.getByRole('list', { name: 'Parts calculées' })).toHaveCount(0);
+  await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
+  await form.getByRole('button', { name: 'Retour' }).click();
   await secondPayment.fill('6.01');
   await expect(form.getByText('Paiements équilibrés')).toBeVisible();
-  await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
+  await form.getByRole('button', { name: 'Changer la répartition' }).click();
+  await form.getByRole('button', { name: 'Valider la répartition' }).click();
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toHaveCount(0);
-  await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
+  await expect(form.locator('[name=description]')).toBeVisible();
   await expect(form.getByRole('region', { name: 'Impact de cette dépense' }).getByText('4,00 $')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(form.locator('[name=description]')).toHaveValue('');
@@ -230,7 +275,7 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   const history = page.locator('app-expense-history');
   await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('Repas');
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
-  await history.getByText('Repas de recette').click();
+  await history.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   await expect(history.getByRole('button', { name: 'Historique des dépenses' })).toBeVisible();
   await expect(history.locator('#expense-repas').getByText(/Groupe : Famille recette · CAD/)).toBeVisible();
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeHidden();
@@ -251,7 +296,7 @@ test('D3 · fermer le détail rend le focus à la dépense sélectionnée', asyn
   await login(page);
   await page.goto('/expenses');
   const row = page.locator('#expense-repas summary');
-  await row.click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   await expect(page.getByRole('button', { name: /Historique des dépenses/ })).toBeVisible();
   await page.getByRole('button', { name: /Historique des dépenses/ }).click();
   await expect(row).toBeFocused();
@@ -262,18 +307,31 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
   await login(page);
   await page.goto('/expenses');
   await page.locator('#expense-repas summary').click();
-  await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
   const form = page.locator('app-expense-form');
-  await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
-  await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
-  await expect(form.locator('[name=amount]')).toHaveValue('10.01');
-  await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
-  await expect(form.getByText('Répartition enregistrée')).toBeVisible();
-  await expect(form.getByRole('group', { name: 'Répartition' }).getByRole('checkbox', { name: 'Moi' })).toBeChecked();
-  await expect(form.getByRole('group', { name: 'Répartition' }).getByRole('checkbox', { name: /Autre membre/ })).toBeChecked();
-  const split = form.getByRole('region', { name: 'Répartition proposée' });
-  await expect(split.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
-  await expect(split.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
+  const mobile = (page.viewportSize()?.width ?? 0) < 1280;
+  await expect(form.getByRole(mobile ? 'dialog' : 'region', { name: 'Modifier la dépense' })).toBeVisible();
+  if (mobile) {
+    const editor = form.locator('section[aria-label="Modifier la dépense"]');
+    const bounds = await editor.boundingBox();
+    const navigation = await page.getByRole('navigation', { name: 'Navigation principale' }).boundingBox();
+    expect(bounds && navigation).toBeTruthy();
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(navigation.y + 1);
+    await expect(editor.getByRole('button', { name: 'Enregistrer les modifications' })).toBeVisible();
+    await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
+    await expect(form.locator('[name=mobileAmount]')).toHaveValue('10.01');
+    await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
+    await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
+  } else {
+    await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
+    await expect(form.locator('[name=amount]')).toHaveValue('10.01');
+    await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
+    await form.getByRole('button', { name: 'Changer la répartition' }).click();
+    await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
+    await expect(form.locator('[name=description]')).toHaveCount(0);
+    await form.getByRole('button', { name: 'Retour' }).click();
+    await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
+    await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
+  }
 });
 
 test('D3 · enregistrer une édition conserve le groupe et les parts affichées', async ({ page }) => {
@@ -285,10 +343,13 @@ test('D3 · enregistrer une édition conserve le groupe et les parts affichées'
   await login(page);
   await page.goto('/expenses');
   await page.locator('#expense-repas summary').click();
-  await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
   const form = page.locator('app-expense-form');
-  await form.locator('[name=description]').fill('Repas de recette modifié');
+  const descriptionInput = form.locator((page.viewportSize()?.width ?? 0) < 1280 ? '[name=mobileDescription]' : '[name=description]');
+  await expect(descriptionInput).toHaveValue('Repas de recette');
+  await descriptionInput.fill('Repas de recette modifié');
+  await expect(descriptionInput).toHaveValue('Repas de recette modifié');
   await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect(form.getByRole('dialog', { name: 'Modifier la dépense' })).toHaveCount(0);
   await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toHaveCount(0);
   expect(requests).toHaveLength(1);
   expect(requests[0].method).toBe('PATCH');
@@ -309,8 +370,8 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
     body: JSON.stringify({ fields: { ...original.fields, date: { stringValue: '2026-10-19' }, description: { stringValue: 'Édition fictive' } } }),
   });
   expect(fixture.ok).toBeTruthy();
-  const { privateKey, publicKey } = await workerTestKeyPair;
-  const publicJwk = { ...await exportJWK(publicKey), kid: 'ui-test-key', alg: 'RS256', use: 'sig' };
+  const { privateKey, publicKey } = await testKeys;
+  const publicJwk = { ...await exportJWK(publicKey), kid: testKeyId, alg: 'RS256', use: 'sig' };
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', ALLOWED_ORIGIN: 'http://127.0.0.1:4207', ENABLE_TEST_EXPENSES: 'true',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'ui@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -332,7 +393,7 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
       const uid = (await auth.json()).users?.[0]?.localId;
       expect(uid).toBeTruthy();
       const signedToken = await new SignJWT({ email: 'camille@example.invalid', email_verified: true })
-        .setProtectedHeader({ alg: 'RS256', kid: 'ui-test-key' }).setIssuer('https://securetoken.google.com/ourfinance-test')
+        .setProtectedHeader({ alg: 'RS256', kid: testKeyId }).setIssuer('https://securetoken.google.com/ourfinance-test')
         .setAudience('ourfinance-test').setSubject(uid).setIssuedAt().setExpirationTime('10m').sign(privateKey);
       const request = new Request(route.request().url(), { method: 'PATCH', headers: {
         Authorization: `Bearer ${signedToken}`, Origin: env.ALLOWED_ORIGIN, 'CF-Connecting-IP': '127.0.0.1', 'Content-Type': 'application/json',
@@ -346,10 +407,10 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
     await login(page);
     await page.goto('/expenses');
     const row = page.locator(`#expense-${id}`);
-    await row.locator('summary').click();
+    await row.getByRole('button', { name: 'Voir les détails' }).click();
     await row.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.locator('app-expense-form');
-    await form.locator('[name=description]').fill('Édition persistée');
+    await form.locator((page.viewportSize()?.width ?? 0) < 1280 ? '[name=mobileDescription]' : '[name=description]').fill('Édition persistée');
     const responsePromise = page.waitForResponse(response => response.url().endsWith(`/groups/famille/expenses/${id}`) && response.request().method() === 'PATCH');
     await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
     const response = await responsePromise;
@@ -367,7 +428,7 @@ test('D3 · un membre non auteur ne voit pas les actions de modification', async
   await login(page, 'alex@example.invalid');
   await page.goto('/expenses');
   const row = page.locator('#expense-repas');
-  await row.locator('summary').click();
+  await row.getByRole('button', { name: 'Voir les détails' }).click();
   await expect(row.getByText('Repas de recette')).toBeVisible();
   await expect(row.getByRole('button', { name: 'Modifier', exact: true })).toHaveCount(0);
   await expect(row.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
@@ -396,7 +457,7 @@ test('D3 · la suppression exige confirmation puis actualise l’historique', as
     await page.goto('/expenses');
     const row = page.locator(`#expense-${id}`);
     await expect(row.getByText('Suppression fictive')).toBeVisible();
-    await row.locator('summary').click();
+    await row.getByRole('button', { name: 'Voir les détails' }).click();
     await row.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(row.getByText('Retirer cette dépense des soldes et de l’historique ?')).toBeVisible();
     await row.getByRole('button', { name: 'Annuler' }).click();
@@ -425,13 +486,15 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   const description = form.locator(mobile ? '[name=mobileDescription]' : '[name=description]');
   const amount = form.locator(mobile ? '[name=mobileAmount]' : '[name=amount]');
   const submit = form.getByRole('button', { name: mobile ? 'Ajouter la dépense' : 'Enregistrer la dépense' });
+  await expect(form.getByText('Moi', { exact: true }).first()).toBeVisible();
   await description.fill('Dépense fictive à reprendre');
   await amount.fill('10.00');
   await submit.click();
-  await expect(form.getByText(/La réponse a été perdue/).filter({ visible: true }).first()).toBeVisible();
+  await expect(form.getByText(/La réponse a été perdue/).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(description).toHaveValue('Dépense fictive à reprendre');
   await submit.click();
-  await expect(description).toHaveValue('');
+  if (mobile) await expect(page.getByRole('dialog', { name: 'Ajouter une dépense' })).toHaveCount(0);
+  else await expect(description).toHaveValue('');
   expect(attempts).toHaveLength(3);
   expect(new Set(attempts.map(attempt => attempt.idempotencyKey)).size).toBe(1);
 });
@@ -470,7 +533,7 @@ test('D3 · un commentaire en échec garde le texte et reprend avec la même cl�
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const comments = page.locator('app-comment-panel');
   const draft = comments.locator('textarea[name=commentText]');
   await draft.fill('Merci pour ce dîner fictif.');
@@ -495,7 +558,7 @@ test('R1 · les métadonnées GPS d’une image ne sont pas envoyées au Worker'
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const receipts = page.locator('app-receipt-panel');
   const clean = Buffer.from((await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -529,7 +592,7 @@ test('R1 · un JPEG réencodé ne transmet aucun profil ICC au Worker', async ({
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const receipts = page.locator('app-receipt-panel');
   const source = Buffer.from((await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -558,7 +621,7 @@ test('R1 · une réponse de reçu perdue vérifie la liste avant de réessayer',
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const receipts = page.locator('app-receipt-panel');
   const png = Buffer.from((await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -601,12 +664,12 @@ test('R1 · un reçu lu tardivement ne réapparaît pas après changement de gro
     });
     await login(page);
     await page.goto('/expenses');
-    await page.locator('#expense-repas summary').click();
+    await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
     const receipts = page.locator('app-receipt-panel');
     await expect(receipts.getByRole('button', { name: 'Voir' })).toBeVisible();
     await receipts.getByRole('button', { name: 'Voir' }).click();
     await readStartedPromise;
-    await page.getByRole('combobox', { name: 'Choisir un groupe' }).selectOption('voyage');
+    await selectHeaderGroup(page, 'voyage');
     releaseRead();
     await expect(page.getByText('Aucune dépense enregistrée dans ce groupe.')).toBeVisible();
     await expect(page.locator('app-receipt-panel')).toHaveCount(0);

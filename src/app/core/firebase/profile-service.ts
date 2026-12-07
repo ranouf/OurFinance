@@ -1,5 +1,5 @@
 import type { FirebaseApp } from 'firebase/app';
-import { updateProfile, type User } from 'firebase/auth';
+import { type User, updateProfile } from 'firebase/auth';
 import { doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import type { Language } from '../../shared/utils/i18n';
 import { LanguageService } from '../language/language-service';

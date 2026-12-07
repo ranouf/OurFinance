@@ -8,6 +8,7 @@ export interface BackupPreferenceRow {
   readonly modeJson: string | null;
   readonly memberIds: readonly string[];
   readonly updatedAt: string | null;
+  readonly participantSets?: readonly { readonly id: string; readonly modeJson: string; readonly memberIds: readonly string[]; readonly updatedAt: string }[];
 }
 export class BackupPreferencesError extends Error {
   constructor(readonly status: 400 | 403 | 409 | 503, readonly code: string) { super(code); }
@@ -56,13 +57,37 @@ export async function collectBackupPreferences(uid: string, groupId: string, env
     const documents = listed['documents'];
     if (!Array.isArray(documents) || !documents.length || documents.length > 50) throw new BackupPreferencesError(409, 'invalid_members');
     const rows: BackupPreferenceRow[] = [];
+    const listParticipantSets = async (userId: string): Promise<NonNullable<BackupPreferenceRow['participantSets']>> => {
+      const path = `users/${userId}/groupPreferences/${groupId}/participantSets`;
+      const result: { id: string; modeJson: string; memberIds: string[]; updatedAt: string }[] = [];
+      let pageToken: string | undefined;
+      do {
+        if (result.length > 5000) throw new BackupPreferencesError(409, 'too_many_preferences');
+        const page = await checked(await listCollectionPageInTransaction(root, path, 100, transaction, headers, transport, pageToken));
+        if (page['documents'] !== undefined && !Array.isArray(page['documents'])) throw new BackupPreferencesError(503, 'invalid_preference');
+        for (const document of (page['documents'] ?? []) as Document[]) {
+          const id = document.name?.slice(`${root}/${path}/`.length);
+          const modeJson = document.fields?.['modeJson']?.stringValue;
+          const updatedAt = document.fields?.['updatedAt']?.timestampValue;
+          const members = document.fields?.['memberIds']?.arrayValue?.values?.map(item => item.stringValue);
+          if (!id || !/^[a-f0-9]{64}$/.test(id) || !modeJson || !updatedAt || Number.isNaN(Date.parse(updatedAt)) || !members || members.some(item => !item || !idPattern.test(item))) throw new BackupPreferencesError(503, 'invalid_preference');
+          const selected = selectedMembers(modeJson);
+          if (members.length !== selected.length || members.some((item, index) => item !== selected[index])) throw new BackupPreferencesError(503, 'invalid_preference');
+          result.push({ id, modeJson, memberIds: members as string[], updatedAt: new Date(updatedAt).toISOString() });
+        }
+        pageToken = typeof page['nextPageToken'] === 'string' ? page['nextPageToken'] : undefined;
+      } while (pageToken);
+      if (new Set(result.map(item => item.id)).size !== result.length) throw new BackupPreferencesError(503, 'invalid_preference');
+      return result;
+    };
     const seen = new Set<string>();
     for (const member of documents as Document[]) {
       const userId = member.name?.slice(member.name.lastIndexOf('/') + 1);
       if (!userId || !idPattern.test(userId) || !member.name?.startsWith(`${root}/groups/${groupId}/members/`) || seen.has(userId) || !['active', 'revoked'].includes(member.fields?.['status']?.stringValue ?? '')) throw new BackupPreferencesError(503, 'invalid_members');
       seen.add(userId);
       const preference = await read(`users/${userId}/groupPreferences/${groupId}`);
-      if (!preference) { rows.push({ userId, modeJson: null, memberIds: [], updatedAt: null }); continue; }
+      const participantSets = await listParticipantSets(userId);
+      if (!preference) { if (participantSets.length) throw new BackupPreferencesError(503, 'invalid_preference'); rows.push({ userId, modeJson: null, memberIds: [], updatedAt: null }); continue; }
       const fields = preference.fields;
       const modeJson = fields?.['modeJson']?.stringValue;
       const updatedAt = fields?.['updatedAt']?.timestampValue;
@@ -72,7 +97,7 @@ export async function collectBackupPreferences(uid: string, groupId: string, env
       const selected = selectedMembers(modeJson);
       const memberIds = values?.map(item => item.stringValue!) ?? selected;
       if (memberIds.length !== selected.length || memberIds.some((id, index) => id !== selected[index])) throw new BackupPreferencesError(503, 'invalid_preference');
-      rows.push({ userId, modeJson, memberIds, updatedAt: time.toISOString() });
+      rows.push({ userId, modeJson, memberIds, updatedAt: time.toISOString(), ...(participantSets.length ? { participantSets } : {}) });
     }
     if (!seen.has(uid)) throw new BackupPreferencesError(503, 'invalid_members');
     if (rows.some(row => row.memberIds.some(memberId => !seen.has(memberId)))) throw new BackupPreferencesError(503, 'invalid_preference');
