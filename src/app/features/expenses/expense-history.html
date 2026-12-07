@@ -59,10 +59,11 @@
             @for (entry of entries(); track entry.id) {
               <li [id]="'expense-' + entry.id" class="min-w-0" [class.hidden]="opened().size > 0 && !opened().has(entry.id)">
                 <details [open]="opened().has(entry.id)" (toggle)="onToggle(entry.id, $event)">
-                  <summary class="flex min-h-16 cursor-pointer items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-pop-primary">
+                  <summary class="flex min-h-16 cursor-pointer items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-pop-primary" (click)="onHistoryItemClick(entry, $event)">
                     <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl text-xl" [class]="categoryColorClass(entry.categoryColor)" aria-hidden="true">{{ entry.categoryIcon }}</span>
                     <span class="min-w-0 flex-1"><span class="block break-words font-bold">{{ entry.description }}</span><span class="block text-sm text-pop-muted">{{ displayDate(entry.date) }} · {{ categoryLabel(entry.categoryId, language(), entry.categoryLabel) }}</span><span class="block text-xs text-pop-muted">{{ text('paidBy') }} : @for (payment of entry.payments; track payment.userId; let last = $last) { {{ memberLabel(payment.userId) }}{{ last ? '' : ', ' }} }</span>@if (impact(entry); as result) { @if (result.net !== 0) { <span class="block text-xs font-bold" [class.text-emerald-700]="result.net > 0" [class.text-rose-700]="result.net < 0">{{ text(result.net > 0 ? 'impactToReceive' : 'impactToPay') }} : {{ format(result.net < 0 ? -result.net : result.net, entry.currency) }}</span> } }</span>
                     <span class="shrink-0 text-right font-extrabold text-pop-primary-dark">{{ amount(entry) }}</span>
+                    <span class="shrink-0 text-pop-primary-dark" aria-hidden="true">›</span>
                   </summary>
                   <div class="grid gap-4 border-t border-pop-border pb-4 pt-4 text-sm">
                     <p>{{ text('group') }} : {{ groupName() }} · {{ entry.currency }} · {{ displayDate(entry.date) }}</p>
@@ -108,6 +109,7 @@
                     @if (opened().has(entry.id)) { <app-comment-panel [firebaseApp]="firebaseApp" [workerUrl]="workerUrl" [user]="user" [groupId]="selectedGroupId" [expenseId]="entry.id" [memberNames]="memberNames()" [readOnly]="isReadOnly()" (changed)="commented.emit()" /> }
                   </div>
                 </details>
+                @if (!opened().size) { <button type="button" class="mb-2 min-h-9 text-xs font-bold text-pop-primary-dark underline focus-visible:outline-2 focus-visible:outline-pop-primary" (click)="openDetail(entry.id)">{{ text('showDetails') }}</button> }
               </li>
             }
           </ul>
