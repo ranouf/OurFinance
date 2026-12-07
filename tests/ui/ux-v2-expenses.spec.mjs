@@ -321,9 +321,9 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
     await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
     await expect(form.locator('[name=mobileAmount]')).toHaveValue('10.01');
     await expect(form.locator('[name=mobileDate]')).toHaveValue('2026-11-19');
-    await form.getByRole('navigation', { name: 'Modifier la dépense' }).getByRole('button', { name: 'Répartition' }).click();
+    await form.getByRole('button', { name: 'Changer la répartition' }).click();
     await expect(form.getByRole('group', { name: 'Méthode de répartition' })).toBeVisible();
-    await form.getByRole('navigation', { name: 'Modifier la dépense' }).getByRole('button', { name: 'Dépense' }).click();
+    await form.getByRole('button', { name: 'Retour' }).click();
     await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
     await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
   }
