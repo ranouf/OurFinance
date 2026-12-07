@@ -77,8 +77,9 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   readonly descriptionError = signal(false);
   readonly dateError = signal(false);
   readonly previewRows = signal<{ userId: string; amountMinor: number }[]>([]);
-  readonly splitEditorOpen = signal(false);
   readonly mobileStep = signal<'form' | 'participants' | 'split' | 'receipt'>('form');
+  readonly desktopStep = signal<'form' | 'participants' | 'split' | 'receipt'>('form');
+  private desktopSplitBefore?: { kind: ExpenseDraft['kind']; values: string[] };
   readonly receipts = signal<Receipt[]>([]);
   readonly receiptFile = signal<File | null>(null);
   readonly receiptPreviewUrl = signal('');
@@ -87,7 +88,6 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   readonly receiptError = signal('');
   readonly receiptDeleteId = signal('');
   readonly receiptSourceOpen = signal(false);
-  readonly receiptEditorOpen = signal(false);
   canRemoveReceipt(receipt: Receipt): boolean { return receipt.ownerId === this.user?.uid || this.groups.find(group => group.id === this.selectedGroupId)?.ownerId === this.user?.uid; }
   readonly mobileViewport = signal(typeof window !== 'undefined' && window.innerWidth < 1280);
   @HostListener('window:resize') onResize(): void { this.mobileViewport.set(window.innerWidth < 1280); }
@@ -163,6 +163,18 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     }
     this.mobileStep.set('form'); this.markDraft();
   }
+  openDesktopParticipants(): void { this.participantSelection.set(this.draft.rows.filter(row => row.selected).map(row => row.userId)); this.desktopStep.set('participants'); }
+  confirmDesktopParticipants(): void { this.confirmParticipants(); this.desktopStep.set('form'); }
+  openDesktopSplit(): void { this.desktopSplitBefore = { kind: this.draft.kind, values: this.draft.rows.map(row => row.value) }; this.desktopStep.set('split'); }
+  backDesktopStep(): void {
+    if (this.desktopStep() === 'split' && this.desktopSplitBefore) {
+      this.draft.kind = this.desktopSplitBefore.kind;
+      this.draft.rows.forEach((row, index) => { row.value = this.desktopSplitBefore!.values[index] ?? ''; });
+      this.previewRows.set([]); this.message.set('');
+    }
+    this.desktopSplitBefore = undefined; this.desktopStep.set('form');
+  }
+  confirmDesktopSplit(): void { this.confirmSplit(); if (this.previewRows().length) { this.desktopSplitBefore = undefined; this.desktopStep.set('form'); } }
   openSplit(): void { this.mobileStep.set('split'); }
   openReceipt(): void { this.mobileStep.set('receipt'); }
   closeReceipt(): void { this.mobileStep.set('form'); this.receiptDeleteId.set(''); }
@@ -231,8 +243,8 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     this.draftDirty.set(false);
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
-    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(false); this.mobileStep.set('form'); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
-    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.receiptSourceOpen.set(false); this.receiptEditorOpen.set(false); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
+    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.mobileStep.set('form'); this.desktopStep.set('form'); this.desktopSplitBefore = undefined; this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
+    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.receiptSourceOpen.set(false); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
