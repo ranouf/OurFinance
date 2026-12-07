@@ -203,7 +203,7 @@ Ne pas inventer dix nouveaux violets arbitraires à chaque composant. Le **corai
 | `UiDialog` / `UiPopover` / `UiTooltip` | open/close, focus trap, escape, invalid | Surface blanche, bordure discrète, ombre douce, padding régulier ; tooltip sombre bien contrasté ; QR **net** avec code scannable réel hors prototype |
 | `UiAccordion` | collapsed/expanded, single/multiple | Lignes basses à séparateur fin et chevrons cohérents |
 | `UiEmptyState` / `UiSkeleton` | no-group, no-expense, loading, error | Petite scène du bistrot ou icône, message direct, bouton violet/corail ; skeleton lavande pâle, sans grandes zones opaques |
-| `UiSuccessState` / `UiToast` | success/info/error | Confirmation en **bandeau menthe clair**, pictogramme rond vert, texte sombre, fermeture à droite |
+| `UiToast` | success/info/error | Notification temporaire avec fermeture à droite ; les confirmations intégrées aux pages utilisent `UiAlert` en variante `success` |
 | `GroupInviteDialog` / `InviteQrCode` | pending, expired, used, revoked | Modale de proportions contenues, QR sur surface blanche, lien copier/partager, vraie sécurité conforme à `docs/INVITATIONS_QR.md` ; **jamais QR factice en production** |
 
 ## 4. Guide de construction Angular — un style constant, pas une collection de wrappers

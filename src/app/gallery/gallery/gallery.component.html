@@ -335,10 +335,6 @@
     <section class="gallery-panel"><h3 class="text-sm">{{ ('gallery.pattern.chart' | translate) }}</h3><div class="mt-2"><app-ui-donut-chart [total]="demoAmount(64290)"
                                                                                                                                              [totalLabel]="('gallery.pattern.total' | translate)"
                                                                                                                                              [slices]="[{ label: ('gallery.kit.restaurant' | translate), percent: 45, amount: demoAmount(28930), color: '#6455ec' }, { label: ('gallery.kit.groceries' | translate), percent: 35, amount: demoAmount(22500), color: '#ff806d' }, { label: ('gallery.kit.travel' | translate), percent: 20, amount: demoAmount(12860), color: '#f7c85f' }]" /></div></section>
-    <section class="gallery-panel"><h3 class="text-sm">{{ ('gallery.pattern.confirmation' | translate) }}</h3><div class="mt-3"><app-ui-success-state [title]="('gallery.pattern.saved' | translate)"
-                                                                                                                                                      [message]="('gallery.pattern.savedDetail' | translate)"
-                                                                                                                                                      [dismissible]="true"
-                                                                                                                                                      [closeLabel]="('gallery.text.close' | translate)" /></div></section>
     <section id="qr"
              class="gallery-panel scroll-mt-4 lg:col-span-2"><h3 class="text-sm">{{ ('gallery.pattern.quickActions' | translate) }}</h3><div class="mt-2 grid gap-2 sm:grid-cols-3"><app-ui-quick-action [label]="('gallery.pattern.addExpense' | translate)"
                                                                                                                                                                                                          kind="add" /><app-ui-quick-action [label]="('gallery.pattern.invite' | translate)"
@@ -371,8 +367,4 @@
            class="scroll-mt-6 gallery-panel">
     <h2 class="text-xl font-extrabold">{{ ('gallery.kit.guides' | translate) }}</h2><p class="mt-2 text-sm text-pop-muted">{{ ('gallery.kit.guidesIntro' | translate) }}</p>
   </section>
-  <img class="pointer-events-none -mx-3 mt-2 w-[calc(100%+1.5rem)] max-w-none sm:-mx-5 sm:w-[calc(100%+2.5rem)] lg:-mx-6 lg:w-[calc(100%+3rem)]"
-       src="/illustrations/cafe-terrace-desktop.svg"
-       alt=""
-       aria-hidden="true" />
 </main>
