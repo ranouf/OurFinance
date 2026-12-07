@@ -1,13 +1,13 @@
 import { test, expect, login } from './fixtures.mjs';
+import { expectHeaderGroup, selectHeaderGroup } from './header-picker.mjs';
 import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 async function selectFixtureGroup(page) {
-  const picker = page.locator('header select');
   if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Famille recette/ }).click();
-  else await picker.selectOption('famille');
-  await expect(picker).toHaveValue('famille');
+  else await selectHeaderGroup(page, 'famille');
+  await expectHeaderGroup(page, 'famille');
 }
 
 test('S1 · la période confirmée survit à la navigation et le groupe reste celui du shell', async ({ page }, testInfo) => {

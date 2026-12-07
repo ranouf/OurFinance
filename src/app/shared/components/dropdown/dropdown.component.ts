@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, booleanAttribute, forwardRef, signal } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output, booleanAttribute, forwardRef, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UiIconBadge, type UiIconTone } from '../ui-icon-badge/ui-icon-badge';
 
@@ -26,13 +26,16 @@ export class DropdownComponent implements ControlValueAccessor {
   @Input() placeholder = '';
   @Input() invalid = false;
   @Input() describedBy = '';
+  @Input() label = '';
   readonly open = signal(false);
   readonly activeIndex = signal(0);
-  value = '';
+  @Input() value = '';
+  @Output() readonly selectionChange = new EventEmitter<string>();
   @Input() disabled = false;
   @Input({ transform: booleanAttribute }) required = false;
   @Input() searchable = false;
   @Input() searchLabel = 'Search options';
+  @Input() variant: 'default' | 'pill' = 'default';
   readonly searchTerm = signal('');
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -61,6 +64,7 @@ export class DropdownComponent implements ControlValueAccessor {
     if (option.disabled) return;
     this.value = option.value;
     this.onChange(option.value);
+    this.selectionChange.emit(option.value);
     this.onTouched();
     this.open.set(false);
     this.searchTerm.set('');

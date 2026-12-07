@@ -1,4 +1,10 @@
-<details class="group border-b border-pop-border py-2" [open]="expanded">
-  <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-xs font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary-dark">{{ title }}<span class="text-pop-primary-dark group-open:rotate-180" aria-hidden="true">⌄</span></summary>
+<details class="group border-b border-pop-border py-2"
+         [open]="expanded">
+  <summary class="flex min-h-8 cursor-pointer list-none items-center gap-2 text-xs font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary-dark [&::-webkit-details-marker]:hidden"><span class="min-w-0 flex-1">{{ title }}</span><svg class="size-4 shrink-0 text-pop-primary-dark motion-safe:transition-transform motion-safe:duration-200 group-open:rotate-180"
+                                                                                                                                                                                                                                                         viewBox="0 0 24 24"
+                                                                                                                                                                                                                                                         fill="none"
+                                                                                                                                                                                                                                                         stroke="currentColor"
+                                                                                                                                                                                                                                                         stroke-width="2"
+                                                                                                                                                                                                                                                         aria-hidden="true"><use href="/illustrations/lucide-actions.svg#chevron-down" /></svg></summary>
   <div class="pb-2 text-xs leading-relaxed text-pop-muted"><ng-content /></div>
 </details>

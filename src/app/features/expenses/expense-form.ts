@@ -6,6 +6,7 @@ import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbo
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiMobileSheet } from '../../shared/components/ui-mobile-sheet/ui-mobile-sheet';
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -13,15 +14,15 @@ import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { ExpenseCreateConflictError, ExpenseCreateUncertainError, ExpenseService } from '../../core/firebase/expense-service';
-import { ReceiptService, type Receipt } from '../../core/firebase/receipt-service';
+import { type Receipt, ReceiptService } from '../../core/firebase/receipt-service';
 import type { ExpenseHistoryEntry } from '../../core/firebase/expense-service';
 import { CategoryService } from '../../core/firebase/category-service';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { formatMinor, formatMinorExact, minorDigits } from '../../shared/utils/currency';
-import { categories, type CustomCategory } from '../../shared/utils/categories';
+import { type CustomCategory, categories } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale, t } from '../../shared/utils/i18n';
-import { parseMinor, prepareExpense, type ExpenseDraft } from './expense-draft';
+import { type ExpenseDraft, parseMinor, prepareExpense } from './expense-draft';
 import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback';
 import { expenseImpact } from './expense-impact';
 import { readExpenseParticipants, readExpenseSplit, rememberExpenseSplit } from './expense-split-memory';
@@ -29,7 +30,7 @@ import type { SplitMode } from '../../shared/utils/split-engine';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 
 @Component({
-  selector: 'app-expense-form', imports: [FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, FormsModule, NgTemplateOutlet],
+  selector: 'app-expense-form', imports: [FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm implements OnChanges, OnDestroy {

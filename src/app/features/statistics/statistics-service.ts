@@ -1,5 +1,5 @@
-import { calculateBalances, type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
-import { chartData, type ChartData } from './chart-data';
+import { type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type SettlementLedgerEntry, calculateBalances } from '../../shared/utils/ledger';
+import { type ChartData, chartData } from './chart-data';
 import type { SelectionUnit } from './period-range';
 
 export interface StatisticsTotals {

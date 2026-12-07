@@ -4,6 +4,7 @@ import { DropdownComponent, type DropdownOption } from '../../shared/components/
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiListItem } from '../../shared/components/ui-list-item/ui-list-item';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -12,11 +13,11 @@ import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { CategoryService } from '../../core/firebase/category-service';
-import { ExpenseService, type ExpenseHistoryEntry } from '../../core/firebase/expense-service';
+import { type ExpenseHistoryEntry, ExpenseService } from '../../core/firebase/expense-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { formatMinor } from '../../shared/utils/currency';
-import { categories, categoryColorClass, type CategoryDefinition } from '../../shared/utils/categories';
+import { type CategoryDefinition, categories, categoryColorClass } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale, usesSingular } from '../../shared/utils/i18n';
 import { CommentPanel } from './comment-panel';
@@ -28,7 +29,7 @@ import { parseMinor } from './expense-draft';
 
 @Component({
   selector: 'app-expense-history',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule, ReceiptPanel, CommentPanel],
+  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, UiListItem, FormsModule, ReceiptPanel, CommentPanel],
   templateUrl: './expense-history.html',
 })
 export class ExpenseHistory implements OnChanges {
@@ -103,6 +104,11 @@ export class ExpenseHistory implements OnChanges {
 
   amount(entry: ExpenseHistoryEntry): string { return this.format(entry.amountMinor, entry.currency); }
   impact(entry: ExpenseHistoryEntry): ReturnType<typeof recordedExpenseImpact> { return recordedExpenseImpact(entry, this.user?.uid ?? ''); }
+  listImpact(entry: ExpenseHistoryEntry): { label: string; amount: string; positive: boolean } | undefined {
+    const net = this.impact(entry).net;
+    return net ? { label: this.text(net > 0 ? 'impactToReceive' : 'impactToPay'), amount: this.format(Math.abs(net), entry.currency), positive: net > 0 } : undefined;
+  }
+  paymentLabels(entry: ExpenseHistoryEntry): string { return `${this.text('paidBy')} : ${entry.payments.map(payment => this.memberLabel(payment.userId)).join(', ')}`; }
   format(amountMinor: number, currency: string): string { return formatMinor(amountMinor, currency, locale()); }
   displayDate(date: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)); }
   categoryDropdownOptions(): DropdownOption[] { return categoryDropdownOptions(this.categoryOptions(), category => categoryLabel(category.id, language(), category.label), this.text('allCategories')); }

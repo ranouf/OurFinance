@@ -8,10 +8,10 @@ import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
-import { ActivityService, type ActivityEntry } from '../../core/firebase/activity-service';
+import { type ActivityEntry, ActivityService } from '../../core/firebase/activity-service';
 import type { Group } from '../../core/firebase/group-model';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
-import { locale, t, type MessageKey } from '../../shared/utils/i18n';
+import { type MessageKey, locale, t } from '../../shared/utils/i18n';
 import { activityGroupForChange } from './activity-group';
 import { formatActivityDate } from './activity-date';
 
