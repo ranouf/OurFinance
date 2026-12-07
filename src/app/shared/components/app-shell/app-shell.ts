@@ -145,6 +145,7 @@ export class AppShell implements OnDestroy {
   @Input() firebaseApp?: FirebaseApp;
   @Input() workerUrl = '';
   @Input() memberNames: Readonly<Record<string, string>> = {};
+  @Input() userId = '';
   @Input() selectedGroupId = '';
   @Input() showExpenseSearch = true;
   @Input() compactGroupsHeader = false;
@@ -185,9 +186,7 @@ export class AppShell implements OnDestroy {
     try {
       const { ExpenseService } = await import('../../../core/firebase/expense-service');
       const { loadSearchableMemberProfiles } = await import('../../../core/firebase/member-search-service');
-      const { formatMinorExact } = await import('../../utils/currency');
-      const { categoryColorClass } = await import('../../utils/categories');
-      const { locale } = await import('../../utils/i18n');
+      const { searchExpenseOption } = await import('./search-expense-option');
       const service = new ExpenseService(this.firebaseApp!, this.workerUrl);
       const matches: ExpenseHistoryEntry[] = [];
       let after: Awaited<ReturnType<ExpenseService['history']>>['last'];
@@ -198,14 +197,7 @@ export class AppShell implements OnDestroy {
         after = page.last;
         hasMore = page.hasMore && !!after;
       }
-      if (request === this.searchRequest && groupId === this.selectedGroupId) this.searchOptions.set(matches.map(entry => ({
-        id: entry.id,
-        title: entry.description,
-        detail: entry.allocations.map(part => `${this.memberNames[part.userId] || t('otherMember')} ${entry.amountMinor ? Math.round(part.amountMinor * 100 / entry.amountMinor) : 0} %`).join(' · '),
-        amount: formatMinorExact(BigInt(entry.amountMinor), entry.currency, locale()),
-        icon: entry.categoryIcon,
-        iconClass: categoryColorClass(entry.categoryColor),
-      })));
+      if (request === this.searchRequest && groupId === this.selectedGroupId) this.searchOptions.set(matches.map(entry => searchExpenseOption(entry, this.memberNames, this.userId)));
       if (request === this.searchRequest) this.searchBusy.set(false);
       if (!this.memberCache) {
         const lists = await Promise.all(this.groups.map(async group => (await loadSearchableMemberProfiles(this.firebaseApp!, group.id).catch(() => [])).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))));

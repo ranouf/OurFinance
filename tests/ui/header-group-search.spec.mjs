@@ -28,6 +28,8 @@ test('la recherche suggère les dépenses et explique les résultats vides', asy
   await expect(results.locator('strong').filter({ hasText: 'Repas' })).toBeVisible();
   await expect(results).toContainText('10,01');
   await expect(results).toContainText('%');
+  await expect(results.getByRole('button', { name: /Repas de recette/ })).toContainText(/\d+,\d{2}\s*\$/);
+  await expect(results.getByRole('button', { name: /Repas de recette/ })).toContainText(/À recevoir pour cette dépense\s*:\s*5,00/);
   await results.getByRole('button', { name: /Repas de recette/ }).click();
   await expect(page).toHaveURL(/\/expenses\?.*expense=/);
   await page.goto('/dashboard');
