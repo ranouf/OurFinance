@@ -57,6 +57,11 @@ export class ExpenseHistory implements OnChanges {
   readonly deleteBusy = signal(false);
   readonly usesSingular = usesSingular;
   readonly text = expenseText;
+  onHistoryItemClick(entry: ExpenseHistoryEntry, event: MouseEvent): void {
+    if (this.isReadOnly() || entry.createdBy !== this.user?.uid || !entry.splitMode) return;
+    event.preventDefault();
+    this.editRequested.emit({ groupId: this.selectedGroupId, entry });
+  }
   readonly displayMessage = expenseMessage;
   readonly categoryLabel = categoryLabel;
   readonly language = language;
@@ -109,6 +114,12 @@ export class ExpenseHistory implements OnChanges {
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
   groupName(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.name ?? ''; }
   isReadOnly(): boolean { return this.readOnly || this.groups.find(group => group.id === this.selectedGroupId)?.status === 'archived'; }
+  openDetail(expenseId: string): void {
+    this.detailScrollY = window.scrollY;
+    this.detailTrigger = document.querySelector<HTMLElement>(`#expense-${CSS.escape(expenseId)} summary`) ?? undefined;
+    this.opened.set(new Set([expenseId]));
+    this.detailChange.emit(true);
+  }
   onToggle(expenseId: string, event: Event): void {
     const details = event.target as HTMLDetailsElement;
     if (details.open && !this.opened().has(expenseId)) {

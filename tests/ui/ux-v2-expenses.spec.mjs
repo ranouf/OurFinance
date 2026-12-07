@@ -271,7 +271,7 @@ test('D3 · le détail distingue l’impact de l’opération du solde global', 
   const history = page.locator('app-expense-history');
   await history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' }).fill('Repas');
   await history.getByRole('button', { name: 'Rechercher', exact: true }).click();
-  await history.getByText('Repas de recette').click();
+  await history.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   await expect(history.getByRole('button', { name: 'Historique des dépenses' })).toBeVisible();
   await expect(history.locator('#expense-repas').getByText(/Groupe : Famille recette · CAD/)).toBeVisible();
   await expect(history.getByRole('searchbox', { name: 'Rechercher dans tout l’historique' })).toBeHidden();
@@ -292,7 +292,7 @@ test('D3 · fermer le détail rend le focus à la dépense sélectionnée', asyn
   await login(page);
   await page.goto('/expenses');
   const row = page.locator('#expense-repas summary');
-  await row.click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   await expect(page.getByRole('button', { name: /Historique des dépenses/ })).toBeVisible();
   await page.getByRole('button', { name: /Historique des dépenses/ }).click();
   await expect(row).toBeFocused();
@@ -303,26 +303,30 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
   await login(page);
   await page.goto('/expenses');
   await page.locator('#expense-repas summary').click();
-  await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
   const form = page.locator('app-expense-form');
-  await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toBeVisible();
-  if ((page.viewportSize()?.width ?? 0) < 1280) {
+  const mobile = (page.viewportSize()?.width ?? 0) < 1280;
+  await expect(form.getByRole(mobile ? 'dialog' : 'region', { name: 'Modifier la dépense' })).toBeVisible();
+  if (mobile) {
     const editor = form.locator('section[aria-label="Modifier la dépense"]');
     const bounds = await editor.boundingBox();
     const navigation = await page.getByRole('navigation', { name: 'Navigation principale' }).boundingBox();
     expect(bounds && navigation).toBeTruthy();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(navigation.y + 1);
     await expect(editor.getByRole('button', { name: 'Enregistrer les modifications' })).toBeVisible();
+    await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
+    await expect(form.locator('[name=mobileAmount]')).toHaveValue('10.01');
+    await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
+    await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
+  } else {
+    await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
+    await expect(form.locator('[name=mobileAmount]')).toHaveValue('10.01');
+    await expect(form.locator('[name=mobileDate]')).toHaveValue('2026-11-19');
+    await form.getByRole('navigation', { name: 'Modifier la dépense' }).getByRole('button', { name: 'Répartition' }).click();
+    await expect(form.getByRole('group', { name: 'Méthode de répartition' })).toBeVisible();
+    await form.getByRole('navigation', { name: 'Modifier la dépense' }).getByRole('button', { name: 'Dépense' }).click();
+    await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
+    await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
   }
-  await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
-  await expect(form.locator('[name=amount]')).toHaveValue('10.01');
-  await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
-  await expect(form.getByText('Répartition enregistrée')).toBeVisible();
-  await expect(form.getByRole('group', { name: 'Répartition' }).getByRole('checkbox', { name: 'Moi' })).toBeChecked();
-  await expect(form.getByRole('group', { name: 'Répartition' }).getByRole('checkbox', { name: /Autre membre/ })).toBeChecked();
-  const split = form.getByRole('region', { name: 'Répartition proposée' });
-  await expect(split.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
-  await expect(split.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
 });
 
 test('D3 · enregistrer une édition conserve le groupe et les parts affichées', async ({ page }) => {
@@ -334,10 +338,13 @@ test('D3 · enregistrer une édition conserve le groupe et les parts affichées'
   await login(page);
   await page.goto('/expenses');
   await page.locator('#expense-repas summary').click();
-  await page.locator('#expense-repas').getByRole('button', { name: 'Modifier', exact: true }).click();
   const form = page.locator('app-expense-form');
-  await form.locator('[name=description]').fill('Repas de recette modifié');
+  const descriptionInput = form.locator('[name=mobileDescription]');
+  await expect(descriptionInput).toHaveValue('Repas de recette');
+  await descriptionInput.fill('Repas de recette modifié');
+  await expect(descriptionInput).toHaveValue('Repas de recette modifié');
   await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect(form.getByRole('dialog', { name: 'Modifier la dépense' })).toHaveCount(0);
   await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toHaveCount(0);
   expect(requests).toHaveLength(1);
   expect(requests[0].method).toBe('PATCH');
@@ -395,10 +402,10 @@ test('D3 · une édition passe par le Worker et persiste dans Firestore émulé'
     await login(page);
     await page.goto('/expenses');
     const row = page.locator(`#expense-${id}`);
-    await row.locator('summary').click();
+    await row.getByRole('button', { name: 'Voir les détails' }).click();
     await row.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.locator('app-expense-form');
-    await form.locator('[name=description]').fill('Édition persistée');
+    await form.locator('[name=mobileDescription]').fill('Édition persistée');
     const responsePromise = page.waitForResponse(response => response.url().endsWith(`/groups/famille/expenses/${id}`) && response.request().method() === 'PATCH');
     await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
     const response = await responsePromise;
@@ -416,7 +423,7 @@ test('D3 · un membre non auteur ne voit pas les actions de modification', async
   await login(page, 'alex@example.invalid');
   await page.goto('/expenses');
   const row = page.locator('#expense-repas');
-  await row.locator('summary').click();
+  await row.getByRole('button', { name: 'Voir les détails' }).click();
   await expect(row.getByText('Repas de recette')).toBeVisible();
   await expect(row.getByRole('button', { name: 'Modifier', exact: true })).toHaveCount(0);
   await expect(row.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
@@ -445,7 +452,7 @@ test('D3 · la suppression exige confirmation puis actualise l’historique', as
     await page.goto('/expenses');
     const row = page.locator(`#expense-${id}`);
     await expect(row.getByText('Suppression fictive')).toBeVisible();
-    await row.locator('summary').click();
+    await row.getByRole('button', { name: 'Voir les détails' }).click();
     await row.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(row.getByText('Retirer cette dépense des soldes et de l’historique ?')).toBeVisible();
     await row.getByRole('button', { name: 'Annuler' }).click();
@@ -474,6 +481,7 @@ test('D2 · une réponse perdue conserve la saisie et réutilise la clé de cré
   const description = form.locator(mobile ? '[name=mobileDescription]' : '[name=description]');
   const amount = form.locator(mobile ? '[name=mobileAmount]' : '[name=amount]');
   const submit = form.getByRole('button', { name: mobile ? 'Ajouter la dépense' : 'Enregistrer la dépense' });
+  await expect(form.getByText('Moi', { exact: true }).first()).toBeVisible();
   await description.fill('Dépense fictive à reprendre');
   await amount.fill('10.00');
   await submit.click();
@@ -520,7 +528,7 @@ test('D3 · un commentaire en échec garde le texte et reprend avec la même cl�
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const comments = page.locator('app-comment-panel');
   const draft = comments.locator('textarea[name=commentText]');
   await draft.fill('Merci pour ce dîner fictif.');
@@ -545,7 +553,7 @@ test('R1 · les métadonnées GPS d’une image ne sont pas envoyées au Worker'
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const receipts = page.locator('app-receipt-panel');
   const clean = Buffer.from((await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -579,7 +587,7 @@ test('R1 · un JPEG réencodé ne transmet aucun profil ICC au Worker', async ({
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const receipts = page.locator('app-receipt-panel');
   const source = Buffer.from((await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -608,7 +616,7 @@ test('R1 · une réponse de reçu perdue vérifie la liste avant de réessayer',
   });
   await login(page);
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
   const receipts = page.locator('app-receipt-panel');
   const png = Buffer.from((await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -651,7 +659,7 @@ test('R1 · un reçu lu tardivement ne réapparaît pas après changement de gro
     });
     await login(page);
     await page.goto('/expenses');
-    await page.locator('#expense-repas summary').click();
+    await page.locator('#expense-repas').getByRole('button', { name: 'Voir les détails' }).click();
     const receipts = page.locator('app-receipt-panel');
     await expect(receipts.getByRole('button', { name: 'Voir' })).toBeVisible();
     await receipts.getByRole('button', { name: 'Voir' }).click();
