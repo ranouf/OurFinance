@@ -1,4 +1,5 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { Component, Input, OnChanges, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -12,7 +13,7 @@ import { balancesText } from './balances-text';
 
 @Component({
   selector: 'app-balance-summary',
-  imports: [UiAlert],
+  imports: [UiAlert, UiSection],
   templateUrl: './balance-summary.html',
   styleUrl: './balance-summary.css',
 })

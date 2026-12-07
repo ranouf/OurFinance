@@ -47,10 +47,10 @@
         } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
       }
     </div>
-    @if (showEditor() && !isDesktop()) { <div class="fixed inset-x-0 top-0 bottom-[4.3rem] z-40 bg-pop-text/40 lg:bottom-0 xl:hidden"
-                                              aria-hidden="true"
-                                              (click)="requestCloseEditor()"></div> }
-    @if (showEditor() && !isDesktop()) {
+    @if (showEditor() && !isDesktop() && app.groups().length && app.selectedGroupId()) { <div class="fixed inset-x-0 top-0 bottom-[4.3rem] z-40 bg-pop-text/40 lg:bottom-0 xl:hidden"
+                                                                                              aria-hidden="true"
+                                                                                              (click)="requestCloseEditor()"></div> }
+    @if (showEditor() && !isDesktop() && app.groups().length && app.selectedGroupId()) {
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) { <app-expense-form id="expense-editor"
                                                                                               [groups]="app.groups()"
                                                                                               [preferredGroupId]="app.selectedGroupId()"

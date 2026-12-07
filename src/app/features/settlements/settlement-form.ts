@@ -4,6 +4,7 @@ import { UiControlDirective } from '../../shared/components/ui-field/ui-control.
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
@@ -21,7 +22,7 @@ import { settlementMessage, settlementText } from './settlement-text';
 
 @Component({
   selector: 'app-settlement-form',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, ControlErrorsComponent, UiAlert, UiButton, FormsModule],
+  imports: [FieldComponent, DropdownComponent, UiControlDirective, ControlErrorsComponent, UiAlert, UiButton, UiSection, FormsModule],
   templateUrl: './settlement-form.html',
 })
 export class SettlementForm implements OnChanges {

@@ -2,7 +2,6 @@
   @if (viewForm()) { <a class="flex min-h-11 items-center font-bold text-pop-primary-dark lg:hidden"
                         routerLink="/balances">← {{ text('back') }}</a> }
   <header [class.mobile-hidden]="viewForm()">
-    @if (app.selectedGroup(); as group) { <p class="text-sm font-bold text-pop-muted">{{ group.name }} · {{ group.currency }}</p> }
     <h1 class="text-3xl font-black">{{ text('title') }}</h1>
     <p class="mt-1 text-pop-muted">{{ text('intro') }}</p>
   </header>

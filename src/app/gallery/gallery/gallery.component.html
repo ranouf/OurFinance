@@ -34,9 +34,9 @@
                                                                                                       [block]="true">@switch (variant) { @case ('primary') { {{ 'gallery.text.primary' | translate }} } @case ('coral') { {{ 'gallery.kit.action' | translate }} } @case ('secondary') { {{ 'gallery.text.secondary' | translate }} } @case ('outline') { {{ 'gallery.kit.outline' | translate }} } @case ('ghost') { {{ 'gallery.kit.ghost' | translate }} } @case ('danger') { {{ 'gallery.text.danger' | translate }} } }</app-ui-button></div>
           }
         </div>
-      </div>
-      <div class="gallery-panel"><h3 class="text-sm">{{ ('gallery.text.buttons' | translate) }} — {{ ('gallery.text.disabled' | translate) }}</h3>
-        <div class="mt-2 flex flex-wrap gap-2"><app-ui-button [disabled]="true">{{ ('gallery.text.disabled' | translate) }}</app-ui-button><app-ui-button [loading]="true">{{ ('gallery.text.loading' | translate) }}</app-ui-button></div>
+        <div class="mt-4 border-t border-pop-border pt-3"><h4 class="text-xs font-bold">{{ ('gallery.text.states' | translate) }}</h4><div class="mt-2 flex flex-wrap gap-2"><app-ui-button variant="primary"
+                                                                                                                                                                                            [disabled]="true">{{ ('gallery.text.disabled' | translate) }}</app-ui-button><app-ui-button variant="primary"
+                                                                                                                                                                                                                                                                                        [loading]="true">{{ ('gallery.text.loading' | translate) }}</app-ui-button></div></div>
       </div>
       <div id="badges"
            class="gallery-panel scroll-mt-4"
@@ -244,9 +244,9 @@
                                                                         type="time"
                                                                         [formControl]="timeControl" /></app-field>
       <app-field controlId="demo-select"
-                 [label]="('gallery.form.select' | translate)"><app-select controlId="demo-select"
-                                                                           [formControl]="selectControl"
-                                                                           [options]="[{ value: 'cad', label: 'CAD' }, { value: 'eur', label: 'EUR' }, { value: 'jpy', label: 'JPY' }]" /></app-field>
+                 [label]="('gallery.form.select' | translate)"><app-dropdown controlId="demo-select"
+                                                                             [formControl]="selectControl"
+                                                                             [options]="[{ value: 'cad', label: 'CAD' }, { value: 'eur', label: 'EUR' }, { value: 'jpy', label: 'JPY' }]" /></app-field>
       <app-field controlId="demo-category-error"
                  [label]="('gallery.demo.errorCategory' | translate)"><app-dropdown controlId="demo-category-error"
                                                                                     [formControl]="selectorErrorCategory"
@@ -361,6 +361,14 @@
   <section id="responsive"
            class="scroll-mt-6 gallery-panel">
     <h2 class="text-xl font-extrabold">{{ ('gallery.kit.responsive' | translate) }}</h2><p class="mt-2 text-sm text-pop-muted">{{ ('gallery.kit.responsiveIntro' | translate) }}</p>
+  </section>
+
+  <section id="autocomplete-demo"
+           class="scroll-mt-6 gallery-panel">
+    <h2 class="text-xl font-extrabold">{{ t('searchAll') }} · {{ t('navExpenses') }}, {{ t('navGroups') }}, {{ t('searchParticipants') }}</h2>
+    <div class="mt-3 max-w-72"><app-ui-autocomplete [label]="t('searchAll')"
+                                                    [moreLabel]="t('viewMore')"
+                                                    [sections]="searchDemoSections()" /></div>
   </section>
 
   <section id="guides"

@@ -1,5 +1,6 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { Component, Input, OnChanges, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -11,7 +12,7 @@ import { locale, t } from '../../shared/utils/i18n';
 
 @Component({
   selector: 'app-settlement-history',
-  imports: [UiAlert, UiButton],
+  imports: [UiAlert, UiButton, UiSection],
   templateUrl: './settlement-history.html',
 })
 export class SettlementHistory implements OnChanges {

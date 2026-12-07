@@ -14,10 +14,10 @@
   }
 </section>
 <div class="balance-left">
-<section class="balance-debts rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7"
-         [attr.aria-label]="text('whoOwes')">
-  <h2 class="text-2xl font-extrabold tracking-tight">{{ text('whoOwes') }}</h2>
-  <p class="mt-1 text-sm text-pop-muted">{{ t('balanceIntro') }}</p>
+<app-ui-section [title]="text('whoOwes')"
+                [description]="t('balanceIntro')"
+                size="large"
+                contentGap="none">
   @if (selectedGroupId) {
     @if (transfers().length) {
       <ul class="balance-transfer-list mt-5">
@@ -39,6 +39,6 @@
     @if (incompleteCount()) { <p class="mt-3 text-sm text-amber-800">{{ incompleteCount() }} {{ t('unknownShares') }}</p> }
   }
   @if (message()) { <div class="mt-4"><app-ui-alert variant="error" >{{ message() }}</app-ui-alert></div> }
-</section>
+</app-ui-section>
 <ng-content />
 </div>

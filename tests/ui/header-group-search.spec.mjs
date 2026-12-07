@@ -1,0 +1,103 @@
+import { test, expect, login } from './fixtures.mjs';
+
+test('la carte Mes groupes ouvre le détail du groupe', async ({ page }) => {
+  await login(page);
+  await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
+  await expect(page).toHaveURL(/\/groups\?group=famille&view=detail/);
+  await expect(page.locator('#group-detail')).toBeVisible();
+  await expect(page.locator('#group-detail')).toContainText('Famille recette');
+});
+
+test('le sélecteur générique change de groupe dans l’en-tête', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  const picker = page.locator('#header-group');
+  await expect(picker).toContainText('Famille recette · CAD');
+  await picker.click();
+  await page.locator('#header-group-listbox').getByRole('option', { name: /Voyage recette/ }).click();
+  await expect(picker).toContainText('Voyage recette · EUR');
+});
+
+test('la recherche suggère les dépenses et explique les résultats vides', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  const search = page.locator('#global-expense-search');
+  await search.fill('Repas');
+  const results = page.locator('#global-expense-results');
+  await expect(results.getByRole('button', { name: /Repas de recette/ })).toBeVisible();
+  await expect(results.locator('strong').filter({ hasText: 'Repas' })).toBeVisible();
+  await expect(results).toContainText('10,01');
+  await expect(results).toContainText('%');
+  await results.getByRole('button', { name: /Repas de recette/ }).click();
+  await expect(page).toHaveURL(/\/expenses\?.*expense=/);
+  await page.goto('/dashboard');
+  await page.locator('#global-expense-search').fill('aucune-depense-fictive-xyz');
+  await expect(page.locator('#global-expense-results')).toContainText('Aucune dépense trouvée.', { timeout: 15000 });
+});
+
+test('la recherche regroupe les résultats et Voir plus conserve le filtre sur la page des groupes', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  await page.locator('#global-expense-search').fill('recette');
+  const results = page.locator('#global-expense-results');
+  await expect(results.locator('summary')).toHaveCount(3);
+  await expect(results.locator('summary').nth(0)).toContainText(/Dépenses \(\d+\)/);
+  await expect(results.locator('summary').nth(1)).toContainText('Groupes (2)');
+  await expect(results.locator('summary').nth(2)).toContainText(/Participants \(\d+\)/);
+  await expect(results.getByRole('button', { name: /Famille recette/ })).toBeVisible();
+  await results.locator('details').nth(1).getByRole('button', { name: /Voir plus/ }).click();
+  await expect(page).toHaveURL(/\/groups\?search=recette/);
+  await expect(page.locator('#groups-search')).toHaveValue('recette');
+  await expect(page.locator('#group-card-famille')).toBeVisible();
+  await expect(page.locator('#group-card-voyage')).toBeVisible();
+});
+
+test('Voir plus des participants ouvre leur recherche avec le terme conservé', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  await page.locator('#global-expense-search').fill('Camille');
+  const participants = page.locator('#global-expense-results details').nth(2);
+  await expect(participants.locator('summary')).toContainText(/Participants \([1-9]\d*\)/);
+  await participants.getByRole('button', { name: /Voir plus/ }).click();
+  await expect(page).toHaveURL(/\/groups\?search=Camille&view=members/);
+  await expect(page.locator('#groups-search')).toHaveValue('Camille');
+  await expect(page.getByRole('heading', { name: /Participants \([1-9]\d*\)/ })).toBeVisible();
+});
+
+test('Voir plus des dépenses ouvre leur historique avec la recherche préremplie', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  await page.locator('#global-expense-search').fill('Repas');
+  const expenses = page.locator('#global-expense-results details').first();
+  await expect(expenses.locator('summary')).toContainText('Dépenses (1)');
+  await expenses.getByRole('button', { name: /Voir plus/ }).click();
+  await expect(page).toHaveURL(/\/expenses\?group=famille&search=Repas/);
+  await expect(page.getByPlaceholder('Rechercher une dépense')).toHaveValue('Repas');
+});
+
+test('les accordéons se replient et un groupe trouvé ouvre sa page', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  await page.locator('#global-expense-search').fill('Famille');
+  const results = page.locator('#global-expense-results');
+  const groups = results.locator('details').nth(1);
+  await expect(groups.locator('summary')).toContainText('Groupes (1)');
+  await groups.locator('summary').click();
+  await expect(groups).not.toHaveAttribute('open', '');
+  await groups.locator('summary').click();
+  await expect(groups).toHaveAttribute('open', '');
+  await groups.getByRole('button', { name: /Famille recette/ }).click();
+  await expect(page).toHaveURL(/\/groups\?group=famille&view=detail/);
+  await expect(page.locator('#group-detail')).toBeVisible();
+});
+
+test('un participant trouvé ouvre les membres de son groupe', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await login(page);
+  await page.locator('#global-expense-search').fill('Alex');
+  const participants = page.locator('#global-expense-results details').nth(2);
+  await expect(participants.locator('summary')).toContainText('Participants (1)');
+  await participants.getByRole('button', { name: /Alex/ }).click();
+  await expect(page).toHaveURL(/\/groups\?group=famille&view=detail&tab=members/);
+  await expect(page.locator('#group-detail')).toBeVisible();
+});
