@@ -248,15 +248,18 @@ test('D2 · plusieurs payeurs doivent couvrir exactement le montant', async ({ p
   await secondPayment.fill('6.00');
   await expect(form.getByText(/Paiements restants\s*:\s*0,01/)).toBeVisible();
   await expect(form.getByText(/fractions de centime/)).toBeVisible();
-  await form.getByRole('button', { name: 'Modifier les parts' }).click();
-  await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
+  await form.getByRole('button', { name: 'Changer la répartition' }).click();
+  await expect(form.locator('[name=description]')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Valider la répartition' }).click();
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toBeVisible();
-  await expect(form.getByRole('list', { name: 'Parts calculées' })).toHaveCount(0);
+  await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
+  await form.getByRole('button', { name: 'Retour' }).click();
   await secondPayment.fill('6.01');
   await expect(form.getByText('Paiements équilibrés')).toBeVisible();
-  await form.getByRole('button', { name: 'Calculer les parts' }).first().click();
+  await form.getByRole('button', { name: 'Changer la répartition' }).click();
+  await form.getByRole('button', { name: 'Valider la répartition' }).click();
   await expect(form.getByText('La somme des paiements doit égaler le montant.')).toHaveCount(0);
-  await expect(form.getByRole('list', { name: 'Parts calculées' }).getByRole('listitem')).toHaveCount(2);
+  await expect(form.locator('[name=description]')).toBeVisible();
   await expect(form.getByRole('region', { name: 'Impact de cette dépense' }).getByText('4,00 $')).toBeVisible();
   await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(form.locator('[name=description]')).toHaveValue('');
@@ -322,7 +325,9 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
     await expect(form.locator('[name=amount]')).toHaveValue('10.01');
     await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
     await form.getByRole('button', { name: 'Changer la répartition' }).click();
-    await expect(form.getByRole('group', { name: 'Répartition' })).toBeVisible();
+    await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
+    await expect(form.locator('[name=description]')).toHaveCount(0);
+    await form.getByRole('button', { name: 'Retour' }).click();
     await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
     await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
   }
