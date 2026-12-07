@@ -14,17 +14,17 @@
     @if (app.groups().length) {
       <div class="balance-layout">
         <div class="balance-overview">
-          <app-balance-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()">
+          <app-balance-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()" [selectedRecipientId]="selectedDebt()?.toUserId ?? ''" (repayRequested)="selectDebt($event)">
             @if (app.workerUrl) { <app-settlement-history class="balance-history" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [revision]="app.settlementRevision()" /> }
           </app-balance-summary>
         </div>
         @if (app.workerUrl) {
-          @if (isDesktop()) { <div id="settlement-form"><app-settlement-form [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (saved)="app.onSettlementSaved()" /></div> }
+          @if (isDesktop()) { <div id="settlement-form"><app-settlement-form [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [prefillRecipientId]="selectedDebt()?.toUserId ?? ''" [prefillAmountMinor]="selectedDebt()?.amountMinor" (saved)="onSettlementSaved()" /></div> }
         } @else { <app-ui-alert variant="info" class="mt-6">{{ text('unavailable') }}</app-ui-alert> }
       </div>
     } @else { <app-ui-alert variant="info" class="mt-5">{{ text('noGroup') }}</app-ui-alert> }
   }
 </main>
 <dialog #settlementDialog class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-5.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white p-0 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,40rem)] sm:rounded-3xl sm:bg-pop-background sm:p-4 lg:hidden" [attr.aria-label]="settlementText('title')" (cancel)="onFormCancel($event)">
-  @if (viewForm() && !isDesktop()) { @if (app.firebaseApp && app.auth?.user() && app.workerUrl; as workerUrl) { <app-settlement-form class="block h-full [&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:shadow-none sm:[&>section]:rounded-3xl" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="app.auth?.user()!" [firebaseApp]="app.firebaseApp" [workerUrl]="workerUrl" [showClose]="true" (closeRequested)="closeForm()" (saved)="app.onSettlementSaved(); closeForm()" /> } }
+  @if (viewForm() && !isDesktop()) { @if (app.firebaseApp && app.auth?.user() && app.workerUrl; as workerUrl) { <app-settlement-form class="block h-full [&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:shadow-none sm:[&>section]:rounded-3xl" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [memberNames]="app.dashboardMemberNames()" [user]="app.auth?.user()!" [firebaseApp]="app.firebaseApp" [workerUrl]="workerUrl" [prefillRecipientId]="selectedDebt()?.toUserId ?? ''" [prefillAmountMinor]="selectedDebt()?.amountMinor" [showClose]="true" (closeRequested)="closeForm()" (saved)="onSettlementSaved(); closeForm()" /> } }
 </dialog>

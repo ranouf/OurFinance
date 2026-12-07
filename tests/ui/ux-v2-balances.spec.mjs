@@ -112,6 +112,8 @@ test('B2 · le remboursement mobile ouvre un popup et prévisualise le paiement'
   await form.getByRole('option').last().click();
   await form.locator('[name=settlementAmount]').fill('2,50');
   await expect(form.getByText('Avant de confirmer')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(form.locator('[name=settlementAmount]')).toHaveValue(amount.replace(/[^\d,.-]/g, ''));
   await expect(form.getByText('Cet enregistrement ne transfère pas d’argent.')).toHaveCount(0);
   if (process.env.PR6_CAPTURE_DIR) {
     await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
@@ -129,6 +131,30 @@ test('B2 · fermer le popup de remboursement revient aux soldes', async ({ page 
   await expect(popup).toBeHidden();
   await expect(page).toHaveURL(/\/balances$/);
   await expect(page.locator('app-balance-summary')).toBeVisible();
+});
+
+test('B2 · cliquer une dette préremplit le remboursement sans case de sélection', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'desktop'].includes(testInfo.project.name), 'Rendu mobile et desktop');
+  await login(page, 'alex@example.invalid');
+  await page.goto('/balances');
+  const summary = page.locator('app-balance-summary');
+  const debt = summary.locator('.balance-transfer-action').first();
+  await expect(debt).toBeVisible();
+  await expect(summary.locator('input[type=checkbox], input[type=radio]')).toHaveCount(0);
+  const amount = (await debt.locator('strong').innerText()).trim();
+  await debt.click();
+  await expect(debt).toHaveClass(/balance-transfer-active/);
+  if (testInfo.project.name === 'mobile') await expect(page.getByRole('dialog', { name: 'Déclarer un remboursement' })).toBeVisible();
+  const form = page.locator('app-settlement-form');
+  await expect(form.locator('[name=settlementAmount]')).toHaveValue(amount.replace(/[^\d,.-]/g, ''));
+  await expect(form.locator('#settlement-recipient')).not.toContainText('Choisir un membre');
+  await expect(form.getByText('Avant de confirmer')).toBeVisible();
+  const frieze = page.locator('.pop-footer-frieze');
+  await expect(frieze).toHaveCSS('position', 'fixed');
+  if (process.env.PR6_CAPTURE_DIR) {
+    await mkdir(process.env.PR6_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR6_CAPTURE_DIR, `balances-selected-${testInfo.project.name}.png`), fullPage: true });
+  }
 });
 
 test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus que la suggestion', async ({ page }, testInfo) => {
