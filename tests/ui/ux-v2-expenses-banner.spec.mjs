@@ -27,6 +27,14 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
     await mkdir(process.env.EXPENSE_BANNER_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expenses-${testInfo.project.name}.png`) });
   }
+  await page.getByText('Plus de filtres', { exact: true }).click();
+  await expect(page.locator('[name=historyFrom]')).toBeVisible();
+  await expect(page.locator('[name=historyTo]')).toBeVisible();
+  await expect(page.locator('#history-participant')).toBeVisible();
+  if (process.env.EXPENSE_BANNER_CAPTURE_DIR) {
+    if (testInfo.project.name === 'mobile') await page.evaluate(() => window.scrollBy(0, 140));
+    await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, `expenses-filters-open-${testInfo.project.name}.png`) });
+  }
   if (testInfo.project.name !== 'desktop') {
     await expect(page.getByRole('button', { name: 'Ajouter une dépense' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Actions rapides' }).click();
@@ -34,6 +42,12 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
     const popup = page.getByRole('dialog', { name: 'Ajouter une dépense' });
     await expect(popup).toBeVisible();
     await expect(popup.locator('[name=mobileAmount]')).toBeVisible();
+    await expect(popup.getByText('Montant à préciser')).toHaveCount(0);
+    await expect(popup.locator('li strong.text-pop-muted')).toHaveCount(2);
+    await expect(popup.locator('li strong.text-pop-muted')).toHaveText(['—', '—']);
+    if (process.env.EXPENSE_BANNER_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.EXPENSE_BANNER_CAPTURE_DIR, 'expense-popup-neutral-mobile.png') });
+    await popup.locator('[name=mobileAmount]').fill('100');
+    await expect(popup.locator('li strong.text-emerald-700')).toHaveCount(2);
     await expect(art).toHaveCount(1);
     if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
       const bounds = await popup.boundingBox();
