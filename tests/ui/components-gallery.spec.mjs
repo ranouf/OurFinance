@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { join } from 'node:path';
 
-test('La galerie montre chaque variante du bouton sur mobile et desktop', async ({ page }, testInfo) => {
+test('La galerie montre chaque variante du bouton sur mobile et desktop', async ({
+  page,
+}, testInfo) => {
   await page.goto('/ui/components');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const variants = ['primary', 'coral', 'secondary', 'outline', 'ghost', 'danger'];
@@ -46,6 +48,77 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   await sections.nth(1).locator('summary').click();
   await expect(sections.nth(1)).not.toHaveAttribute('open', '');
   if (process.env.PR_UI_CAPTURE_DIR) {
-    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `components-gallery-${testInfo.project.name}.png`), fullPage: true });
+    await page.screenshot({
+      path: join(process.env.PR_UI_CAPTURE_DIR, `components-gallery-${testInfo.project.name}.png`),
+      fullPage: true,
+    });
   }
+});
+
+test('L’autocomplétion présente ses six états avec des résultats fictifs', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/ui/components');
+  const demo = page.locator('#autocomplete-demo');
+  await demo.scrollIntoViewIfNeeded();
+  const input = demo.getByRole('combobox', { name: 'Rechercher' });
+  const results = demo.locator('#global-expense-results');
+  const capture = async (state) => {
+    if (!process.env.PR_UI_CAPTURE_DIR || !['desktop', 'mobile'].includes(testInfo.project.name))
+      return;
+    await demo.screenshot({
+      path: join(
+        process.env.PR_UI_CAPTURE_DIR,
+        `autocomplete-${state}-${testInfo.project.name}.png`,
+      ),
+    });
+  };
+  const choose = async (state) => {
+    await demo.locator(`[data-search-state="${state}"] button`).click();
+    await expect(demo.locator(`[data-search-state="${state}"] button`)).toBeVisible();
+  };
+
+  await expect(results).toHaveCount(0);
+  await capture('closed');
+  await input.click();
+  await expect(input).toBeFocused();
+  await expect(results).toHaveCount(0);
+  await choose('focused');
+  await expect(input).toBeFocused();
+  await expect(results).toHaveCount(0);
+  await capture('focused');
+
+  await choose('typing');
+  await expect(input).toHaveValue('Te');
+  await expect(results.getByRole('status')).toContainText('Recherche en cours');
+  await capture('typing');
+
+  await choose('empty');
+  await expect(input).toHaveValue('xyz');
+  await expect(results.locator('summary')).toHaveCount(3);
+  for (const section of await results.locator('details').all())
+    await expect(section.locator('summary')).toContainText('(0)');
+  await expect(results).toContainText('Aucune dépense trouvée.');
+  await capture('empty');
+
+  await choose('partial');
+  await expect(input).toHaveValue('Repas');
+  await expect(results.locator('summary').nth(0)).toContainText('(1)');
+  await expect(results.locator('summary').nth(1)).toContainText('(0)');
+  await expect(results.locator('summary').nth(2)).toContainText('(0)');
+  await expect(results.getByRole('listitem')).toHaveCount(1);
+  await capture('partial');
+
+  await choose('all');
+  await expect(input).toHaveValue('Test');
+  for (const section of await results.locator('details').all()) {
+    await expect(section.locator('summary')).toContainText('(4)');
+    await expect(section.getByRole('listitem')).toHaveCount(3);
+  }
+  await capture('all');
+  await results.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(results.locator('summary').nth(2)).toBeVisible();
+  await capture('all-participants');
 });

@@ -56,10 +56,16 @@ const periodText = {
   ja: { period:  '期間', choosePeriod: '期間を選択', periodIntro: '日・月・年を選択。範囲を指定する場合は次に終了を選択してください。', close: '期間選択を閉じる', units: '期間の単位', days: '日', months: '月', years: '年', start: '開始', end: '終了', firstBound: '選択', previousMonths: '前の月', nextMonths: '次の月', previousYear: '前年', nextYear: '翌年', previousYears: '前の年', nextYears: '次の年', cancel: 'キャンセル', apply: '適用'  },
 } as const;
 
+const searchText = {
+  fr: { intro: 'Sélectionne un état pour voir le vrai composant. Les données sont fictives.', closed: 'Fermé', focused: 'Champ actif au clic', typing: 'Saisie en cours', empty: 'Aucun résultat', partial: 'Une section avec résultat', all: 'Résultats dans toutes les sections', loading: 'Recherche en cours…' },
+  en: { intro: 'Select a state to see the real component. Data is fictitious.', closed: 'Closed', focused: 'Focused on click', typing: 'Typing', empty: 'No results', partial: 'One section with results', all: 'Results in all sections', loading: 'Searching…' },
+  ja: { intro: '状態を選ぶと実際の部品を確認できます。データは架空です。', closed: '閉じた状態', focused: 'クリックでフォーカス', typing: '入力中', empty: '結果なし', partial: '一つの区分に結果あり', all: 'すべての区分に結果あり', loading: '検索中…' },
+} as const;
+
 export const galleryTranslations = {
-  fr: { gallery: { text: galleryText.fr, pattern: patternText.fr, demo: demoText.fr, form: formText.fr, kit: kitText.fr, layout: labels.fr, period: periodText.fr }, validation: defaults.fr },
-  en: { gallery: { text: galleryText.en, pattern: patternText.en, demo: demoText.en, form: formText.en, kit: kitText.en, layout: labels.en, period: periodText.en }, validation: defaults.en },
-  ja: { gallery: { text: galleryText.ja, pattern: patternText.ja, demo: demoText.ja, form: formText.ja, kit: kitText.ja, layout: labels.ja, period: periodText.ja }, validation: defaults.ja },
+  fr: { gallery: { text: galleryText.fr, pattern: patternText.fr, demo: demoText.fr, form: formText.fr, kit: kitText.fr, layout: labels.fr, period: periodText.fr, search: searchText.fr }, validation: defaults.fr },
+  en: { gallery: { text: galleryText.en, pattern: patternText.en, demo: demoText.en, form: formText.en, kit: kitText.en, layout: labels.en, period: periodText.en, search: searchText.en }, validation: defaults.en },
+  ja: { gallery: { text: galleryText.ja, pattern: patternText.ja, demo: demoText.ja, form: formText.ja, kit: kitText.ja, layout: labels.ja, period: periodText.ja, search: searchText.ja }, validation: defaults.ja },
 } as const;
 
 export class GalleryTranslateLoader implements TranslateLoader {
