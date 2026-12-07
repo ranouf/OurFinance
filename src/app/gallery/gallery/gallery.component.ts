@@ -15,7 +15,7 @@ import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiAccordion } from '../../shared/components/ui-accordion/ui-accordion';
 import { UiAvatarStack } from '../../shared/components/ui-avatar-stack/ui-avatar-stack';
 import { UiBadge } from '../../shared/components/ui-badge/ui-badge';
-import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiButton, uiButtonVariants } from '../../shared/components/ui-button/ui-button';
 import { UiCard } from '../../shared/components/ui-card/ui-card';
 import { UiChip } from '../../shared/components/ui-chip/ui-chip';
 import { UiToast } from '../../shared/components/ui-toast/ui-toast';
@@ -42,6 +42,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   templateUrl: './gallery.component.html',
 })
 export class GalleryComponent {
+  readonly buttonVariants = uiButtonVariants;
   readonly demoAmount = galleryAmount;
   readonly demoDate = galleryDate;
   activeTab = 'all';

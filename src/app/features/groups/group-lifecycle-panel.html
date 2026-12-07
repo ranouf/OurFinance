@@ -1,9 +1,9 @@
     <section class="rounded-2xl border border-pop-border bg-white p-5 sm:p-6" [attr.aria-label]="text().heading">
       <h2 class="text-xl font-black">{{ text().heading }}</h2>
       <p class="mt-1 text-sm font-semibold text-pop-muted">{{ group.name }} · {{ group.currency }}</p>
-      @if (group.status === 'archived') { <app-ui-alert variant="info" class="mt-4">{{ text().archived }}</app-ui-alert> }
-      @if (loading()) { <app-ui-alert variant="info" class="mt-4">{{ text().loading }}</app-ui-alert> }
-      @if (loadError()) { <app-ui-alert variant="error" class="mt-4">{{ text().unavailable }}</app-ui-alert> }
+      @if (group.status === 'archived') { <div class="mt-4"><app-ui-alert variant="info" >{{ text().archived }}</app-ui-alert></div> }
+      @if (loading()) { <div class="mt-4"><app-ui-alert variant="info" >{{ text().loading }}</app-ui-alert></div> }
+      @if (loadError()) { <div class="mt-4"><app-ui-alert variant="error" >{{ text().unavailable }}</app-ui-alert></div> }
       @if (!loading() && !loadError()) {
         <ul class="mt-4 divide-y divide-pop-border">
           @for (member of activeMembers(); track member.userId) {
@@ -18,7 +18,7 @@
         </ul>
       }
       @if (canManage()) {
-        <app-ui-button variant="secondary" class="mt-4" type="button" [disabled]="busy()" (click)="pending.set({ kind: 'archive' })">{{ text().archive }}</app-ui-button>
+        <div class="mt-4"><app-ui-button variant="secondary"  type="button" [disabled]="busy()" (click)="pending.set({ kind: 'archive' })">{{ text().archive }}</app-ui-button></div>
       }
       @if (pending(); as action) {
         <div class="mt-4 rounded-xl border border-pop-coral bg-pop-peach p-4" role="group" [attr.aria-label]="action.kind === 'archive' ? text().archiveConfirm : text().revokeConfirm">
@@ -29,6 +29,6 @@
           </div>
         </div>
       }
-      @if (message()) { <app-ui-alert variant="error" class="mt-4">{{ message() }}</app-ui-alert> }
+      @if (message()) { <div class="mt-4"><app-ui-alert variant="error" >{{ message() }}</app-ui-alert></div> }
       @if (group.status === 'archived') { <a class="mt-4 inline-flex min-h-11 items-center font-bold text-pop-primary-dark underline" routerLink="/account">{{ text().exportHistory }}</a> }
     </section>

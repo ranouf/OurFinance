@@ -12,7 +12,7 @@
             @if (mobileStep() === 'form') {
               <label class="mb-3 block text-sm font-bold">{{ text('description') }}<input appUiControl class="mt-2 w-full" name="mobileDescription" [(ngModel)]="draft.description" (ngModelChange)="descriptionError.set(false)" maxlength="160" required />@if (descriptionError()) { <span class="text-sm text-rose-700">{{ text('descriptionRequired') }}</span> }</label>
               <label class="mb-3 block text-sm font-bold">{{ text('amount') }}<span class="relative mt-2 block"><input appUiControl class="w-full pr-16" name="mobileAmount" [(ngModel)]="draft.amount" (ngModelChange)="previewRows.set([]); amountError.set('')" inputmode="decimal" placeholder="0,00" required /><span class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-pop-lavender px-2 py-1 text-xs text-pop-primary-dark">{{ draft.currency }}</span></span>@if (amountError()) { <span class="text-sm text-rose-700">{{ displayMessage(amountError()) }}</span> }</label>
-              <app-field class="mb-3 block" controlId="mobile-expense-category" [label]="text('category')"><app-dropdown controlId="mobile-expense-category" name="mobileCategory" [options]="expenseCategoryOptions()" [(ngModel)]="draft.categoryId" (ngModelChange)="markDraft()" /></app-field>
+              <div class="mb-3 block"><app-field  controlId="mobile-expense-category" [label]="text('category')"><app-dropdown controlId="mobile-expense-category" name="mobileCategory" [options]="expenseCategoryOptions()" [(ngModel)]="draft.categoryId" (ngModelChange)="markDraft()" /></app-field></div>
               @if (editing) { <label class="mb-3 block text-sm font-bold">{{ text('date') }}<input appUiControl class="mt-2 w-full" type="date" name="mobileDate" [(ngModel)]="draft.date" (ngModelChange)="dateError.set(false)" required /></label> }
               <div class="mb-2 flex items-center justify-between gap-2"><h3 class="text-lg font-extrabold">{{ text('participants') }}</h3><button type="button" class="flex size-11 items-center justify-center rounded-xl border border-pop-border bg-pop-lavender text-pop-primary-dark" [attr.aria-label]="text('editParticipants')" (click)="openParticipants()"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 20 4-.8L19 8a2 2 0 0 0-3-3L5 16z"/><path d="m14 7 3 3"/></svg></button></div>
               <ul class="divide-y divide-pop-border">@for (row of draft.rows; track row.userId) { @if (row.selected) { <li class="flex min-h-14 items-center gap-2 py-2 text-sm"><span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pop-lavender font-extrabold text-pop-primary-dark">{{ memberInitials(row.userId) }}</span><strong class="min-w-0 flex-1 truncate">{{ memberLabel(row.userId) }}</strong><span class="font-bold">{{ summaryInput(row.userId) || (draft.kind === 'equal' ? text('equal') : '—') }}</span>@if (summaryAmount(row.userId) === '—') { <strong class="min-w-20 text-right text-pop-muted">—</strong> } @else { <strong class="min-w-20 text-right text-emerald-700">{{ summaryAmount(row.userId) }}</strong> }</li> } }</ul>
@@ -28,7 +28,7 @@
               <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"><ng-container *ngTemplateOutlet="receiptControls"></ng-container></div>
             }
           </div>
-          <div class="shrink-0 border-t border-pop-border bg-white px-5 py-3">@if (mobileStep() === 'form' && message()) { <p class="mb-2 text-sm" [class.text-emerald-700]="message() === 'saved'" [class.text-rose-700]="message() !== 'saved'" role="status">{{ displayMessage(message()) }}</p> }@if (mobileStep() === 'form') { <button type="button" class="mb-2 flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-extrabold text-pop-primary-dark" (click)="openSplit()"><span class="flex items-center gap-2"><span aria-hidden="true">⇄</span>{{ text('changeSplit') }}</span><span aria-hidden="true">›</span></button><button type="button" class="mb-3 flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-extrabold text-pop-primary-dark" (click)="openReceipt()"><span class="flex items-center gap-2"><span aria-hidden="true">📎</span>{{ receipts().length || receiptFile() ? text('manageReceipt') : text('addReceipt') }}</span><span aria-hidden="true">›</span></button><app-ui-button class="w-full" variant="primary" [block]="true" type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('addExpense') }}</app-ui-button> } @else if (mobileStep() === 'participants') { <app-ui-button class="w-full" variant="primary" [block]="true" type="button" [disabled]="!participantSelection().length" (click)="confirmParticipants()">{{ text('confirmParticipants') }}</app-ui-button> } @else if (mobileStep() === 'split') { <app-ui-button class="w-full" variant="primary" [block]="true" type="button" (click)="confirmSplit()">{{ text('confirmSplit') }}</app-ui-button> }</div>
+          <div class="shrink-0 border-t border-pop-border bg-white px-5 py-3">@if (mobileStep() === 'form' && message()) { <p class="mb-2 text-sm" [class.text-emerald-700]="message() === 'saved'" [class.text-rose-700]="message() !== 'saved'" role="status">{{ displayMessage(message()) }}</p> }@if (mobileStep() === 'form') { <button type="button" class="mb-2 flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-extrabold text-pop-primary-dark" (click)="openSplit()"><span class="flex items-center gap-2"><span aria-hidden="true">⇄</span>{{ text('changeSplit') }}</span><span aria-hidden="true">›</span></button><button type="button" class="mb-3 flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-extrabold text-pop-primary-dark" (click)="openReceipt()"><span class="flex items-center gap-2"><span aria-hidden="true">📎</span>{{ receipts().length || receiptFile() ? text('manageReceipt') : text('addReceipt') }}</span><span aria-hidden="true">›</span></button><div class="w-full"><app-ui-button  variant="primary" [block]="true" type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('addExpense') }}</app-ui-button></div> } @else if (mobileStep() === 'participants') { <div class="w-full"><app-ui-button  variant="primary" [block]="true" type="button" [disabled]="!participantSelection().length" (click)="confirmParticipants()">{{ text('confirmParticipants') }}</app-ui-button></div> } @else if (mobileStep() === 'split') { <div class="w-full"><app-ui-button  variant="primary" [block]="true" type="button" (click)="confirmSplit()">{{ text('confirmSplit') }}</app-ui-button></div> }</div>
         </form>
       }
     </section> }
@@ -49,9 +49,9 @@
             </label>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <app-field class="block min-w-0" controlId="expense-category" [label]="text('category')">
+            <div class="block min-w-0"><app-field  controlId="expense-category" [label]="text('category')">
               <app-dropdown controlId="expense-category" name="category" [options]="expenseCategoryOptions()" [(ngModel)]="draft.categoryId" (ngModelChange)="markDraft()" />
-            </app-field>
+            </app-field></div>
             <label class="block min-w-0 text-sm font-bold">{{ text('date') }}
               <input #dateInput appUiControl class="mt-2 w-full min-w-0" type="date" name="date" [(ngModel)]="draft.date" (ngModelChange)="dateError.set(false)" [attr.aria-invalid]="dateError() ? 'true' : null" [attr.aria-describedby]="dateError() ? 'expense-date-error' : null" required />
               @if (dateError()) { <app-control-errors errorId="expense-date-error" [explicitMessage]="text('dateInvalid')" /> }
@@ -61,9 +61,9 @@
             <details [open]="!editing"><summary class="cursor-pointer text-sm font-bold text-pop-primary-dark" [class.hidden]="!editing">{{ text('editPayment') }}</summary>
             @if (members().length > 1) { <label class="flex min-h-11 items-center gap-2 text-sm font-bold"><input appUiCheckbox class="size-5 accent-pop-primary focus-visible:outline-2 focus-visible:outline-pop-primary" type="checkbox" name="multiplePayers" [(ngModel)]="draft.multiplePayers" (ngModelChange)="markDraft()" />{{ text('multiplePayers') }}</label> }
             @if (!draft.multiplePayers) {
-              <app-field class="block" controlId="expense-payer" [label]="text('paidBy')" [required]="true">
+              <div class="block"><app-field  controlId="expense-payer" [label]="text('paidBy')" [required]="true">
                 <app-dropdown controlId="expense-payer" name="payer" [options]="payerOptions()" [(ngModel)]="draft.payerId" (ngModelChange)="markDraft()" required />
-              </app-field>
+              </app-field></div>
             } @else {
               <fieldset class="rounded-2xl border border-pop-border bg-pop-lavender p-4">
                 <legend class="px-2 text-sm font-extrabold text-pop-primary-dark">{{ text('paidBy') }}</legend>
@@ -73,7 +73,7 @@
                     @if (row.selected) { <input appUiControl #paymentInput class="min-w-0 max-w-24 flex-none" [class.border-rose-600]="paymentError()" [name]="'payer-value-' + i" [(ngModel)]="row.value" (ngModelChange)="paymentError.set(false); message.set('')" inputmode="decimal" [attr.aria-label]="text('paymentFor') + ' ' + (memberLabel(row.userId))" [attr.aria-invalid]="paymentError() ? 'true' : null" [attr.aria-describedby]="paymentError() ? 'payment-error' : null" [placeholder]="draft.currency" /> }
                   </div>
                 }
-                @if (paymentError()) { <app-ui-alert variant="error" class="mt-3" id="payment-error">{{ displayMessage(message()) }}</app-ui-alert> }
+                @if (paymentError()) { <div class="mt-3"><app-ui-alert variant="error"  id="payment-error">{{ displayMessage(message()) }}</app-ui-alert></div> }
               </fieldset>
             }
             </details>
@@ -96,8 +96,8 @@
                 @if (result.net !== 0) { <p class="mt-2 text-xs text-pop-muted">{{ text('impactPending') }}</p> }
               </section>
             }
-            <app-ui-button [variant]="editing ? 'primary' : 'coral'" [block]="true" class="w-full" type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('save') }}</app-ui-button>
-            @if (editing) { <app-ui-button variant="secondary" [block]="true" class="w-full" type="button" (click)="editCancelled.emit()">{{ text('cancelEdit') }}</app-ui-button> }
+            <div class="w-full"><app-ui-button [variant]="editing ? 'primary' : 'coral'" [block]="true"  type="submit" [disabled]="busy()">{{ editing ? text('saveEdit') : text('save') }}</app-ui-button></div>
+            @if (editing) { <div class="w-full"><app-ui-button variant="secondary" [block]="true"  type="button" (click)="editCancelled.emit()">{{ text('cancelEdit') }}</app-ui-button></div> }
           } @else { <p class="text-sm text-pop-muted">{{ text('noMembers') }}</p> }
         } @else if (desktopStep() === 'participants') {
             <p class="text-sm text-pop-muted">{{ text('participantsHelp') }}</p>
@@ -112,7 +112,7 @@
             <div class="space-y-3"><ng-container *ngTemplateOutlet="receiptControls"></ng-container></div>
           } @else { <p class="text-sm text-pop-muted">{{ text('noMembers') }}</p> }
       </form> }
-      @if (message() && !paymentError() && !amountError() && !descriptionError() && !dateError()) { <app-ui-alert class="mt-4" [variant]="message() === 'saved' || message() === 'updated' ? 'success' : 'error'">{{ displayMessage(message()) }}</app-ui-alert> }
+      @if (message() && !paymentError() && !amountError() && !descriptionError() && !dateError()) { <div class="mt-4"><app-ui-alert  [variant]="message() === 'saved' || message() === 'updated' ? 'success' : 'error'">{{ displayMessage(message()) }}</app-ui-alert></div> }
     </section> }
     <ng-template #receiptControls>
       @if (receiptFile(); as file) { <div class="flex min-h-12 items-center gap-2 rounded-xl border border-pop-border px-3 text-sm"><span aria-hidden="true">📎</span><span class="min-w-0 flex-1 truncate">{{ file.name }}</span><button type="button" class="min-h-11 px-2 text-pop-primary-dark" [attr.aria-label]="text('removeReceipt')" (click)="discardPendingReceipt()">×</button></div> }
