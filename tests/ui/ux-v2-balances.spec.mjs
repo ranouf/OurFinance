@@ -162,40 +162,38 @@ test('B2 · choisir deux dettes successives remplace le destinataire et le monta
   const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
   const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents/`;
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
-  const signIn = async address => {
-    const response = await fetch(`${auth}accounts:signInWithPassword?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: address, password, returnSecureToken: true }) });
-    expect(response.ok).toBe(true);
-    return (await response.json()).localId;
+  const createUser = async label => {
+    const address = `${label}-${crypto.randomUUID()}@example.invalid`;
+    const signup = await fetch(`${auth}accounts:signUp?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: address, password }) });
+    expect(signup.ok).toBe(true);
+    const id = (await signup.json()).localId;
+    const verified = await fetch(`${auth}accounts:update?key=demo`, { method: 'POST', headers, body: JSON.stringify({ localId: id, emailVerified: true, displayName: label }) });
+    expect(verified.ok).toBe(true);
+    return { id, address };
   };
-  const camille = await signIn(email);
-  const alex = await signIn('alex@example.invalid');
-  const yuuEmail = `yuu-${crypto.randomUUID()}@example.invalid`;
-  const signup = await fetch(`${auth}accounts:signUp?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: yuuEmail, password }) });
-  expect(signup.ok).toBe(true);
-  const yuu = (await signup.json()).localId;
-  const verified = await fetch(`${auth}accounts:update?key=demo`, { method: 'POST', headers, body: JSON.stringify({ localId: yuu, emailVerified: true }) });
-  expect(verified.ok).toBe(true);
+  const camille = await createUser('camille-prefill');
+  const alex = await createUser('alex-prefill');
+  const yuu = await createUser('yuu-prefill');
   const stringFields = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, { stringValue: value }]));
   const write = async (path, fields) => {
     const response = await fetch(root + path, { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
     expect(response.ok, await response.text()).toBe(true);
   };
-  await write(`groups/${groupId}`, stringFields({ name: 'Test sélection des dettes', currencyCode: 'CAD', ownerId: camille, status: 'active' }));
-  for (const [id, name, role] of [[camille, 'Camille', 'owner'], [alex, 'Alex', 'member'], [yuu, 'Yuu', 'member']]) {
+  await write(`groups/${groupId}`, stringFields({ name: 'Test sélection des dettes', currencyCode: 'CAD', ownerId: camille.id, status: 'active' }));
+  for (const [id, name, role] of [[camille.id, 'Camille', 'owner'], [alex.id, 'Alex', 'member'], [yuu.id, 'Yuu', 'member']]) {
     await write(`groups/${groupId}/members/${id}`, stringFields({ status: 'active', role, displayName: name }));
     await write(`users/${id}/groupMemberships/${groupId}`, stringFields({ groupId, status: 'active' }));
   }
   const allocation = (userId, amountMinor) => ({ mapValue: { fields: { userId: { stringValue: userId }, amountMinor: { integerValue: String(amountMinor) } } } });
-  for (const [name, payer, amount] of [['camille', camille, 500], ['yuu', yuu, 1200]]) {
+  for (const [name, payer, amount] of [['camille', camille.id, 500], ['yuu', yuu.id, 1200]]) {
     await write(`groups/${groupId}/expenses/${name}`, {
       ...stringFields({ createdBy: payer, date: '2026-11-19', description: `Dépense ${name}`, currency: 'CAD', categoryId: 'restaurant' }),
       amountMinor: { integerValue: String(amount) },
       payments: { arrayValue: { values: [allocation(payer, amount)] } },
-      allocations: { arrayValue: { values: [allocation(alex, amount)] } },
+      allocations: { arrayValue: { values: [allocation(alex.id, amount)] } },
     });
   }
-  await login(page, 'alex@example.invalid');
-  await page.locator('header select').selectOption(groupId, { force: true });
+  await login(page, alex.address, 'Test sélection des dettes');
   await page.goto('/balances');
   const summary = page.locator('app-balance-summary');
   await expect(summary.locator('.balance-transfer-action')).toHaveCount(2);
