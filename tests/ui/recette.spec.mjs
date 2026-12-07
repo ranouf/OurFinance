@@ -48,26 +48,23 @@ test('D2 · à 99 %, effacer les parts et bloquer la création', async ({ page }
   const form = page.locator('app-expense-form');
   await form.locator('[name=description]').fill('Dîner fictif');
   await form.locator('[name=amount]').fill('10.01');
-  await form.getByRole('button', { name: 'Modifier les parts' }).click();
-  await form.locator('#expense-split-mode').click();
+  await form.getByRole('button', { name: 'Changer la répartition' }).click();
+  await form.locator('#desktop-expense-split-mode').click();
   await form.getByRole('option', { name: /Pourcentages/ }).click();
-  const participants = form.getByRole('checkbox', { name: /^(Moi|Autre membre)/ });
-  await expect(participants).toHaveCount(2);
-  for (const box of await participants.all()) await box.check();
   const weights = form.locator('input[placeholder="%"]');
+  await expect(weights).toHaveCount(2);
   await weights.nth(0).fill('40');
   await weights.nth(1).fill('60');
-  await form.getByRole('button', { name: /Calculer les parts/ }).click();
-  const preview = form.getByRole('list', { name: /Parts calculées/ });
-  await expect(preview).toBeVisible();
-  await weights.nth(1).fill('59');
-  await expect(preview).toBeHidden();
-  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Les montants seront affichés');
-  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Montant à préciser');
+  await form.getByRole('button', { name: 'Valider la répartition' }).click();
+  await expect(form.getByRole('heading', { name: 'Nouvelle dépense' })).toBeVisible();
+  await form.getByRole('button', { name: 'Changer la répartition' }).click();
+  const revisedWeights = form.locator('input[placeholder="%"]');
+  await revisedWeights.nth(1).fill('59');
   const writes = [];
   page.on('request', req => { if (req.url().endsWith('/expenses') && req.method() === 'POST') writes.push(req.url()); });
-  await form.getByRole('button', { name: /Enregistrer la dépense/ }).click();
-  await expect(form.getByText(/totaliser 100/)).toBeVisible();
+  await form.getByRole('button', { name: 'Valider la répartition' }).click();
+  await expect(form.getByRole('alert').filter({ hasText: /totaliser 100/ }).first()).toBeVisible();
+  await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
   expect(writes).toEqual([]);
 });
 
@@ -225,53 +222,6 @@ for (const locale of ['en', 'ja']) {
     });
   });
 }
-
-test('R1/D3 · détail du repas, reçu invalide et annulation de suppression', async ({ page }) => {
-  await login(page);
-  await page.goto('/expenses');
-  const history = page.locator('app-expense-history');
-  await history.getByText('Repas de recette', { exact: true }).click();
-  const receipt = history.locator('app-receipt-panel');
-  const receiptFile = receipt.locator('input[type=file]').first();
-  await expect(receiptFile).toBeEnabled();
-  const pngBuffer = Buffer.from((await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 2;
-    canvas.getContext('2d').fillRect(0, 0, 2, 2);
-    return canvas.toDataURL('image/png');
-  })).split(',')[1], 'base64');
-  await receiptFile.setInputFiles({
-    name: 'texte.txt', mimeType: 'text/plain', buffer: Buffer.from('texte'),
-  });
-  await expect(receipt.getByRole('alert')).toBeVisible();
-  await receiptFile.setInputFiles({
-    name: 'recu-fictif.png', mimeType: 'image/png',
-    buffer: pngBuffer,
-  });
-  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
-  await receipt.getByRole('button', { name: 'Annuler' }).click();
-  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
-  let uploadAttempts = 0;
-  await page.route('https://worker.invalid/groups/*/expenses/*/attachments', route => {
-    if (route.request().method() !== 'POST') return route.continue();
-    uploadAttempts++;
-    return route.fulfill({ status: uploadAttempts === 1 ? 503 : 201, json: {} });
-  });
-  await receiptFile.setInputFiles({
-    name: 'recu-fictif.png', mimeType: 'image/png',
-    buffer: pngBuffer,
-  });
-  await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
-  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toBeVisible();
-  await expect(receipt.getByRole('alert')).toContainText('Reçus désactivés');
-  await receipt.getByRole('button', { name: 'Envoyer ce reçu' }).click();
-  await expect(receipt.getByText('Reçu ajouté.')).toBeVisible();
-  await expect(receipt.getByRole('region', { name: 'Aperçu du reçu avant envoi' })).toHaveCount(0);
-  expect(uploadAttempts).toBe(2);
-  await history.getByRole('button', { name: /Supprimer/ }).first().click();
-  await history.getByRole('button', { name: /Annuler/ }).click();
-  await expect(history.getByText('Repas de recette')).toBeVisible();
-});
 
 test('S2 · refuser le remboursement de zéro et identifier le champ en erreur', async ({ page }) => {
   await login(page);

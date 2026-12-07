@@ -1,0 +1,55 @@
+<div class="relative w-full max-w-72">
+  <form class="flex min-h-11 items-center gap-2 rounded-full border border-pop-border bg-white px-3 shadow-[0_4px_12px_#6455ec14] focus-within:outline-2 focus-within:outline-pop-primary"
+        role="search"
+        (submit)="submit($event)">
+    <svg class="size-5 shrink-0 text-pop-primary-dark"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2"
+         aria-hidden="true"><circle cx="10.5"
+                                    cy="10.5"
+                                    r="7" /><path d="m16 16 5 5"/></svg>
+    <input class="min-w-0 flex-1 bg-transparent text-sm outline-none"
+           type="search"
+           id="global-expense-search"
+           name="globalExpenseSearch"
+           autocomplete="off"
+           role="combobox"
+           [attr.aria-label]="label"
+           [attr.aria-autocomplete]="'list'"
+           [attr.aria-expanded]="open()"
+           [attr.aria-controls]="'global-expense-results'"
+           [placeholder]="label"
+           [value]="query"
+           (focus)="open.set(!!query.trim())"
+           (input)="update($event)" />
+    <button class="sr-only focus:not-sr-only"
+            type="submit">{{ label }}</button>
+  </form>
+  @if (open() && query.trim()) {
+    <div id="global-expense-results"
+         class="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,32rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-pop-border bg-white p-2 shadow-[0_18px_48px_#30275230]"
+         role="region"
+         [attr.aria-label]="label">
+      @if (loading) { <p class="px-3 py-4 text-sm text-pop-muted"
+                         role="status">{{ loadingLabel }}</p> }
+      @else { @for (section of sections; track section.kind) {
+        <details class="border-b border-pop-border last:border-b-0"
+                 open>
+          <summary class="flex min-h-11 cursor-pointer items-center justify-between rounded-xl px-3 text-sm font-black text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary">{{ section.title }} ({{ section.options.length }})<span aria-hidden="true">⌄</span></summary>
+          @if (!section.options.length) { <p class="px-3 py-3 text-sm text-pop-muted">{{ section.emptyLabel }}</p> }
+          @else { <ul class="divide-y divide-pop-border">
+            @for (option of section.options.slice(0, 3); track option.id) { <li><button class="flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                                                                        type="button"
+                                                                                        (click)="choose(section.kind, option)"><span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pop-lavender text-lg"
+                                                                                                                                     [class]="option.iconClass || ''"
+                                                                                                                                     aria-hidden="true">{{ option.icon || option.title.slice(0, 1).toLocaleUpperCase() }}</span><span class="min-w-0 flex-1"><span class="block truncate text-sm">{{ parts(option.title).before }}<strong>{{ parts(option.title).match }}</strong>{{ parts(option.title).after }}</span><small class="block truncate text-xs text-pop-muted">{{ option.detail }}</small></span>@if (option.amount) { <strong class="shrink-0 text-sm text-pop-primary-dark">{{ option.amount }}</strong> }</button></li> }
+          </ul><button class="mb-1 min-h-10 w-full rounded-xl px-3 text-right text-xs font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                       type="button"
+                       (click)="moreRequested.emit(section.kind); open.set(false)">{{ moreLabel }} →</button> }
+        </details>
+      } }
+    </div>
+  }
+</div>

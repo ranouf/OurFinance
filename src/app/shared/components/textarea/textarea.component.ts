@@ -11,6 +11,10 @@ export class TextareaComponent implements ControlValueAccessor {
   @Input() placeholder = '';
   @Input() describedBy = '';
   @Input() invalid = false;
+  @Input() name = '';
+  @Input() rows = 3;
+  @Input() maxLength?: number;
+  @Input() required = false;
   value = '';
   disabled = false;
   private onChange: (value: string) => void = () => {};

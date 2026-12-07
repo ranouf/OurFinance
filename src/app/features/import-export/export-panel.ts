@@ -46,10 +46,10 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
         }
         @if (kind === 'zip' || (kind === 'zip-v2' && includeReceipts)) { <p class="rounded-xl bg-pop-peach p-3 text-sm text-pop-text">{{ t('exportPrivate') }}</p> }
         @if (kind === 'zip-v2' && formatScope !== 'backup') { <p class="text-sm text-pop-muted">{{ t('exportV2Owner') }}</p> }
-        <app-ui-button variant="primary" class="ui-form-action" type="button"
+        <div class="ui-form-action"><app-ui-button variant="primary" [block]="true" type="button"
           [disabled]="busy() || !user?.emailVerified || (formatScope === 'backup' ? !backupGroups().length : !groupId || (kind === 'zip-v2' && !isOwner()))" (click)="download()">
           {{ busy() ? t('exportPreparing') : actionLabel || t('exportDownload') }}
-        </app-ui-button>
+        </app-ui-button></div>
         @if (message(); as key) { <app-ui-alert [variant]="key === 'exportReady' || key === 'backupReady' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert> }
       </div>
     </section>

@@ -71,12 +71,10 @@
           </div>
           <label class="block text-sm font-bold"
                  for="group-description">{{ metadataText().description }} · {{ metadataText().optional }}</label>
-          <textarea appUiControl
-                    id="group-description"
-                    class="min-h-24 w-full"
-                    name="groupDescription"
-                    [(ngModel)]="app.groupDescription"
-                    maxlength="500"></textarea>
+          <app-textarea controlId="group-description"
+                        name="groupDescription"
+                        [(ngModel)]="app.groupDescription"
+                        [maxLength]="500" />
           </div>
           <div class="shrink-0 max-lg:border-t max-lg:border-pop-border max-lg:bg-white max-lg:px-5 max-lg:py-3"><div class="w-full lg:w-auto"><app-ui-button variant="primary"
                                                                                                                                                               [block]="true"
@@ -87,13 +85,33 @@
         </form>
       } @else if (!app.groupsError()) { <app-ui-alert variant="error">{{ t('groupServiceMissing') }}</app-ui-alert> }
   } @else {
+    @if (groupSearch() || memberSearchMode()) {
+      <section class="mb-4 rounded-3xl border border-pop-border bg-white p-4 shadow-sm"
+               [attr.aria-label]="memberSearchMode() ? t('searchParticipants') : t('navGroups')">
+        <label class="block text-sm font-bold"
+               for="groups-search">{{ memberSearchMode() ? t('searchParticipants') : t('navGroups') }}</label>
+        <app-input controlId="groups-search"
+                   type="search"
+                   [ngModel]="groupSearch()"
+                   (ngModelChange)="updateGroupSearch($event)" />
+        @if (memberSearchMode()) {
+          <h2 class="mt-4 text-lg font-black">{{ t('searchParticipants') }} ({{ memberSearchResults().length }})</h2>
+          @if (!memberSearchResults().length) { <p class="mt-2 text-sm text-pop-muted">{{ t('noSearchParticipants') }}</p> }
+          @else { <ul class="mt-2 divide-y divide-pop-border">@for (member of memberSearchResults(); track member.groupId + member.userId) {
+            <li><button class="flex min-h-12 w-full items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-pop-primary"
+                        type="button"
+                        (click)="openGroup(member.groupId); tab.set('members')"><span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pop-lavender font-bold text-pop-primary-dark">{{ member.name.slice(0, 1).toLocaleUpperCase() }}</span><span class="min-w-0"><strong class="block truncate">{{ member.name }}</strong><small class="text-pop-muted">{{ member.groupName }}</small></span></button></li>
+          }</ul> }
+        }
+      </section>
+    }
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
       <section class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm"
                [class.max-lg:hidden]="showDetail()"
                [attr.aria-label]="t('myGroups')">
         <h2 class="mb-4 text-xl font-black">{{ ux().list }}</h2>
         <div class="space-y-3">
-          @for (group of activeGroups(); track group.id) {
+          @for (group of visibleGroups(); track group.id) {
             <app-ui-group-card [id]="'group-card-' + group.id"
                                [name]="group.name"
                                [detail]="groupMemberCountLabel(group.memberCount ?? 1) + ' · ' + group.currency"
@@ -104,19 +122,20 @@
                                [interactive]="true"
                                (activated)="openGroup(group.id)" />
           }
+          @if (!visibleGroups().length && !visibleArchivedGroups().length && groupSearch() && !memberSearchMode()) { <p class="text-sm text-pop-muted">{{ t('noSearchGroups') }}</p> }
         </div>
-        @if (archivedGroups().length) {
+        @if (visibleArchivedGroups().length) {
           <button class="mt-4 min-h-11 text-sm font-bold text-pop-primary-dark underline focus-visible:outline-2 focus-visible:outline-pop-primary"
                   type="button"
                   [attr.aria-expanded]="showArchived()"
-                  (click)="showArchived.update(value => !value)">{{ ux().archived }} ({{ archivedGroups().length }})</button>
-          @if (showArchived()) { <div class="mt-2 space-y-2">@for (group of archivedGroups(); track group.id) { <app-ui-group-card [id]="'group-card-' + group.id"
-                                                                                                                                   [name]="group.name"
-                                                                                                                                   [detail]="group.currency + ' · ' + ux().readOnly"
-                                                                                                                                   [icon]="categoryDropdownIcon(group.iconId || 'home') || 'house'"
-                                                                                                                                   [selected]="detailGroup()?.id === group.id"
-                                                                                                                                   [interactive]="true"
-                                                                                                                                   (activated)="openArchived(group.id)" /> }</div> }
+                  (click)="showArchived.update(value => !value)">{{ ux().archived }} ({{ visibleArchivedGroups().length }})</button>
+          @if (showArchived() || groupSearch()) { <div class="mt-2 space-y-2">@for (group of visibleArchivedGroups(); track group.id) { <app-ui-group-card [id]="'group-card-' + group.id"
+                                                                                                                                                           [name]="group.name"
+                                                                                                                                                           [detail]="group.currency + ' · ' + ux().readOnly"
+                                                                                                                                                           [icon]="categoryDropdownIcon(group.iconId || 'home') || 'house'"
+                                                                                                                                                           [selected]="detailGroup()?.id === group.id"
+                                                                                                                                                           [interactive]="true"
+                                                                                                                                                           (activated)="openArchived(group.id)" /> }</div> }
         }
         <div class="mt-5 hidden gap-2 lg:grid lg:grid-cols-1 xl:grid-cols-2"><app-ui-button variant="secondary"
                                                                                             type="button"

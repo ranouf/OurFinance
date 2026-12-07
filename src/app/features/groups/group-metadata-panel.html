@@ -39,12 +39,10 @@
     </div>
     <div><label class="block text-sm font-bold"
                 for="metadata-description">{{ text().description }} · {{ text().optional }}</label>
-      <textarea appUiControl
-                id="metadata-description"
-                class="mt-1 min-h-24"
-                name="metadataDescription"
-                [(ngModel)]="description"
-                maxlength="500"></textarea></div>
+      <div class="mt-1"><app-textarea controlId="metadata-description"
+                                      name="metadataDescription"
+                                      [(ngModel)]="description"
+                                      [maxLength]="500" /></div></div>
     <app-ui-button variant="primary"
                    type="submit"
                    [disabled]="busy() || !name.trim()">{{ text().save }}</app-ui-button>

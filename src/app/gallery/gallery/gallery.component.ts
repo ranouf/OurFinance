@@ -12,11 +12,14 @@ import { PasswordInputComponent } from '../../shared/components/input/password-i
 import { TextInputComponent } from '../../shared/components/input/text-input.component';
 import { InviteQrCode } from '../../shared/components/invite-qr-code/invite-qr-code';
 import { RadioGroupComponent } from '../../shared/components/radio-group/radio-group.component';
-import { SelectComponent } from '../../shared/components/select/select.component';
 import { TextareaComponent } from '../../shared/components/textarea/textarea.component';
 import { ToggleComponent } from '../../shared/components/toggle/toggle.component';
 import { UiAccordion } from '../../shared/components/ui-accordion/ui-accordion';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import {
+  UiAutocomplete,
+  type UiAutocompleteSection,
+} from '../../shared/components/ui-autocomplete/ui-autocomplete';
 import { UiAvatarStack } from '../../shared/components/ui-avatar-stack/ui-avatar-stack';
 import { UiBadge } from '../../shared/components/ui-badge/ui-badge';
 import { UiButton, uiButtonVariants } from '../../shared/components/ui-button/ui-button';
@@ -40,6 +43,7 @@ import { UiStepper } from '../../shared/components/ui-stepper/ui-stepper';
 import { UiTable } from '../../shared/components/ui-table/ui-table';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
 import { UiTooltip } from '../../shared/components/ui-tooltip/ui-tooltip';
+import { t } from '../../shared/utils/i18n';
 import { galleryAmount, galleryDate } from './gallery-format';
 
 @Component({
@@ -57,11 +61,11 @@ import { galleryAmount, galleryDate } from './gallery-format';
     InviteQrCode,
     RadioGroupComponent,
     ReactiveFormsModule,
-    SelectComponent,
     TextareaComponent,
     ToggleComponent,
     UiAccordion,
     UiAlert,
+    UiAutocomplete,
     UiAvatarStack,
     UiBadge,
     UiButton,
@@ -87,6 +91,44 @@ import { galleryAmount, galleryDate } from './gallery-format';
   templateUrl: './gallery.component.html',
 })
 export class GalleryComponent {
+  readonly t = t;
+  searchDemoSections(): readonly UiAutocompleteSection[] {
+    return [
+      {
+        kind: 'expenses',
+        title: t('navExpenses'),
+        emptyLabel: t('noSearchExpenses'),
+        options: [1, 2, 3, 4].map((index) => ({
+          id: `expense-${index}`,
+          title: `Test ${index}`,
+          detail: '50 % · 50 %',
+          amount: `${index * 10},00 $`,
+          icon: '◉',
+        })),
+      },
+      {
+        kind: 'groups',
+        title: t('navGroups'),
+        emptyLabel: t('noSearchGroups'),
+        options: [1, 2, 3, 4].map((index) => ({
+          id: `group-${index}`,
+          title: `Test ${index}`,
+          detail: 'CAD',
+          icon: '⌂',
+        })),
+      },
+      {
+        kind: 'participants',
+        title: t('searchParticipants'),
+        emptyLabel: t('noSearchParticipants'),
+        options: [1, 2, 3, 4].map((index) => ({
+          id: `member-${index}`,
+          title: `Test ${index}`,
+          detail: `Groupe ${index}`,
+        })),
+      },
+    ];
+  }
   readonly buttonVariants = uiButtonVariants;
   readonly demoAmount = galleryAmount;
   readonly demoDate = galleryDate;
