@@ -5,7 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 const defaultErrorKeys = new Set(['required', 'requiredTrue', 'email', 'min', 'max', 'minlength', 'maxlength', 'pattern']);
 
 @Component({
-  selector: 'app-control-errors',
+  selector: 'app-control-errors, app-field-error',
   templateUrl: './control-errors.component.html',
   imports: [TranslatePipe],
 })

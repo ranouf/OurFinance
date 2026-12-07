@@ -2,13 +2,14 @@ import { Component, Input, OnChanges, signal } from '@angular/core';
 import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { ReceiptCleanupService } from '../../core/firebase/receipt-cleanup-service';
+import { UiProgressBar } from '../../shared/components/ui-progress-bar/ui-progress-bar';
 import { expenseText } from './expense-text';
 
 /** Checks durable private-file cleanup markers once the owner's groups become available. */
 @Component({
   selector: 'app-receipt-cleanup-gate',
+  imports: [UiProgressBar],
   templateUrl: './receipt-cleanup-gate.html',
-  styleUrl: './receipt-cleanup-gate.css',
 })
 export class ReceiptCleanupGate implements OnChanges {
   @Input({ required: true }) groups: Group[] = [];

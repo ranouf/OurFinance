@@ -1,7 +1,4 @@
-    @if (mobileViewport()) { <section role="dialog"
-                                      class="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] top-0 z-50 flex flex-col overflow-hidden rounded-t-[2rem] bg-white text-pop-text shadow-[0_-12px_40px_#31235a33] xl:hidden"
-                                      [attr.aria-label]="editing ? text('editExpense') : text('addExpenseTitle')">
-      <div class="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-pop-lavender"></div>
+    @if (mobileViewport()) { <app-ui-mobile-sheet [label]="editing ? text('editExpense') : text('addExpenseTitle')">
       @if (loadingGroup()) { <p class="p-5"
                                 role="status">{{ text('loadingGroup') }}</p> }
       @else {
@@ -118,7 +115,7 @@
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       (click)="confirmSplit()">{{ text('confirmSplit') }}</app-ui-button></div> }</div>
         </form>
       }
-    </section> }
+    </app-ui-mobile-sheet> }
     @if (!mobileViewport()) { <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7"
                                        [attr.aria-label]="editing ? text('editExpense') : text('newExpense')">
       <div class="flex items-center justify-between gap-3">@if (desktopStep() === 'form') { <h2 class="text-2xl font-extrabold tracking-tight">{{ editing ? text('editExpense') : text('newExpense') }}</h2><span class="shrink-0 rounded-full bg-pop-lavender px-3 py-1 text-sm font-extrabold text-pop-primary-dark"

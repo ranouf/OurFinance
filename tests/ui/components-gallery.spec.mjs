@@ -11,6 +11,24 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   }
   const primary = page.locator('#buttons app-ui-button').first().locator('button');
   await expect(primary).toBeVisible();
+  await expect(page.locator('#alerts app-ui-alert')).toHaveCount(4);
+  await expect(page.locator('#alerts app-ui-toast')).toHaveCount(0);
+  await expect(page.locator('#badges app-ui-chip')).toHaveCount(1);
+  const slider = page.locator('#split-slider input[type="range"]');
+  await expect(slider).toHaveValue('60');
+  await slider.focus();
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('61');
+  await expect(page.locator('#split-slider')).toContainText('61 % / 39 %');
+  await slider.press('ArrowLeft');
+  await expect(page.locator('app-ui-progress-bar [role="progressbar"]').first()).toBeVisible();
+  const password = page.locator('#demo-password');
+  const visibility = page.locator('app-password-input button');
+  await expect(password).toHaveAttribute('type', 'password');
+  await visibility.click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await visibility.click();
+  await expect(password).toHaveAttribute('type', 'password');
   if (process.env.PR_UI_CAPTURE_DIR) {
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `components-gallery-${testInfo.project.name}.png`), fullPage: true });
   }
