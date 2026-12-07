@@ -19,6 +19,7 @@ import { locale } from '../../shared/utils/i18n';
 import { suggestTransfers } from '../../shared/utils/suggested-transfers';
 import { parseMinor } from '../expenses/expense-draft';
 import { settlementMessage, settlementText } from './settlement-text';
+import { repaymentInputAmount } from '../balances/repayment-prefill';
 
 @Component({
   selector: 'app-settlement-form',
@@ -29,10 +30,14 @@ export class SettlementForm implements OnChanges {
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
   recipientOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseMember') }, ...this.recipients().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   @Output() readonly saved = new EventEmitter<void>();
+  @Output() readonly closeRequested = new EventEmitter<void>();
+  @Input() showClose = false;
   @Output() readonly groupChange = new EventEmitter<string>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() memberNames: Record<string, string> = {};
   @Input() preferredGroupId = '';
+  @Input() prefillRecipientId = '';
+  @Input() prefillAmountMinor?: bigint;
   @Input({ required: true }) user?: User;
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) workerUrl?: string;
@@ -72,6 +77,15 @@ export class SettlementForm implements OnChanges {
     } else if (this.selectedGroupId && (changes['user'] || changes['firebaseApp'] || changes['workerUrl'])) {
       void this.loadMembers();
     }
+    if (changes['prefillRecipientId'] || changes['prefillAmountMinor']) this.applyPrefill();
+  }
+
+  private applyPrefill(): void {
+    if (!this.prefillRecipientId || this.prefillAmountMinor === undefined || !this.recipients().some(member => member.userId === this.prefillRecipientId)) return;
+    this.recipientId = this.prefillRecipientId;
+    this.amount = repaymentInputAmount(this.prefillAmountMinor, this.currency);
+    this.amountError.set(false); this.message.set('');
+    this.changeDetector.markForCheck();
   }
 
   onGroupChange(): void { this.groupChange.emit(this.selectedGroupId); void this.loadMembers(); }
@@ -111,6 +125,7 @@ export class SettlementForm implements OnChanges {
       const members = await this.expenseService.members(groupId);
       if (this.loadedContext !== context) return;
       this.recipients.set(members.filter(member => member.status === 'active' && member.userId !== this.user?.uid));
+      this.applyPrefill();
       if (this.balanceService) {
         const balances = await this.balanceService.load(groupId);
         if (this.loadedContext !== context) return;
