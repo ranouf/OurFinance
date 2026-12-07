@@ -107,6 +107,9 @@ test('L’autocomplétion présente ses six états avec des résultats fictifs',
   await expect(results.locator('summary').nth(1)).toContainText('(0)');
   await expect(results.locator('summary').nth(2)).toContainText('(0)');
   await expect(results.getByRole('listitem')).toHaveCount(1);
+  await expect(results.getByRole('listitem').first()).toContainText('21,00 $');
+  await expect(results.getByRole('listitem').first()).toContainText('42,00 $');
+  await expect(results.getByRole('listitem').first()).toContainText('À recevoir pour cette dépense : 21,00 $');
   await capture('partial');
 
   await choose('all');

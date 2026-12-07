@@ -133,7 +133,16 @@ export class GalleryComponent {
             id: `expense-${index}`,
             title: `Test ${index}`,
             detail: '50 % · 50 %',
+            parts: [
+              { label: 'Moi', percent: 50, amount: `${index * 5},00 $` },
+              { label: 'Autre membre', percent: 50, amount: `${index * 5},00 $` },
+            ],
             amount: `${index * 10},00 $`,
+            impact: {
+              label: 'À recevoir pour cette dépense',
+              amount: `${index * 5},00 $`,
+              positive: true,
+            },
             icon: '◉',
           }))
           .concat([
@@ -141,7 +150,12 @@ export class GalleryComponent {
               id: 'expense-repas',
               title: 'Repas fictif',
               detail: '50 % · 50 %',
+              parts: [
+                { label: 'Moi', percent: 50, amount: '21,00 $' },
+                { label: 'Autre membre', percent: 50, amount: '21,00 $' },
+              ],
               amount: '42,00 $',
+              impact: { label: 'À recevoir pour cette dépense', amount: '21,00 $', positive: true },
               icon: '◉',
             },
           ])

@@ -5,6 +5,8 @@ export interface UiAutocompleteOption {
   readonly groupId?: string;
   readonly title: string;
   readonly detail: string;
+  readonly parts?: readonly { readonly label: string; readonly percent: number; readonly amount: string }[];
+  readonly impact?: { readonly label: string; readonly amount: string; readonly positive: boolean };
   readonly amount?: string;
   readonly icon?: string;
   readonly iconClass?: string;
