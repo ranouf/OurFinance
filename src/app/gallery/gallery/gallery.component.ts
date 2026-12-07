@@ -37,7 +37,6 @@ import { UiQuickAction } from '../../shared/components/ui-quick-action/ui-quick-
 import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { UiSkeleton } from '../../shared/components/ui-skeleton/ui-skeleton';
 import { UiStepper } from '../../shared/components/ui-stepper/ui-stepper';
-import { UiSuccessState } from '../../shared/components/ui-success-state/ui-success-state';
 import { UiTable } from '../../shared/components/ui-table/ui-table';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
 import { UiTooltip } from '../../shared/components/ui-tooltip/ui-tooltip';
@@ -79,7 +78,6 @@ import { galleryAmount, galleryDate } from './gallery-format';
     UiSection,
     UiSkeleton,
     UiStepper,
-    UiSuccessState,
     UiTable,
     UiTabs,
     UiPeriodRange,
