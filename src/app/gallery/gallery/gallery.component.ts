@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarComponent } from '../../shared/components/calendar/calendar.component';
 import { CheckboxComponent } from '../../shared/components/checkbox/checkbox.component';
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
@@ -11,34 +12,72 @@ import { RadioGroupComponent } from '../../shared/components/radio-group/radio-g
 import { SelectComponent } from '../../shared/components/select/select.component';
 import { TextareaComponent } from '../../shared/components/textarea/textarea.component';
 import { ToggleComponent } from '../../shared/components/toggle/toggle.component';
-import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiAccordion } from '../../shared/components/ui-accordion/ui-accordion';
+import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiAvatarStack } from '../../shared/components/ui-avatar-stack/ui-avatar-stack';
 import { UiBadge } from '../../shared/components/ui-badge/ui-badge';
 import { UiButton, uiButtonVariants } from '../../shared/components/ui-button/ui-button';
 import { UiCard } from '../../shared/components/ui-card/ui-card';
 import { UiChip } from '../../shared/components/ui-chip/ui-chip';
-import { UiToast } from '../../shared/components/ui-toast/ui-toast';
 import { UiDialog } from '../../shared/components/ui-dialog/ui-dialog';
 import { UiDonutChart } from '../../shared/components/ui-donut-chart/ui-donut-chart';
 import { UiEmptyState } from '../../shared/components/ui-empty-state/ui-empty-state';
 import { UiGroupCard } from '../../shared/components/ui-group-card/ui-group-card';
 import { UiIconBadge } from '../../shared/components/ui-icon-badge/ui-icon-badge';
 import { UiPagination } from '../../shared/components/ui-pagination/ui-pagination';
+import {
+  type UiAppliedRange,
+  UiPeriodRange,
+} from '../../shared/components/ui-period-range/ui-period-range';
 import { UiQuickAction } from '../../shared/components/ui-quick-action/ui-quick-action';
 import { UiSkeleton } from '../../shared/components/ui-skeleton/ui-skeleton';
 import { UiStepper } from '../../shared/components/ui-stepper/ui-stepper';
 import { UiSuccessState } from '../../shared/components/ui-success-state/ui-success-state';
 import { UiTable } from '../../shared/components/ui-table/ui-table';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
-import { UiPeriodRange, type UiAppliedRange } from '../../shared/components/ui-period-range/ui-period-range';
+import { UiToast } from '../../shared/components/ui-toast/ui-toast';
 import { UiTooltip } from '../../shared/components/ui-tooltip/ui-tooltip';
 import { galleryAmount, galleryDate } from './gallery-format';
-import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-gallery',
-  imports: [CalendarComponent, CheckboxComponent, ControlErrorsComponent, DropdownComponent, FieldComponent, InputComponent, InviteQrCode, RadioGroupComponent, ReactiveFormsModule, SelectComponent, TextareaComponent, ToggleComponent, UiAccordion, UiAlert, UiAvatarStack, UiBadge, UiButton, UiCard, UiChip, UiToast, UiDialog, UiDonutChart, UiEmptyState, UiGroupCard, UiIconBadge, UiPagination, UiQuickAction, UiSkeleton, UiStepper, UiSuccessState, UiTable, UiTabs, UiPeriodRange, UiTooltip, TranslatePipe],
+  imports: [
+    CalendarComponent,
+    CheckboxComponent,
+    ControlErrorsComponent,
+    DropdownComponent,
+    FieldComponent,
+    InputComponent,
+    InviteQrCode,
+    RadioGroupComponent,
+    ReactiveFormsModule,
+    SelectComponent,
+    TextareaComponent,
+    ToggleComponent,
+    UiAccordion,
+    UiAlert,
+    UiAvatarStack,
+    UiBadge,
+    UiButton,
+    UiCard,
+    UiChip,
+    UiToast,
+    UiDialog,
+    UiDonutChart,
+    UiEmptyState,
+    UiGroupCard,
+    UiIconBadge,
+    UiPagination,
+    UiQuickAction,
+    UiSkeleton,
+    UiStepper,
+    UiSuccessState,
+    UiTable,
+    UiTabs,
+    UiPeriodRange,
+    UiTooltip,
+    TranslatePipe,
+  ],
   templateUrl: './gallery.component.html',
 })
 export class GalleryComponent {
@@ -68,7 +107,7 @@ export class GalleryComponent {
   readonly radioControl = new FormControl('equal');
   readonly calendarControl = new FormControl('2026-11-17');
   readonly exampleDescription = new FormControl('Dîner entre amis');
-  readonly exampleAmount = new FormControl<number | null>(86.40);
+  readonly exampleAmount = new FormControl<number | null>(86.4);
   readonly exampleCategory = new FormControl('restaurant');
   readonly disabledControl = new FormControl({ value: '', disabled: true });
   readonly examplePayer = new FormControl('Alex');
@@ -78,5 +117,9 @@ export class GalleryComponent {
   readonly selectorCategory = new FormControl('restaurant');
   readonly selectorErrorCategory = new FormControl('', [Validators.required]);
 
-  constructor() { this.emailControl.markAsTouched(); this.fieldErrorControl.markAsTouched(); this.selectorErrorCategory.markAsTouched(); }
+  constructor() {
+    this.emailControl.markAsTouched();
+    this.fieldErrorControl.markAsTouched();
+    this.selectorErrorCategory.markAsTouched();
+  }
 }

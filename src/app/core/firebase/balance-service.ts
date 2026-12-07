@@ -1,6 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
-import { collection, getDocs, getFirestore, type DocumentData, type QuerySnapshot } from 'firebase/firestore';
-import { calculateBalances, type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type LedgerTotal, type SettlementLedgerEntry } from '../../shared/utils/ledger';
+import { type DocumentData, type QuerySnapshot, collection, getDocs, getFirestore } from 'firebase/firestore';
+import { type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type LedgerTotal, type SettlementLedgerEntry, calculateBalances } from '../../shared/utils/ledger';
 import { minorDigits } from '../../shared/utils/currency';
 
 export interface BalanceRepository {

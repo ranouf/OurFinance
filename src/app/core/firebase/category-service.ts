@@ -1,7 +1,7 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { collection, getDocs, getFirestore, type DocumentData, type QuerySnapshot } from 'firebase/firestore';
-import { categoryColors, categoryIcons, type CategoryColor, type CategoryIcon, type CustomCategory } from '../../shared/utils/categories';
+import { type DocumentData, type QuerySnapshot, collection, getDocs, getFirestore } from 'firebase/firestore';
+import { type CategoryColor, type CategoryIcon, type CustomCategory, categoryColors, categoryIcons } from '../../shared/utils/categories';
 
 export interface CategoryDraft { name: string; iconId: CategoryIcon; color: CategoryColor; status: 'active' | 'archived'; }
 

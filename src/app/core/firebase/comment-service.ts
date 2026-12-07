@@ -1,6 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { collection, getDocs, getFirestore, limit, orderBy, query, startAfter, type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot, type Timestamp } from 'firebase/firestore';
+import { type DocumentData, type QueryDocumentSnapshot, type QuerySnapshot, type Timestamp, collection, getDocs, getFirestore, limit, orderBy, query, startAfter } from 'firebase/firestore';
 
 export interface ExpenseComment {
   readonly id: string;

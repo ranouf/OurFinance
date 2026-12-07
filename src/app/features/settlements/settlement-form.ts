@@ -4,14 +4,14 @@ import { UiControlDirective } from '../../shared/components/ui-field/ui-control.
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, signal, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { ExpenseService } from '../../core/firebase/expense-service';
 import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
-import { SettlementService, type SettlementRequest } from '../../core/firebase/settlement-service';
+import { type SettlementRequest, SettlementService } from '../../core/firebase/settlement-service';
 import { t } from '../../shared/utils/i18n';
 import { formatMinorExact } from '../../shared/utils/currency';
 import { locale } from '../../shared/utils/i18n';

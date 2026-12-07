@@ -1,53 +1,95 @@
-<main class="mx-auto max-w-6xl text-pop-text" [class.account-index]="!explicitSection()" [class.account-section]="explicitSection()">
+<main class="mx-auto max-w-6xl text-pop-text"
+      [class.account-index]="!explicitSection()"
+      [class.account-section]="explicitSection()">
   <header class="mb-5">
-    <a class="account-back mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden" routerLink="/account">← {{ text('back') }}</a>
+    <a class="account-back mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
+       routerLink="/account">← {{ text('back') }}</a>
     <h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1>
     <p class="mt-1 text-pop-muted">{{ text('intro') }}</p>
   </header>
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
-    <nav class="account-navigation rounded-3xl border border-pop-border bg-white p-3 shadow-sm" [attr.aria-label]="text('title')">
+    <nav class="account-navigation rounded-3xl border border-pop-border bg-white p-3 shadow-sm"
+         [attr.aria-label]="text('title')">
       @for (key of sectionKeys; track key) {
         <a class="mb-1 flex min-h-12 items-center rounded-xl px-4 font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
-          [class.bg-pop-lavender]="section() === key" [class.text-pop-primary-dark]="section() === key"
-          [routerLink]="['/account', key]" [attr.aria-current]="section() === key ? 'page' : null">{{ text(key) }}</a>
+           [class.bg-pop-lavender]="section() === key"
+           [class.text-pop-primary-dark]="section() === key"
+           [routerLink]="['/account', key]"
+           [attr.aria-current]="section() === key ? 'page' : null">{{ text(key) }}</a>
       }
     </nav>
     <div class="account-detail min-w-0">
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @switch (section()) {
-          @case ('profile') { <app-profile-panel mode="profile" [user]="user" [firebaseApp]="app.firebaseApp" /> }
-          @case ('preferences') { <app-profile-panel mode="preferences" [user]="user" [firebaseApp]="app.firebaseApp" (preferencesSaved)="app.profileTimeZone.set($event.timeZone)" /> }
+          @case ('profile') { <app-profile-panel mode="profile"
+                                                 [user]="user"
+                                                 [firebaseApp]="app.firebaseApp" /> }
+          @case ('preferences') { <app-profile-panel mode="preferences"
+                                                     [user]="user"
+                                                     [firebaseApp]="app.firebaseApp"
+                                                     (preferencesSaved)="app.profileTimeZone.set($event.timeZone)" /> }
           @case ('security') {
             <p class="mb-4 text-pop-muted">{{ text('securityIntro') }}</p>
-            <app-profile-panel mode="security" [user]="user" [firebaseApp]="app.firebaseApp" />
-            <div class="mt-5"><app-ui-button variant="secondary" type="button" (click)="app.logout()">{{ t('logout') }}</app-ui-button></div>
+            <app-profile-panel mode="security"
+                               [user]="user"
+                               [firebaseApp]="app.firebaseApp" />
+            <div class="mt-5"><app-ui-button variant="secondary"
+                                             type="button"
+                                             (click)="app.logout()">{{ t('logout') }}</app-ui-button></div>
           }
           @case ('data') {
             <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>
-            <nav class="account-data-nav mb-5 flex gap-2 overflow-x-auto pb-1" [attr.aria-label]="text('data')">
+            <nav class="account-data-nav mb-5 flex gap-2 overflow-x-auto pb-1"
+                 [attr.aria-label]="text('data')">
               @for (key of dataViewKeys; track key) {
                 <a class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-pop-border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
-                  [class.bg-pop-primary]="view() === key" [class.text-white]="view() === key"
-                  routerLink="/account/data" [queryParams]="{ view: key }" [attr.aria-current]="view() === key ? 'page' : null">{{ text(key) }}</a>
+                   [class.bg-pop-primary]="view() === key"
+                   [class.text-white]="view() === key"
+                   routerLink="/account/data"
+                   [queryParams]="{ view: key }"
+                   [attr.aria-current]="view() === key ? 'page' : null">{{ text(key) }}</a>
               }
             </nav>
             @if (!app.groups().length) { <app-ui-alert variant="info">{{ text('noGroup') }}</app-ui-alert> }
             @else {
               @switch (view()) {
                 @case ('import') {
-                  @if (app.workerUrl) { <app-import-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (changed)="app.onImportChanged()" /> }
+                  @if (app.workerUrl) { <app-import-panel [groups]="app.groups()"
+                                                          [user]="user"
+                                                          [firebaseApp]="app.firebaseApp"
+                                                          [workerUrl]="app.workerUrl"
+                                                          (changed)="app.onImportChanged()" /> }
                   @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
                 @case ('export') {
                   <div class="mb-4"><app-ui-alert variant="info">{{ text('exportInfo') }}</app-ui-alert></div>
-                  <app-export-panel [groups]="app.groups()" [preferredGroupId]="exportGroupId()" preferredKind="csv" formatScope="consultation" [title]="text('export')" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
+                  <app-export-panel [groups]="app.groups()"
+                                    [preferredGroupId]="exportGroupId()"
+                                    preferredKind="csv"
+                                    formatScope="consultation"
+                                    [title]="text('export')"
+                                    [user]="user"
+                                    [firebaseApp]="app.firebaseApp"
+                                    [workerUrl]="app.workerUrl" />
                 }
                 @case ('backup') {
-                  <app-export-panel [groups]="app.groups()" [preferredGroupId]="exportGroupId()" preferredKind="zip-v2" formatScope="backup" [title]="text('backup')" [actionLabel]="text('backupDownload')" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" />
+                  <app-export-panel [groups]="app.groups()"
+                                    [preferredGroupId]="exportGroupId()"
+                                    preferredKind="zip-v2"
+                                    formatScope="backup"
+                                    [title]="text('backup')"
+                                    [actionLabel]="text('backupDownload')"
+                                    [user]="user"
+                                    [firebaseApp]="app.firebaseApp"
+                                    [workerUrl]="app.workerUrl" />
                 }
                 @case ('restore') {
                   @if (app.workerUrl) {
-                    <app-restore-panel [groups]="app.groups()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" (restored)="app.refreshGroups(); app.onExpenseSaved(); app.onSettlementSaved()" />
+                    <app-restore-panel [groups]="app.groups()"
+                                       [user]="user"
+                                       [firebaseApp]="app.firebaseApp"
+                                       [workerUrl]="app.workerUrl"
+                                       (restored)="app.refreshGroups(); app.onExpenseSaved(); app.onSettlementSaved()" />
                   } @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
               }

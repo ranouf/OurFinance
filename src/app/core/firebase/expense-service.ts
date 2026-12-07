@@ -1,11 +1,11 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, startAfter, where, type DocumentData, type DocumentSnapshot, type QueryDocumentSnapshot, type QuerySnapshot } from 'firebase/firestore';
-import { expenseFingerprint, type ExpenseFingerprintInput } from '../../shared/utils/expense-fingerprint';
+import { type DocumentData, type DocumentSnapshot, type QueryDocumentSnapshot, type QuerySnapshot, collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, startAfter, where } from 'firebase/firestore';
+import { type ExpenseFingerprintInput, expenseFingerprint } from '../../shared/utils/expense-fingerprint';
 import { splitAmount } from '../../shared/utils/split-engine';
 import { decodeStoredPreference } from '../../shared/utils/split-preference';
 import { participantPreferenceId } from '../../shared/utils/participant-preference';
-import { categoryById, type CategoryColor } from '../../shared/utils/categories';
+import { type CategoryColor, categoryById } from '../../shared/utils/categories';
 import type { Allocation, SplitMode } from '../../shared/utils/split-engine';
 import type { GroupMember } from './group-model';
 

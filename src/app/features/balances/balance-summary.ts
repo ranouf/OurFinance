@@ -6,7 +6,7 @@ import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group } from '../../core/firebase/group-model';
 import { formatMinorExact } from '../../shared/utils/currency';
 import type { LedgerTotal } from '../../shared/utils/ledger';
-import { suggestTransfers, type SuggestedTransfer } from '../../shared/utils/suggested-transfers';
+import { type SuggestedTransfer, suggestTransfers } from '../../shared/utils/suggested-transfers';
 import { locale, t } from '../../shared/utils/i18n';
 import { balancesText } from './balances-text';
 

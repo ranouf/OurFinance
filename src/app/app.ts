@@ -14,7 +14,7 @@ import type { FirebaseApp } from 'firebase/app';
 import { currencyCatalog } from './shared/utils/currency';
 import { formatMinorExact } from './shared/utils/currency';
 import { Group } from './core/firebase/group-model';
-import { readPendingInvite, readInvalidInvite, clearPendingInvite } from './core/firebase/pending-invite';
+import { clearPendingInvite, readInvalidInvite, readPendingInvite } from './core/firebase/pending-invite';
 import type { ExpenseHistoryEntry } from './core/firebase/expense-service';
 import { dashboardMetrics } from './features/dashboard/dashboard-metrics';
 import { accessibleGroupId, groupSelectionStorageKey, selectableGroupIds } from './features/dashboard/group-selection';

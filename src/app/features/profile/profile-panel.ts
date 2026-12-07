@@ -8,8 +8,8 @@ import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { GoogleAuthProvider, linkWithPopup } from 'firebase/auth';
-import { ProfileService, type ProfilePreferences } from '../../core/firebase/profile-service';
-import { setLanguage, t, type MessageKey } from '../../shared/utils/i18n';
+import { type ProfilePreferences, ProfileService } from '../../core/firebase/profile-service';
+import { type MessageKey, setLanguage, t } from '../../shared/utils/i18n';
 import { accountText } from '../account/account-text';
 
 @Component({

@@ -1,4 +1,4 @@
-import { prepareExpense, type ExpenseDraft } from './expense-draft';
+import { type ExpenseDraft, prepareExpense } from './expense-draft';
 import type { ExpenseHistoryEntry } from '../../core/firebase/expense-service';
 
 /** Impact of this draft alone; group balances and past repayments are excluded. */

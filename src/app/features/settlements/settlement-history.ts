@@ -5,7 +5,7 @@ import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import type { Group } from '../../core/firebase/group-model';
-import { SettlementService, type SettlementHistoryEntry } from '../../core/firebase/settlement-service';
+import { type SettlementHistoryEntry, SettlementService } from '../../core/firebase/settlement-service';
 import { formatMinor } from '../../shared/utils/currency';
 import { locale, t } from '../../shared/utils/i18n';
 

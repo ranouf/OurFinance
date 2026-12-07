@@ -2,7 +2,7 @@ import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 import type { User } from 'firebase/auth';
-import { QrInvitationService, QrInviteRequestError, type QrInvitePreview } from '../../core/firebase/qr-invitation-service';
+import { QrInvitationService, type QrInvitePreview, QrInviteRequestError } from '../../core/firebase/qr-invitation-service';
 import { language, locale } from '../../shared/utils/i18n';
 import { qrInvitationText } from './qr-invitation-text';
 
