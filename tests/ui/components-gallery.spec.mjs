@@ -15,6 +15,12 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   await expect(primary).toBeVisible();
   await expect(page.locator('#buttons app-ui-button button:disabled')).toHaveCount(2);
   await expect(page.locator('#buttons app-ui-button button[aria-busy="true"]')).toHaveCount(1);
+  await expect(page.locator('#buttons h4')).toHaveCount(0);
+  const disabledButton = page.locator('#buttons app-ui-button button:disabled:not([aria-busy="true"])');
+  const loadingButton = page.locator('#buttons app-ui-button button[aria-busy="true"]');
+  await expect(loadingButton.locator('svg.animate-spin')).toBeVisible();
+  expect(await disabledButton.evaluate(element => getComputedStyle(element).opacity)).toBe('0.5');
+  expect(await loadingButton.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
   await expect(page.locator('#alerts app-ui-alert')).toHaveCount(4);
   await expect(page.locator('#alerts app-ui-alert[variant="success"]')).toHaveCount(1);
   await expect(page.locator('app-ui-success-state')).toHaveCount(0);
