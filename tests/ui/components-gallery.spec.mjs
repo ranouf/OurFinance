@@ -43,6 +43,7 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   for (const section of await sections.all()) {
     await expect(section.locator('summary')).toContainText('(4)');
     await expect(section.getByRole('listitem')).toHaveCount(3);
+    await expect(section.locator('app-ui-list-item')).toHaveCount(3);
     await expect(section.getByRole('button', { name: /Voir plus/ })).toBeVisible();
   }
   await sections.nth(1).locator('summary').click();
