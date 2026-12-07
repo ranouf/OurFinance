@@ -47,12 +47,17 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   const reset = page.getByRole('button', { name: 'Réinitialiser les filtres' });
   await expect(reset.locator('use')).toHaveAttribute('href', /#rotate-ccw$/);
   await expect(reset).toHaveAttribute('aria-label', 'Réinitialiser les filtres');
-  expect((await reset.boundingBox()).width).toBe(44);
   if (testInfo.project.name === 'desktop') {
+    expect((await reset.boundingBox()).width).toBe(44);
+    await expect(reset.locator('span')).toBeHidden();
     const max = await page.locator('[name=historyAmountMax]').boundingBox();
     const button = await reset.boundingBox();
     expect(button.x).toBeGreaterThan(max.x + max.width);
+    expect(button.x - max.x - max.width).toBeLessThan(20);
     expect(Math.abs(button.y - max.y)).toBeLessThan(2);
+  } else {
+    await expect(reset.locator('span')).toBeVisible();
+    await expect(reset.locator('span')).toHaveText('Réinitialiser les filtres');
   }
   await reset.click();
   await expect(page.locator('[name=historyAmountMin]')).toHaveValue('');

@@ -43,8 +43,9 @@
             <label class="order-4 block min-w-0 text-sm font-bold xl:order-5">{{ text('amountMax') }}
               <input appUiControl class="mt-2 w-full" type="text" inputmode="decimal" name="historyAmountMax" [(ngModel)]="amountMax" (ngModelChange)="refresh()" [placeholder]="'250,00'" [attr.aria-invalid]="amountRangeError() ? 'true' : null" [attr.aria-describedby]="amountRangeError() ? 'history-amount-error' : null" />
             </label>
-            <button type="button" class="order-6 col-span-2 inline-flex size-11 items-center justify-center justify-self-end self-end rounded-xl border border-pop-primary bg-white text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary xl:col-span-1" [attr.aria-label]="text('resetFilters')" [title]="text('resetFilters')" (click)="resetFilters()">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/illustrations/lucide-actions.svg#rotate-ccw" /></svg>
+            <button type="button" class="order-6 col-span-2 inline-flex min-h-11 w-full items-center justify-center gap-2 self-end rounded-xl border border-pop-primary bg-white px-3 text-sm font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary xl:col-span-1 xl:size-11 xl:justify-self-start xl:px-0" [attr.aria-label]="text('resetFilters')" [title]="text('resetFilters')" (click)="resetFilters()">
+              <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/illustrations/lucide-actions.svg#rotate-ccw" /></svg>
+              <span class="xl:hidden">{{ text('resetFilters') }}</span>
             </button>
           </div>
           @if (from && to && from > to) { <p id="history-date-error" role="alert" class="mt-2 text-sm text-rose-700">{{ text('invalidDates') }}</p> }
