@@ -1,6 +1,6 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiSection } from '../../shared/components/ui-section/ui-section';
-import { Component, Input, OnChanges, SimpleChanges, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { BalanceService } from '../../core/firebase/balance-service';
@@ -18,6 +18,8 @@ import { balancesText } from './balances-text';
   styleUrl: './balance-summary.css',
 })
 export class BalanceSummary implements OnChanges {
+  @Input() selectedRecipientId = '';
+  @Output() readonly repayRequested = new EventEmitter<SuggestedTransfer>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() memberNames: Record<string, string> = {};
   @Input() preferredGroupId = '';

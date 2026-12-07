@@ -1,6 +1,8 @@
 :host { display: block; }
 .balance-left { display: grid; align-content: start; gap: 1.25rem; margin-top: 1.25rem; }
 .balance-transfer-row + .balance-transfer-row { border-top: 1px solid var(--color-pop-border); }
+.balance-transfer-action:hover { background: var(--color-pop-lavender); }
+.balance-transfer-active { background: var(--color-pop-lavender); box-shadow: inset 3px 0 var(--color-pop-primary), inset 0 0 0 1px var(--color-pop-primary); }
 .balance-transfer-row:nth-child(4n + 1) .balance-avatar { background: #ede8ff; }
 .balance-transfer-row:nth-child(4n + 2) .balance-avatar { background: #fff0e7; }
 .balance-transfer-row:nth-child(4n + 3) .balance-avatar { background: #e3f6ef; }
