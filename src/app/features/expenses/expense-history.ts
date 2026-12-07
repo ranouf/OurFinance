@@ -24,6 +24,7 @@ import { matchesDescription } from './matches-description';
 import { ReceiptPanel } from './receipt-panel';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 import { recordedExpenseImpact } from './expense-impact';
+import { parseMinor } from './expense-draft';
 
 @Component({
   selector: 'app-expense-history',
@@ -62,6 +63,8 @@ export class ExpenseHistory implements OnChanges {
   selectedGroupId = '';
   from = '';
   to = '';
+  amountMin = '';
+  amountMax = '';
   private readonly route = inject(ActivatedRoute);
   search = this.route.snapshot.queryParamMap.get('search') ?? '';
   private readonly targetExpenseId = this.route.snapshot.queryParamMap.get('expense') ?? '';
@@ -142,21 +145,36 @@ export class ExpenseHistory implements OnChanges {
     } catch (error) { this.message.set(error instanceof Error ? error.message : 'deleteFailed'); }
     finally { this.deleteBusy.set(false); }
   }
-  hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId); }
+  private amountMinor(value: string): number | null {
+    if (!value.trim()) return null;
+    try { return parseMinor(value, this.groups.find(group => group.id === this.selectedGroupId)?.currency ?? 'CAD'); }
+    catch { return NaN; }
+  }
+  amountRangeError(): 'invalidAmountRange' | null {
+    const min = this.amountMinor(this.amountMin);
+    const max = this.amountMinor(this.amountMax);
+    if (Number.isNaN(min) || Number.isNaN(max) || (min !== null && max !== null && min > max)) return 'invalidAmountRange';
+    return null;
+  }
+  hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId || this.amountMin || this.amountMax); }
   resetFilters(): void {
     this.search = '';
     this.searchTerm = '';
     this.from = '';
     this.to = '';
+    this.amountMin = '';
+    this.amountMax = '';
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';
     void this.refresh();
   }
-  removeFilter(filter: 'search' | 'from' | 'to' | 'category' | 'participant'): void {
+  removeFilter(filter: 'search' | 'from' | 'to' | 'category' | 'participant' | 'amountMin' | 'amountMax'): void {
     if (filter === 'search') { this.search = ''; this.searchTerm = ''; }
     else if (filter === 'from') this.from = '';
     else if (filter === 'to') this.to = '';
     else if (filter === 'category') this.selectedCategoryId = '';
+    else if (filter === 'amountMin') this.amountMin = '';
+    else if (filter === 'amountMax') this.amountMax = '';
     else this.selectedParticipantId = '';
     void this.refresh();
   }
@@ -174,6 +192,8 @@ export class ExpenseHistory implements OnChanges {
     this.to = matchingLink ? date(params.get('to')) : '';
     if (this.from && this.to && this.from > this.to) { this.from = ''; this.to = ''; }
     this.selectedParticipantId = '';
+    this.amountMin = '';
+    this.amountMax = '';
     this.categoryOptions.set(categories);
     this.participantOptions.set([]);
     this.memberNames.set({});
@@ -216,9 +236,11 @@ export class ExpenseHistory implements OnChanges {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;
     this.message.set('');
-    if (!groupId || !this.service || (this.from && this.to && this.from > this.to)) { this.busy.set(false); return; }
+    if (!groupId || !this.service || (this.from && this.to && this.from > this.to) || this.amountRangeError()) { this.busy.set(false); return; }
     this.busy.set(true);
     try {
+      const amountMin = this.amountMinor(this.amountMin);
+      const amountMax = this.amountMinor(this.amountMax);
       let cursor = this.last;
       let hasMore = false;
       const matches: ExpenseHistoryEntry[] = [];
@@ -229,7 +251,9 @@ export class ExpenseHistory implements OnChanges {
         matches.push(...page.entries.filter(entry =>
           (!this.searchTerm || matchesDescription(entry.description, this.searchTerm)) &&
           (!this.selectedCategoryId || entry.categoryId === this.selectedCategoryId) &&
-          (!this.selectedParticipantId || entry.allocations.some(part => part.userId === this.selectedParticipantId))));
+          (!this.selectedParticipantId || entry.allocations.some(part => part.userId === this.selectedParticipantId)) &&
+          (amountMin === null || entry.amountMinor >= amountMin) &&
+          (amountMax === null || entry.amountMinor <= amountMax)));
         scanned += page.scanned;
         cursor = page.last;
         hasMore = page.hasMore;
