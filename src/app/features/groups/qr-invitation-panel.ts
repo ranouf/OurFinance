@@ -99,7 +99,7 @@ export class QrInvitationPanel implements OnChanges {
   ownedGroups(): Group[] { return this.groups.filter(group => group.ownerId === this.user?.uid && group.status === 'active'); }
   formatDate(value: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
   status(value: string): string { return value === 'active' ? this.text().pending : this.text()[value as 'accepted' | 'revoked' | 'expired'] ?? value; }
-  onGroupChanged(): void { this.messageKey.set(null); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); if (this.dialogContent || this.autoCreate) void this.create(); else void this.loadMore(); }
+  onGroupChanged(): void { this.messageKey.set(null); this.shareMessage.set(''); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); if (this.dialogContent || this.autoCreate) void this.create(); else void this.loadMore(); }
 
   async create(): Promise<void> {
     if (!this.user || !this.selectedGroupId) return;
@@ -125,11 +125,19 @@ export class QrInvitationPanel implements OnChanges {
   async shareCode(code: string): Promise<void> {
     const url = codeInviteUrl(window.location.origin, code);
     const message = this.text().shareMessage.replace('{url}', url);
+    this.shareMessage.set('');
     try {
-      if (navigator.share) await navigator.share({ text: message, url });
-      else await navigator.clipboard.writeText(message);
-      this.shareMessage.set(this.text().copied);
-    } catch { this.shareMessage.set(this.text().copyFailed); }
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ text: message, url });
+        this.shareMessage.set(this.text().shared);
+      } else {
+        await navigator.clipboard.writeText(message);
+        this.shareMessage.set(this.text().copied);
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.shareMessage.set(this.text().copyFailed);
+    }
   }
 
   async loadMore(reset = false): Promise<void> {
