@@ -339,6 +339,40 @@ test('G1 · le groupe sélectionné propose une invitation sur mobile', async ({
   if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-mobile.png') });
 });
 
+test('G1 · partager une invitation distingue partage, copie et annulation', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'Parcours desktop');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
+  await login(page);
+  await page.goto('/groups');
+  await page.getByRole('region', { name: 'Famille recette' }).getByRole('button', { name: 'Inviter des membres' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(dialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  const shareButton = dialog.getByRole('button', { name: 'Partager' });
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} }));
+  await shareButton.click();
+  await expect(dialog.getByText('Invitation partagée.')).toBeVisible();
+  await expect(dialog.getByText('Lien copié.')).toHaveCount(0);
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { throw new DOMException('Cancelled', 'AbortError'); } }));
+  await shareButton.click();
+  await expect(dialog.getByText('Invitation partagée.')).toHaveCount(0);
+  await expect(dialog.getByText('Partage impossible. Utilisez la copie du lien.')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copiedInvitation = text; } } });
+  });
+  await shareButton.click();
+  await expect(dialog.getByText('Lien copié.')).toBeVisible();
+  expect(await page.evaluate(() => window.__copiedInvitation)).toContain('/join#code=A3F91B');
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { throw new Error('Share unavailable'); } }));
+  await shareButton.click();
+  await expect(dialog.getByText('Partage impossible. Utilisez la copie du lien.')).toBeVisible();
+});
+
 test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', async ({ page }) => {
   const address = `groups-${crypto.randomUUID()}@example.invalid`;
   const authUrl = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
