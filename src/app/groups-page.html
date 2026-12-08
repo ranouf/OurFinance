@@ -240,7 +240,7 @@
                       </nav>
                     } @else {
                       <button type="button"
-                              class="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                              class="inline-flex min-h-11 items-center gap-2 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
                               (click)="mobileSettingsView.set('menu')">
                         <svg lucideIcon="arrow-left"
                              class="size-4"
@@ -250,7 +250,7 @@
                   }
                 }
                 @if (activeSettingsView() !== 'menu' || group.status !== 'active' || group.ownerId !== user.uid) {
-                  <div class="pt-4"
+                  <div class="lg:pt-4"
                        role="tabpanel">
                   @if (activeSettingsView() === 'customize' || group.status !== 'active' || group.ownerId !== user.uid) {
                     <app-group-metadata-panel [group]="group"

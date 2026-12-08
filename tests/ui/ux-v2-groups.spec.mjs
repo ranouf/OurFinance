@@ -350,6 +350,10 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       if (id === 'members') {
         await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
         await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toHaveCount(0);
+        const headingBox = await detail.getByRole('heading', { name: 'Membres et accès' }).boundingBox();
+        const inviteBox = await detail.getByRole('button', { name: 'Inviter des membres' }).boundingBox();
+        expect(inviteBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
+        expect(Math.abs((inviteBox.y + inviteBox.height / 2) - (headingBox.y + headingBox.height / 2))).toBeLessThan(12);
       }
       if (id === 'settings') {
         if (page.viewportSize().width < 1024) {

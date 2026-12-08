@@ -14,8 +14,8 @@
                                   [class.bg-pop-primary]="accent === 'violet'"
                                   [class.bg-pop-sun]="accent === 'yellow'"
                                   aria-hidden="true"></span> }
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    @if (size === 'large') { <h2 class="text-2xl font-extrabold tracking-tight">{{ title }}</h2> }
+  <div class="flex items-center justify-between gap-3">
+    @if (size === 'large') { <h2 class="min-w-0 text-xl font-extrabold tracking-tight sm:text-2xl">{{ title }}</h2> }
     @else { <h3 class="text-sm font-black">{{ title }}</h3> }
     <ng-content select="[section-actions]" />
   </div>

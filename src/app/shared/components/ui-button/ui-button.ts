@@ -24,5 +24,6 @@ export class UiButton {
   @Input() disabled = false;
   @Input() loading = false;
   @Input() block = false;
-  @Input() icon: 'plus' | 'qr-code' | 'user-round-plus' | undefined;
+  @Input() icon: 'plus' | 'qr-code' | 'user-round-plus' | 'archive' | undefined;
+  @Input() ariaLabel = '';
 }
