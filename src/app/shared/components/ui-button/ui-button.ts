@@ -14,7 +14,11 @@ export type UiButtonVariant = (typeof uiButtonVariants)[number];
 @Component({
   imports: [LucideDynamicIcon],
   selector: 'app-ui-button',
-  host: { class: 'inline-flex align-middle', '[class.w-full]': 'block', '[class.max-sm:w-full]': 'mobileBlock' },
+  host: {
+    class: 'inline-flex align-middle',
+    '[class.w-full]': 'block',
+    '[class.max-sm:w-full]': 'mobileBlock',
+  },
   templateUrl: './ui-button.html',
 })
 export class UiButton {
