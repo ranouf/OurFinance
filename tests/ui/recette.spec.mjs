@@ -7,7 +7,7 @@ test('A1/A2 · validation de la connexion et protection des liens privés', asyn
     await page.goto('/' + route);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.locator('app-public-layout')).toBeVisible();
-    await expect(page.locator('app-shell')).toHaveCount(0);
+    await expect(page.locator('app-application-layout')).toHaveCount(0);
   }
   await page.locator('form button[type=submit]').click();
   await expect(page.locator('#login-email')).toHaveAttribute('aria-invalid', 'true');
@@ -22,7 +22,7 @@ test('I1 · une invitation incomplète ne déclenche aucune adhésion', async ({
   await page.goto('/join#invite=abc');
   await expect(page).toHaveURL(/\/join$/);
   await expect(page.locator('app-public-layout')).toBeVisible();
-  await expect(page.locator('app-shell')).toHaveCount(0);
+  await expect(page.locator('app-application-layout')).toHaveCount(0);
   await expect(page.getByText(/lien d’invitation n’est pas valide/i)).toBeVisible();
   await expect(page.locator('#login-email')).toHaveCount(0);
   expect(mutations).toEqual([]);
@@ -30,7 +30,7 @@ test('I1 · une invitation incomplète ne déclenche aucune adhésion', async ({
 
 test('H1/G1/D3/S1/P1 · session persistante et pages du groupe', async ({ page }) => {
   await login(page);
-  await expect(page.locator('app-application-layout app-shell')).toBeVisible();
+  await expect(page.locator('app-application-layout')).toBeVisible();
   for (const [route, selector] of [
     ['groups', 'app-ui-group-card'], ['expenses', 'app-expense-history'],
     ['statistics', 'app-statistics-summary'], ['account/profile', 'app-profile-panel'],
