@@ -322,6 +322,11 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       expect(groupTabs).toHaveLength(4);
       const positions = await Promise.all(groupTabs.map(tab => tab.boundingBox()));
       expect(Math.max(...positions.map(box => box.y)) - Math.min(...positions.map(box => box.y))).toBeLessThan(2);
+      const underline = detail.locator('app-ui-tabs').first().locator('span[aria-hidden="true"]');
+      const initialUnderline = await underline.boundingBox();
+      expect(await underline.evaluate(element => getComputedStyle(element).transitionDuration)).not.toBe('0s');
+      await selectGroupSection(page, 'Membres');
+      await expect.poll(async () => (await underline.boundingBox()).x).toBeGreaterThan(initialUnderline.x + 20);
     }
     for (const [name, id, content] of [
       ['Aperçu', 'overview', 'app-activity-history'],
@@ -330,6 +335,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       ['Paramètres', 'settings', 'app-group-metadata-panel'],
     ]) {
       await selectGroupSection(page, name);
+      if (process.env.PR_UI_CAPTURE_DIR) await page.waitForTimeout(350);
       if (id !== 'settings' || page.viewportSize().width >= 1024) await expect(detail.locator(content)).toBeVisible();
       if (id === 'overview') {
         await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
@@ -384,6 +390,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
             ['Archivage', 'archive', 'app-group-lifecycle-panel'],
           ]) {
             await settingsTabs.filter({ hasText: name }).click();
+            if (process.env.PR_UI_CAPTURE_DIR) await page.waitForTimeout(350);
             await expect(detail.locator(content)).toBeVisible();
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-desktop.png`), fullPage: true });
           }

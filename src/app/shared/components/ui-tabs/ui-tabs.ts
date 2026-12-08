@@ -11,6 +11,8 @@ export class UiTabs {
   @Input() panelId = '';
   @Output() activeChange = new EventEmitter<string>();
 
+  activeIndex(): number { return Math.max(0, this.tabs.findIndex(tab => tab.value === this.active)); }
+
   select(value: string): void { this.active = value; this.activeChange.emit(value); }
 
   onKeydown(event: KeyboardEvent, index: number): void {
