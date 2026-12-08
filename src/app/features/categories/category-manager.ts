@@ -19,10 +19,10 @@ import { type MessageKey, language, t } from '../../shared/utils/i18n';
   selector: 'app-category-manager',
   imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('groupCategories')">
+    <div class="mt-6" [attr.aria-label]="t('groupCategories')">
       <h2 class="text-lg font-semibold">{{ t('groupCategories') }}</h2>
       <p class="mt-1 text-sm text-slate-600">{{ t('categoryIntro') }}</p>
-      <app-field class="mt-4" controlId="categoryGroup" [label]="t('group')"><app-dropdown controlId="categoryGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="categoryGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="loadGroup()" /></app-field>
+      @if (groups.length > 1) { <app-field class="mt-4" controlId="categoryGroup" [label]="t('group')"><app-dropdown controlId="categoryGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="categoryGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="loadGroup()" /></app-field> }
       @if (selectedGroupId) {
         <app-field class="mt-4 block" controlId="managed-category" [label]="t('customCategory')">
           <app-dropdown controlId="managed-category" name="managedCategory" [options]="managedCategoryOptions()" [(ngModel)]="selectedId" (ngModelChange)="selectCategory()" />
@@ -48,7 +48,7 @@ import { type MessageKey, language, t } from '../../shared/utils/i18n';
         @if (items().length) { <p class="mt-3 text-sm text-slate-600">{{ items().length }} {{ t(items().length === 1 ? 'categoryCountOne' : 'categoryCountMany') }}</p> }
       }
       @if (message(); as key) { <app-ui-alert [variant]="key === 'categorySaved' || key === 'categoryManagerArchived' || key === 'categoryManagerReactivated' ? 'success' : 'error'" class="mt-4">{{ t(key) }}</app-ui-alert> }
-    </section>
+    </div>
   `,
 })
 export class CategoryManager implements OnChanges {
