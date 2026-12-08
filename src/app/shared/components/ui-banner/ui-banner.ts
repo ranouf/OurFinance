@@ -1,0 +1,20 @@
+import { Component, Input } from '@angular/core';
+
+@Component({
+  selector: 'app-ui-banner',
+  templateUrl: './ui-banner.html',
+  styleUrl: './ui-banner.css',
+  host: {
+    '[class.banner-xl]': "mobileBreakpoint === 'xl'",
+  },
+})
+export class UiBanner {
+  @Input({ required: true }) desktopSrc = '';
+  @Input({ required: true }) mobileSrc = '';
+  @Input() desktopWidth = 1205;
+  @Input() desktopHeight = 247;
+  @Input() mobileWidth = 1942;
+  @Input() mobileHeight = 809;
+  @Input() mobileBreakpoint: 'md' | 'xl' = 'md';
+  @Input() variant: 'stacked' | 'overlay-right' = 'stacked';
+}

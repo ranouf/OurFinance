@@ -1,0 +1,163 @@
+<div class="pop-app-shell relative isolate min-h-screen text-pop-text">
+      @if (signedIn) {
+        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 z-0 h-auto max-h-[40vh] w-[min(90vw,34rem)] object-contain object-right-bottom sm:w-[min(48vw,42rem)] lg:bottom-0"
+             src="/illustrations/footer-paris-houses.png"
+             alt=""
+             aria-hidden="true" />
+        <aside class="pop-sidebar fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border px-4 py-7 lg:flex lg:flex-col"
+               [class.lg:w-64]="dashboardLayout"
+               [attr.aria-label]="t('navLabel')">
+          <a class="mb-10 flex items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-pop-primary"
+             routerLink="/dashboard">
+            <img src="/illustrations/ourfinance-mark.svg"
+                 width="40"
+                 height="40"
+                 alt="" />
+            <span class="text-lg font-black tracking-tight text-pop-primary-dark">ourfinance.</span>
+          </a>
+          <nav class="space-y-2"
+               [attr.aria-label]="t('navLabel')">
+            <a class="pop-nav-link"
+               routerLink="/dashboard"
+               routerLinkActive="pop-nav-active"><app-nav-icon name="home" />{{ t('navHome') }}</a>
+            <a class="pop-nav-link"
+               routerLink="/groups"
+               routerLinkActive="pop-nav-active"><app-nav-icon name="groups" />{{ t('navGroups') }}</a>
+            <a class="pop-nav-link"
+               routerLink="/expenses"
+               routerLinkActive="pop-nav-active"><app-nav-icon name="expenses" />{{ t('navExpenses') }}</a>
+            <a class="pop-nav-link"
+               routerLink="/balances"
+               routerLinkActive="pop-nav-active"><app-nav-icon name="balances" />{{ t('navBalances') }}</a>
+            <a class="pop-nav-link"
+               routerLink="/statistics"
+               routerLinkActive="pop-nav-active"><app-nav-icon name="statistics" />{{ t('navStatistics') }}</a>
+          </nav>
+          <div class="mt-auto h-36"
+               aria-hidden="true"></div>
+          <img class="pointer-events-none absolute bottom-0 left-0 w-56"
+               [class.w-64]="dashboardLayout"
+               src="/illustrations/sidebar-paris-cafe.webp"
+               alt="" />
+        </aside>
+      }
+      <div [class.lg:pl-56]="signedIn && !dashboardLayout"
+           [class.lg:pl-64]="signedIn && dashboardLayout">
+        @if (signedIn) {
+          <header class="relative z-40"
+                  [class.dashboard-shell-header]="dashboardLayout">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8"
+                 [class.lg:max-w-none]="dashboardLayout"
+                 [class.max-lg:flex-nowrap]="compactGroupsHeader">
+              @if (compactGroupsHeader) {
+                <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
+              } @else {
+                <a class="flex min-h-11 items-center gap-1.5 lg:hidden"
+                   routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg"
+                                                width="34"
+                                                height="34"
+                                                alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
+              }
+              @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span> }
+              @if (groups.length) {
+                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1"
+                     [class.max-lg:hidden]="compactGroupsHeader"
+                     [class.max-sm:hidden]="dashboardLayout">
+                  @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                                                                                         [loadingLabel]="t('loadingExpenseHistory')"
+                                                                                         [moreLabel]="t('viewMore')"
+                                                                                         [sections]="searchSections()"
+                                                                                         [loading]="searchBusy()"
+                                                                                         (queryChange)="suggestExpenses($event)"
+                                                                                         (submitted)="app.searchExpenses($event)"
+                                                                                         (selected)="selectSearchResult($event)"
+                                                                                         (moreRequested)="showMoreSearch($event)" /> } }
+                  <div class="pop-group-picker">@defer (on immediate) { <app-dropdown #groupPicker
+                                                                                      controlId="header-group"
+                                                                                      variant="pill"
+                                                                                      [label]="t('chooseGroup')"
+                                                                                      [options]="groupOptions()"
+                                                                                      [value]="selectedGroupId"
+                                                                                      (selectionChange)="onGroupChange($event)" /> }</div>
+                </div>
+              }
+              <details #profileMenu
+                       class="relative order-2 group lg:order-none">
+                <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-1 focus-visible:outline-2 focus-visible:outline-pop-primary [&::-webkit-details-marker]:hidden">
+                  <span class="sr-only">{{ t('navAccount') }}</span>
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pop-coral font-black text-white"
+                        aria-hidden="true">{{ userInitial }}</span>
+                </summary>
+                <div class="absolute right-0 top-full z-50 mt-2 min-w-44 max-[195px]:min-w-0 max-[195px]:w-[calc(100vw-2rem)] rounded-2xl border border-pop-border bg-white p-2 shadow-xl">
+                  <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                     routerLink="/account/profile">{{ t('navAccount') }}</a>
+                  <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                     routerLink="/account/preferences">{{ t('preferences') }}</a>
+                  <button class="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                          type="button"
+                          (click)="app.logout()">{{ t('logout') }}</button>
+                </div>
+              </details>
+            </div>
+          </header>
+        }
+        <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8"
+              [class.lg:max-w-none]="dashboardLayout"
+              [class.pb-28]="signedIn"
+              [class.sm:pb-28]="signedIn"
+              [class.lg:px-8]="signedIn"><router-outlet /></main>
+      </div>
+      @if (signedIn) {
+        <nav class="fixed max-[240px]:static inset-x-0 bottom-0 z-30 border-t border-pop-border bg-white px-2 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_#30275212] lg:hidden"
+             [attr.aria-label]="t('navLabel')">
+          <div class="mx-auto grid max-w-lg grid-cols-5 max-[240px]:grid-cols-2 gap-1">
+            <a class="pop-bottom-link"
+               routerLink="/dashboard"
+               routerLinkActive="pop-bottom-active"><app-nav-icon name="home" />{{ t('navHome') }}</a>
+            <a class="pop-bottom-link"
+               routerLink="/groups"
+               routerLinkActive="pop-bottom-active"><app-nav-icon name="groups" />{{ t('navGroups') }}</a>
+            <details #quickMenu
+                     class="pop-bottom-quick-menu relative flex items-center justify-center">
+              <summary role="button"
+                       class="flex min-h-12 cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-pop-primary-dark [&::-webkit-details-marker]:hidden"
+                       [attr.aria-label]="t('quickActions')"
+                       [attr.aria-expanded]="quickMenu.open"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-pop-coral text-white shadow-md"
+                                                                   aria-hidden="true"><app-nav-icon name="plus"
+                                                                                                    [size]="28" /></span></summary>
+              <div class="absolute bottom-[calc(100%+1rem)] left-1/2 z-50 w-[min(19rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[1.4rem] border border-pop-border bg-white p-2 text-pop-text shadow-[0_18px_50px_#30275240]"
+                   [attr.aria-label]="t('quickActions')">
+                @if (hasGroups) { <a class="pop-quick-action"
+                                     routerLink="/expenses"
+                                     [queryParams]="{ group: selectedGroupId, action: 'add' }"
+                                     (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-peach text-pop-coral"><app-nav-icon name="expenses" /></span>{{ t('addExpenseAction') }}</a> }
+                <a class="pop-quick-action"
+                   routerLink="/groups"
+                   [queryParams]="{ action: 'create' }"
+                   (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-lavender text-pop-primary-dark"><app-nav-icon name="groups" /></span>{{ t('createGroup') }}</a>
+                <a class="pop-quick-action"
+                   routerLink="/groups"
+                   [queryParams]="{ action: 'join' }"
+                   (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-lavender text-pop-primary-dark"><app-nav-icon name="qr"
+                                                                                                                                      [size]="24" /></span>{{ t('joinGroupAction') }}</a>
+                @if (hasGroups) { <a class="pop-quick-action"
+                                     routerLink="/balances"
+                                     [queryParams]="{ view: 'form' }"
+                                     (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-mint-soft text-pop-primary-dark"><app-nav-icon name="balances" /></span>{{ t('recordSettlementAction') }}</a> }
+                @if (canInvite) { <a class="pop-quick-action"
+                                     routerLink="/groups"
+                                     [queryParams]="{ action: 'invite', group: selectedGroupId }"
+                                     (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-peach text-pop-primary-dark"><app-nav-icon name="invite"
+                                                                                                                                                     [size]="24" /></span>{{ t('inviteQrAction') }}</a> }
+              </div>
+            </details>
+            <a class="pop-bottom-link"
+               routerLink="/expenses"
+               routerLinkActive="pop-bottom-active"><app-nav-icon name="expenses" />{{ t('navExpenses') }}</a>
+            <a class="pop-bottom-link"
+               routerLink="/statistics"
+               routerLinkActive="pop-bottom-active"><app-nav-icon name="statistics" />{{ t('navStatistics') }}</a>
+          </div>
+        </nav>
+      }
+    </div>

@@ -54,7 +54,8 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   }
   const groupSummary = sections.nth(1).locator('summary');
   const chevron = groupSummary.locator('svg');
-  await expect(chevron.locator('use')).toHaveAttribute('href', '/illustrations/lucide-actions.svg#chevron-down');
+  await expect(chevron).toHaveAttribute('lucideIcon', 'chevron-down');
+  await expect(chevron.locator('path')).toHaveCount(1);
   const openRotation = await chevron.evaluate(element => getComputedStyle(element).rotate);
   const alignment = await groupSummary.evaluate(element => {
     const summaryBox = element.getBoundingClientRect();
@@ -67,7 +68,8 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   await expect.poll(() => chevron.evaluate(element => getComputedStyle(element).rotate)).not.toBe(openRotation);
   const sharedAccordion = page.locator('app-ui-accordion details').last();
   const sharedChevron = sharedAccordion.locator('summary svg');
-  await expect(sharedChevron.locator('use')).toHaveAttribute('href', '/illustrations/lucide-actions.svg#chevron-down');
+  await expect(sharedChevron).toHaveAttribute('lucideIcon', 'chevron-down');
+  await expect(sharedChevron.locator('path')).toHaveCount(1);
   await sharedAccordion.locator('summary').click();
   await expect(sharedAccordion).toHaveAttribute('open', '');
   await expect.poll(() => sharedChevron.evaluate(element => getComputedStyle(element).rotate)).toBe('180deg');

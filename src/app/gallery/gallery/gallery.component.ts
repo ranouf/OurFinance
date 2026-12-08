@@ -1,5 +1,6 @@
 import { Component, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarComponent } from '../../shared/components/calendar/calendar.component';
 import { CheckboxComponent } from '../../shared/components/checkbox/checkbox.component';
@@ -22,6 +23,7 @@ import {
 } from '../../shared/components/ui-autocomplete/ui-autocomplete';
 import { UiAvatarStack } from '../../shared/components/ui-avatar-stack/ui-avatar-stack';
 import { UiBadge } from '../../shared/components/ui-badge/ui-badge';
+import { UiBanner } from '../../shared/components/ui-banner/ui-banner';
 import { UiButton, uiButtonVariants } from '../../shared/components/ui-button/ui-button';
 import { UiCard } from '../../shared/components/ui-card/ui-card';
 import { UiChip } from '../../shared/components/ui-chip/ui-chip';
@@ -49,6 +51,7 @@ import { galleryAmount, galleryDate } from './gallery-format';
 @Component({
   selector: 'app-gallery',
   imports: [
+    LucideDynamicIcon,
     CalendarComponent,
     CheckboxComponent,
     ControlErrorsComponent,
@@ -68,6 +71,7 @@ import { galleryAmount, galleryDate } from './gallery-format';
     UiAutocomplete,
     UiAvatarStack,
     UiBadge,
+    UiBanner,
     UiButton,
     UiCard,
     UiChip,
