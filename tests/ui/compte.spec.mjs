@@ -23,7 +23,7 @@ test('A1/P1 · inscription, vérification du courriel local et préférences per
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/account/profile');
   const profile = page.locator('app-profile-panel');
-  const name = profile.locator('[name=profileName]');
+  const name = profile.locator('#profile-name');
   await name.fill('Camille du test');
   await profile.locator('button[type=submit]').click();
   await expect(profile.getByRole('status').first()).toBeVisible();
