@@ -153,11 +153,9 @@
                                                                                                                                                            [interactive]="true"
                                                                                                                                                            (activated)="openArchived(group.id)" /> }</div> }
         }
-        <div class="mt-5 hidden gap-2 lg:grid lg:grid-cols-1 xl:grid-cols-2"><app-ui-button variant="secondary"
-                                                                                            type="button"
-                                                                                            (click)="showCreate.set(true)">{{ ux().create }}</app-ui-button><app-ui-button variant="outline"
-                                                                                                                                                                           type="button"
-                                                                                                                                                                           (click)="openJoin()">{{ ux().join }}</app-ui-button></div>
+          <div class="mt-5 hidden lg:block"><app-ui-button variant="outline"
+                                                           type="button"
+                                                           (click)="openJoin()">{{ ux().join }}</app-ui-button></div>
       </section>
       @if (detailGroup(); as group) {
         <section id="group-detail"
