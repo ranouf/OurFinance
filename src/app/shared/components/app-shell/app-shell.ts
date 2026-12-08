@@ -57,7 +57,7 @@ class NavIcon { @Input({ required: true }) name = ''; }
               @if (!dashboardLayout) { <span class="hidden font-black text-pop-primary-dark lg:block" data-testid="page-title">{{ pageTitle }}</span> }
               @if (groups.length) {
                 <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1" [class.max-lg:hidden]="compactGroupsHeader" [class.max-sm:hidden]="dashboardLayout">
-                  @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                  @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')" [placeholder]="t('searchNoun')"
                                                                     [loadingLabel]="t('loadingExpenseHistory')"
                                                                     [moreLabel]="t('viewMore')"
                                                                     [sections]="searchSections()"

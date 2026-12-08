@@ -20,7 +20,7 @@
            [attr.aria-autocomplete]="'list'"
            [attr.aria-expanded]="open()"
            [attr.aria-controls]="'global-expense-results'"
-           [placeholder]="label"
+           [placeholder]="placeholder || label"
            [value]="query"
            (focus)="open.set(!!query.trim())"
            (input)="update($event)" />
