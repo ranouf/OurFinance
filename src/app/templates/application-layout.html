@@ -123,13 +123,8 @@
                        class="flex min-h-12 cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-pop-primary-dark [&::-webkit-details-marker]:hidden"
                        [attr.aria-label]="t('quickActions')"
                        [attr.aria-expanded]="quickMenu.open"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-pop-coral text-white shadow-md"
-                                                                   aria-hidden="true"><svg class="size-7"
-                                                                                           viewBox="0 0 24 24"
-                                                                                           fill="none"
-                                                                                           stroke="currentColor"
-                                                                                           stroke-width="2.5"
-                                                                                           stroke-linecap="round"
-                                                                                           stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+                                                                   aria-hidden="true"><app-nav-icon name="plus"
+                                                                                                    [size]="28" /></span></summary>
               <div class="absolute bottom-[calc(100%+1rem)] left-1/2 z-50 w-[min(19rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[1.4rem] border border-pop-border bg-white p-2 text-pop-text shadow-[0_18px_50px_#30275240]"
                    [attr.aria-label]="t('quickActions')">
                 @if (hasGroups) { <a class="pop-quick-action"
@@ -143,26 +138,8 @@
                 <a class="pop-quick-action"
                    routerLink="/groups"
                    [queryParams]="{ action: 'join' }"
-                   (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-lavender text-pop-primary-dark"><svg class="size-6"
-                                                                                                                             viewBox="0 0 24 24"
-                                                                                                                             fill="none"
-                                                                                                                             stroke="currentColor"
-                                                                                                                             stroke-width="2"
-                                                                                                                             stroke-linecap="round"
-                                                                                                                             stroke-linejoin="round"
-                                                                                                                             aria-hidden="true"><rect x="2"
-                                                                                                                                                      y="2"
-                                                                                                                                                      width="7"
-                                                                                                                                                      height="7"
-                                                                                                                                                      rx="1" /><rect x="15"
-                                                                                                                                                                     y="2"
-                                                                                                                                                                     width="7"
-                                                                                                                                                                     height="7"
-                                                                                                                                                                     rx="1" /><rect x="2"
-                                                                                                                                                                                    y="15"
-                                                                                                                                                                                    width="7"
-                                                                                                                                                                                    height="7"
-                                                                                                                                                                                    rx="1" /><path d="M15 15h3v3h-3zM22 15v3h-3M15 22h3m4-3v3h-3"/></svg></span>{{ t('joinGroupAction') }}</a>
+                   (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-lavender text-pop-primary-dark"><app-nav-icon name="qr"
+                                                                                                                                      [size]="24" /></span>{{ t('joinGroupAction') }}</a>
                 @if (hasGroups) { <a class="pop-quick-action"
                                      routerLink="/balances"
                                      [queryParams]="{ view: 'form' }"
@@ -170,16 +147,8 @@
                 @if (canInvite) { <a class="pop-quick-action"
                                      routerLink="/groups"
                                      [queryParams]="{ action: 'invite', group: selectedGroupId }"
-                                     (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-peach text-pop-primary-dark"><svg class="size-6"
-                                                                                                                                            viewBox="0 0 24 24"
-                                                                                                                                            fill="none"
-                                                                                                                                            stroke="currentColor"
-                                                                                                                                            stroke-width="2"
-                                                                                                                                            stroke-linecap="round"
-                                                                                                                                            stroke-linejoin="round"
-                                                                                                                                            aria-hidden="true"><circle cx="9"
-                                                                                                                                                                       cy="8"
-                                                                                                                                                                       r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2m4-6v8m-4-4h8"/></svg></span>{{ t('inviteQrAction') }}</a> }
+                                     (click)="closeQuickMenu()"><span class="pop-quick-action-icon bg-pop-peach text-pop-primary-dark"><app-nav-icon name="invite"
+                                                                                                                                                     [size]="24" /></span>{{ t('inviteQrAction') }}</a> }
               </div>
             </details>
             <a class="pop-bottom-link"
