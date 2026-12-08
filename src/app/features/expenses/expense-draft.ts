@@ -1,5 +1,5 @@
 import { minorDigits } from '../../shared/utils/currency';
-import { splitAmount, validateExpense, type Allocation, type SplitMode } from '../../shared/utils/split-engine';
+import { type Allocation, type SplitMode, splitAmount, validateExpense } from '../../shared/utils/split-engine';
 
 export type ModeKind = SplitMode['kind'];
 export interface SplitRow { userId: string; selected: boolean; value: string; }

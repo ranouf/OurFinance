@@ -1,5 +1,9 @@
 @if (explicitMessage) {
-  <p [id]="errorId" class="mt-1.5 text-sm font-semibold text-red-700" role="alert">{{ explicitMessage }}</p>
+  <p [id]="errorId"
+     class="mt-1.5 text-sm font-semibold text-red-700"
+     role="alert">{{ explicitMessage }}</p>
 } @else if (message; as error) {
-  <p [id]="errorId" class="mt-1.5 text-sm font-semibold text-red-700" role="alert">{{ error | translate }}</p>
+  <p [id]="errorId"
+     class="mt-1.5 text-sm font-semibold text-red-700"
+     role="alert">{{ error | translate }}</p>
 }

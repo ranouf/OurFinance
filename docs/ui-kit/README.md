@@ -135,7 +135,7 @@ Ne pas inventer dix nouveaux violets arbitraires à chaque composant. Le **corai
 |---|---|---|
 | `UiButton` | `primary`, `coral`, `secondary`, `outline`, `ghost`, `danger` ; `sm/md/lg` ; normal, hover, focus, disabled, loading | Boutons **compacts**, alignés sur une ligne, arrondi 8–10 ; primary violet plein, CTA corail plein **texte foncé**, secondary lavande, outline blanc + trait fin, ghost sans bordure, danger rose pâle + texte rouge |
 | `UiQuickAction` / `UiQuickActionGroup` | `coral`, `lavender`, `lavender-strong` ; compact/default ; hover, focus, disabled, loading | **Trois boutons d’action rapide spécifiques au Dashboard**, avec icône, texte sur deux lignes et ombre douce ; voir la capture exacte ci-dessous. Ne pas les réduire à trois `UiButton` ordinaires. |
-| `UiAlert` | success/info/warning/error ; closable ou non ; action facultative | **Bandes horizontales pastel**, hauteur contrôlée, icône gauche, message au centre, fermeture à droite ; pas des boîtes massives à grosse bordure |
+| `UiAlert` | `info`/`success`/`warning`/`danger` (noms Bootstrap) ; fermable ou non ; action facultative | **Bandes horizontales pastel**, hauteur contrôlée, icône gauche, message au centre, fermeture à droite ; pas des boîtes massives à grosse bordure |
 | `UiBadge` | nouveau, actif, en attente, urgent ; neutre | Pastille couleur pastel, texte en gras foncé, arrondi très ample |
 | `UiChip` | filter, selectable, removable, selected | Petite pilule lavande ou blanche, icône catégorie, libellé, croix facultative ; plusieurs chips sur une ligne avec `gap` régulier |
 | `UiIcon` | style Lucide outline / tailles 18, 20, 24 | Trait cohérent **1.75–2 px**, couleur prune/violet ; pas d'emoji disparates comme système d'icônes |
@@ -203,7 +203,7 @@ Ne pas inventer dix nouveaux violets arbitraires à chaque composant. Le **corai
 | `UiDialog` / `UiPopover` / `UiTooltip` | open/close, focus trap, escape, invalid | Surface blanche, bordure discrète, ombre douce, padding régulier ; tooltip sombre bien contrasté ; QR **net** avec code scannable réel hors prototype |
 | `UiAccordion` | collapsed/expanded, single/multiple | Lignes basses à séparateur fin et chevrons cohérents |
 | `UiEmptyState` / `UiSkeleton` | no-group, no-expense, loading, error | Petite scène du bistrot ou icône, message direct, bouton violet/corail ; skeleton lavande pâle, sans grandes zones opaques |
-| `UiSuccessState` / `UiToast` | success/info/error | Confirmation en **bandeau menthe clair**, pictogramme rond vert, texte sombre, fermeture à droite |
+| `UiToast` | success/info/error | Notification temporaire avec fermeture à droite ; les confirmations intégrées aux pages utilisent `UiAlert` en variante `success` |
 | `GroupInviteDialog` / `InviteQrCode` | pending, expired, used, revoked | Modale de proportions contenues, QR sur surface blanche, lien copier/partager, vraie sécurité conforme à `docs/INVITATIONS_QR.md` ; **jamais QR factice en production** |
 
 ## 4. Guide de construction Angular — un style constant, pas une collection de wrappers

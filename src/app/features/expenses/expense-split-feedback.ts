@@ -1,4 +1,4 @@
-import { parseMinor, parsePercentBasisPoints, type ExpenseDraft } from './expense-draft';
+import { type ExpenseDraft, parseMinor, parsePercentBasisPoints } from './expense-draft';
 
 export interface Gap { readonly direction: 'missing' | 'excess' | 'balanced'; readonly absolute: bigint; }
 export interface SplitDraftFeedback {

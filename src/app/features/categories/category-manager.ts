@@ -9,11 +9,11 @@ import { Component, EventEmitter, Input, OnChanges, Output, signal } from '@angu
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { CategoryService, type CategoryDraft } from '../../core/firebase/category-service';
+import { type CategoryDraft, CategoryService } from '../../core/firebase/category-service';
 import type { Group } from '../../core/firebase/group-model';
-import { categoryColorClass, categoryColors, categoryIcons, type CustomCategory } from '../../shared/utils/categories';
+import { type CustomCategory, categoryColorClass, categoryColors, categoryIcons } from '../../shared/utils/categories';
 import { categoryColorLabel, categoryIconLabel } from '../../shared/utils/category-option-label';
-import { language, t, type MessageKey } from '../../shared/utils/i18n';
+import { type MessageKey, language, t } from '../../shared/utils/i18n';
 
 @Component({
   selector: 'app-category-manager',

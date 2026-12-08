@@ -1,5 +1,5 @@
 import { categoryById } from '../../shared/utils/categories';
-import { calculateBalances, type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type LedgerTotal, type SettlementLedgerEntry } from '../../shared/utils/ledger';
+import { type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type LedgerTotal, type SettlementLedgerEntry, calculateBalances } from '../../shared/utils/ledger';
 import type { SelectionUnit } from './period-range';
 
 export interface CategorySlice {

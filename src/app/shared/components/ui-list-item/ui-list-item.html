@@ -1,0 +1,25 @@
+<span class="flex min-w-0 flex-1 items-center gap-3 text-left">
+  @if (badgeName) { <app-ui-icon-badge [name]="badgeName"
+                                       [tone]="badgeTone" /> }
+  @else { <span class="flex size-10 shrink-0 items-center justify-center bg-pop-lavender text-lg text-pop-primary-dark"
+                [class.rounded-full]="variant === 'participant'"
+                [class.rounded-xl]="variant !== 'participant'"
+                [class]="iconClass"
+                aria-hidden="true">{{ icon || title.slice(0, 1).toLocaleUpperCase() }}</span> }
+  <span class="min-w-0 flex-1">
+    <strong class="block text-sm"
+            [class.truncate]="compact"
+            [class.break-words]="!compact">{{ titleParts().before }}<mark class="bg-transparent font-black text-inherit">{{ titleParts().match }}</mark>{{ titleParts().after }}</strong>
+    @if (detail) { <small class="block truncate text-xs text-pop-muted">{{ detail }}</small> }
+    @if (secondaryDetail) { <small class="block truncate text-xs text-pop-muted">{{ secondaryDetail }}</small> }
+    @if (parts?.length) { <span class="block text-xs text-pop-muted">@for (part of parts; track $index) { <span class="block">{{ part.label }} · {{ part.percent }} % · <strong>{{ part.amount }}</strong></span> }</span> }
+    @if (impact; as result) { <span class="block text-xs font-bold"
+                                    [class.text-emerald-700]="result.positive"
+                                    [class.text-rose-700]="!result.positive">{{ result.label }} : {{ result.amount }}</span> }
+  </span>
+  @if (amount) { <strong class="shrink-0 text-sm font-extrabold text-pop-primary-dark"
+                         [class.text-emerald-700]="amountTone === 'positive'"
+                         [class.text-red-600]="amountTone === 'negative'">{{ amount }}</strong> }
+  @if (chevron) { <span class="shrink-0 text-pop-primary-dark"
+                        aria-hidden="true">›</span> }
+</span>

@@ -5,7 +5,7 @@ import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
   templateUrl: './ui-alert.html',
 })
 export class UiAlert {
-  @Input() variant: 'error' | 'warning' | 'success' | 'info' = 'info';
+  @Input() variant: 'danger' | 'error' | 'warning' | 'success' | 'info' = 'info';
   @Input() title = '';
   @Input() icon = true;
   @Input() dismissible = false;

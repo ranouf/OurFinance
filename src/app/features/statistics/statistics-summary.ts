@@ -9,7 +9,7 @@ import { formatMinorExact } from '../../shared/utils/currency';
 import { locale, t } from '../../shared/utils/i18n';
 import { type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type SettlementLedgerEntry } from '../../shared/utils/ledger';
 import { type ChartData } from './chart-data';
-import { UiPeriodRange, type UiAppliedRange } from '../../shared/components/ui-period-range/ui-period-range';
+import { type UiAppliedRange, UiPeriodRange } from '../../shared/components/ui-period-range/ui-period-range';
 import { localDateIso } from '../../shared/components/ui-period-range/ui-period-range-model';
 import { selectedRange } from './period-range';
 import { StatisticsCharts } from './statistics-charts';
