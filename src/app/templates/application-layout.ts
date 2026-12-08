@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import type { ExpenseHistoryEntry, ExpenseService } from '../core/firebase/expense-service';
 import { App } from '../app';
 import { DropdownComponent } from '../shared/components/dropdown/dropdown.component';
+import { groupDropdownOptions } from '../shared/components/dropdown/dropdown-options';
 import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection } from '../shared/components/ui-autocomplete/ui-autocomplete';
 import { t } from '../shared/utils/i18n';
 import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
@@ -127,7 +128,7 @@ export class ApplicationLayout implements OnDestroy {
     else void this.router.navigate(['/groups'], { queryParams: { search: this.searchQuery, ...(kind === 'participants' ? { view: 'members' } : {}) } });
   }
   ngOnDestroy(): void { clearTimeout(this.searchTimer); this.searchRequest++; }
-  groupOptions(): readonly { value: string; label: string }[] { return this.groups.map(group => ({ value: group.id, label: `${group.name} · ${group.currency}` })); }
+  groupOptions(): readonly { value: string; label: string }[] { return groupDropdownOptions(this.groups, undefined, true); }
   onGroupChange(groupId: string): void {
     this.app.requestGroupSelection(groupId);
     queueMicrotask(() => this.groupPicker?.writeValue(this.selectedGroupId));

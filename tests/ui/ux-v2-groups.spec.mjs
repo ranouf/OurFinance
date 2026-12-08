@@ -307,6 +307,15 @@ test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ pa
   await expect(inviteDialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
   await expect(inviteDialog.locator('qrcode')).toBeVisible();
   await expect(inviteDialog.getByText('Impossible de créer cette invitation.')).toHaveCount(0);
+  const formWidth = (await inviteDialog.locator('app-qr-invitation-panel form').boundingBox()).width;
+  const dropdownWidth = (await inviteDialog.locator('#qrGroup').boundingBox()).width;
+  expect(Math.abs(formWidth - dropdownWidth)).toBeLessThan(2);
+  const dropdownStyle = async locator => locator.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { borderRadius: style.borderRadius, fontSize: style.fontSize, minHeight: style.minHeight };
+  });
+  expect(await dropdownStyle(inviteDialog.locator('#qrGroup'))).toEqual(await dropdownStyle(page.locator('#header-group')));
+  await expect(page.locator('#header-group app-ui-icon-badge')).toBeVisible();
   if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-desktop.png') });
 });
 
