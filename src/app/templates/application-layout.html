@@ -64,6 +64,7 @@
                      [class.max-lg:hidden]="compactGroupsHeader"
                      [class.max-sm:hidden]="dashboardLayout">
                   @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                                                                                         [placeholder]="t('searchNoun')"
                                                                                          [loadingLabel]="t('loadingExpenseHistory')"
                                                                                          [moreLabel]="t('viewMore')"
                                                                                          [sections]="searchSections()"
