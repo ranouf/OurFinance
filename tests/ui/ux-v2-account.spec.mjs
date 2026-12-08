@@ -31,7 +31,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
-  await expect(account.locator('[name=profileName]')).toBeVisible();
+  await expect(account.locator('#profile-name')).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) >= 768) {
     for (const section of ['profile', 'preferences', 'security', 'data']) {
       await page.goto(`/account/${section}`);
@@ -48,7 +48,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
       }, { message: `${section} doit commencer à la hauteur de la navigation`, timeout: 5000 }).toBeLessThan(2);
     }
     await page.goto('/account/profile');
-    await expect(account.locator('[name=profileName]')).toBeVisible();
+    await expect(account.locator('#profile-name')).toBeVisible();
   }
   await expect(account.locator('img[src*="profile-settings.webp"]')).toHaveCount(0);
   await expect(account.locator('#profile-language')).toHaveCount(0);
@@ -57,7 +57,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await page.goto('/account/preferences');
   await expect(account.locator('#profile-language')).toBeVisible();
   await expect(account.locator('#profile-zone')).toBeVisible();
-  await expect(account.locator('[name=profileName]')).toHaveCount(0);
+  await expect(account.locator('#profile-name')).toHaveCount(0);
   await capture(page, testInfo.project.name, 'preferences');
 
   await page.goto('/account/security');
@@ -172,7 +172,7 @@ test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même 
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/account/profile');
-  await page.locator('app-profile-panel [name=profileName]').fill('Profil de recette');
+  await page.locator('app-profile-panel #profile-name').fill('Profil de recette');
   await page.locator('app-profile-panel button[type=submit]').click();
   await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
   for (const choice of [
