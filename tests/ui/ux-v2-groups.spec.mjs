@@ -355,6 +355,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       }
       if (id === 'members') {
         await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+        await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toContainText('Propriétaire');
         await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toHaveCount(0);
         const headingBox = await detail.getByRole('heading', { name: 'Membres et accès' }).boundingBox();
         const inviteBox = await detail.getByRole('button', { name: 'Inviter des membres' }).boundingBox();
@@ -374,6 +375,11 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
           ]) {
             await menu.getByRole('button', { name: new RegExp(name) }).click();
             await expect(detail.locator(content)).toBeVisible();
+            if (section === 'archive') {
+              const archiveButton = await detail.getByRole('button', { name: 'Archiver le groupe' }).boundingBox();
+              const archivePanel = await detail.locator('app-group-lifecycle-panel').boundingBox();
+              expect(archiveButton.width).toBeGreaterThan(archivePanel.width - 8);
+            }
             await expect(menu).toHaveCount(0);
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-mobile.png`), fullPage: true });
             await detail.getByRole('tab', { name: 'Paramètres' }).click();

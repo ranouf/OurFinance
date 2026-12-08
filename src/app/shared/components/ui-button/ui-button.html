@@ -1,6 +1,7 @@
 <button class="inline-flex items-center justify-center gap-2 rounded-[10px] border font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark disabled:cursor-not-allowed"
         [class.opacity-50]="disabled && !loading"
         [class.w-full]="block"
+        [class.max-sm:w-full]="mobileBlock"
         [class.min-h-9]="size === 'sm'"
         [class.px-3]="size === 'sm'"
         [class.text-xs]="size === 'sm'"
