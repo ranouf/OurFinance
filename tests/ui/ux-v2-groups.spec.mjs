@@ -297,7 +297,11 @@ test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ pa
   await expect(joinDialog).toBeHidden();
 
   const activeGroup = page.getByRole('region', { name: 'Famille recette' });
-  await activeGroup.getByRole('button', { name: 'Inviter des membres' }).click();
+  const inviteAction = activeGroup.getByRole('button', { name: 'Inviter des membres' });
+  const inviteBounds = await inviteAction.boundingBox();
+  const statusBounds = await activeGroup.getByText('CAD · Actif').boundingBox();
+  expect(Math.abs((inviteBounds.y + inviteBounds.height / 2) - (statusBounds.y + statusBounds.height / 2))).toBeLessThan(2);
+  await inviteAction.click();
   const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
   await expect(inviteDialog).toBeVisible();
   await expect(inviteDialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
