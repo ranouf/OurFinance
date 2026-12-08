@@ -9,13 +9,10 @@ test('D2 · les cinq répartitions respectent les centimes de l’oracle', async
   await expect(page.getByRole('combobox', { name: 'Choisir un groupe' })).toContainText('Famille recette');
   await form.locator('[name=amount]').fill('10.01');
   await form.locator('[name=description]').fill('Repas à partager');
-  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Moi');
-  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Autre membre');
-  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('Dernière répartition utilisée');
-  await expect(form.getByRole('region', { name: 'Répartition proposée' })).toContainText('60 %');
-  await form.getByRole('button', { name: 'Modifier les parts' }).click();
-  const members = form.getByRole('checkbox', { name: /^(Moi|Autre membre)/ });
-  await expect(members).toHaveCount(2);
+  const participants = form.getByRole('region', { name: 'Participants' });
+  await expect(participants).toContainText('Moi');
+  await expect(participants).toContainText('Autre membre');
+  await expect(participants).toContainText('60 %');
   for (const [label, values, cents] of [
     ['Égalitaire', [], [500, 501]],
     ['Montants exacts', ['4.00', '6.01'], [400, 601]],
@@ -23,16 +20,16 @@ test('D2 · les cinq répartitions respectent les centimes de l’oracle', async
     ['Parts', ['1', '2'], [334, 667]],
     ['Ajustements', ['1', '-1'], [400, 601]],
   ]) {
-    await form.locator('#expense-split-mode').click();
+    await form.getByRole('button', { name: 'Changer la répartition' }).click();
+    await form.locator('#desktop-expense-split-mode').click();
     await form.getByRole('option', { name: label, exact: true }).click();
-    for (const member of await members.all()) await member.check();
-    const inputs = form.locator('input[aria-label][inputmode=decimal]').filter({ visible: true });
+    const inputs = form.getByRole('textbox', { name: /Valeur pour/ });
     for (const [i, value] of values.entries()) await inputs.nth(i).fill(value);
-    await form.getByRole('button', { name: /Calculer les parts/ }).click();
-    const rows = form.getByRole('list', { name: /Parts calculées/ }).getByRole('listitem');
+    await form.getByRole('button', { name: 'Valider la répartition' }).click();
+    const rows = participants.getByRole('listitem');
     await expect(rows).toHaveCount(2);
     const amounts = (await rows.allTextContents()).map(row => {
-      const amount = row.match(/:\s*(\d+)[,.](\d{2})/);
+      const amount = row.match(/(\d+)[,.](\d{2})\s*\$/);
       expect(amount, label).toBeTruthy();
       return Number(amount[1]) * 100 + Number(amount[2]);
     });

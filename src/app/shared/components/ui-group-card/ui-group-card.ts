@@ -1,9 +1,10 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { UiIconBadge, type UiIconTone } from '../ui-icon-badge/ui-icon-badge';
+import { UiListItem } from '../ui-list-item/ui-list-item';
 
 @Component({
   selector: 'app-ui-group-card',
-  imports: [UiIconBadge],
+  imports: [UiListItem],
   templateUrl: './ui-group-card.html',
 })
 export class UiGroupCard {

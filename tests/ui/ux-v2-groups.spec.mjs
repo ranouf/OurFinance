@@ -255,7 +255,7 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
 test('G1 · créer un groupe reste un parcours distinct de la consultation', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  await expect(page.locator('input[name=groupName]')).toHaveCount(0);
+  await expect(page.locator('#group-name')).toHaveCount(0);
   if (page.viewportSize().width >= 1024) {
     await expect(page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
     await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
@@ -264,7 +264,7 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Créer un groupe' }).click();
   } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
-  await expect(page.locator('input[name=groupName]')).toBeVisible();
+  await expect(page.locator('#group-name')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
 });
 
@@ -283,11 +283,11 @@ test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', asy
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/groups');
   if (page.viewportSize().width < 1024) {
-    await expect(page.locator('input[name=groupName]')).toBeHidden();
+    await expect(page.locator('#group-name')).toBeHidden();
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
   } else {
-    await expect(page.locator('input[name=groupName]')).toBeVisible();
+    await expect(page.locator('#group-name')).toBeVisible();
     await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
   }
   const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });

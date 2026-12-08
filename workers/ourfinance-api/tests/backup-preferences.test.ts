@@ -5,6 +5,7 @@ import { generateKeyPair, exportPKCS8 } from 'jose';
 import { BackupPreferencesError, collectBackupPreferences } from '../src/backup-preferences';
 
 async function fixture(options: { callerRole?: 'owner' | 'member'; callerStatus?: 'active' | 'revoked'; groupStatus?: 'active' | 'archived'; malformedPreference?: boolean; oldPreference?: boolean;
+  participantSet?: boolean; malformedParticipantSet?: 'id' | 'mode' | 'members' | 'duplicate';
   failure?: 'begin' | 'transaction' | 'page-token' | 'empty-members' | 'duplicate-member' | 'bad-mode' | 'bad-time' | 'rollback' } = {}) {
   const { privateKey } = await generateKeyPair('RS256', { extractable: true });
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'test@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -25,6 +26,11 @@ async function fixture(options: { callerRole?: 'owner' | 'member'; callerStatus?
       ] });
     }
     if (url.includes('/groups/g/members/alice?')) return Response.json({ fields: { status: { stringValue: options.callerStatus ?? 'active' }, role: { stringValue: options.callerRole ?? 'owner' } } });
+    if (url.includes('/groupPreferences/g/participantSets?')) return Response.json({ documents: (options.participantSet || options.malformedParticipantSet) && url.includes('/users/alice/') ? Array.from({ length: options.malformedParticipantSet === 'duplicate' ? 2 : 1 }, () => ({
+      name: `${root}/users/alice/groupPreferences/g/participantSets/${options.malformedParticipantSet === 'id' ? 'invalid' : 'a'.repeat(64)}`,
+      fields: { modeJson: { stringValue: options.malformedParticipantSet === 'mode' ? '{broken' : '{"kind":"equal","users":["alice"]}' }, memberIds: { arrayValue: { values: [{ stringValue: options.malformedParticipantSet === 'members' ? 'bob' : 'alice' }] } },
+        updatedAt: { timestampValue: '2026-11-16T18:00:00.123456Z' } },
+    })) : [] });
     if (url.includes('/groups/g?')) return Response.json({ fields: { status: { stringValue: options.groupStatus ?? 'active' } } });
     if (url.includes('/users/alice/groupPreferences/g?')) return Response.json({ fields: {
       modeJson: { stringValue: options.failure === 'bad-mode' ? '{broken' : '{"kind":"equal","users":["alice","bob"]}' },
@@ -46,6 +52,23 @@ test('owner reads every member preference in one read-only transaction', async (
   strictEqual(rows[1].modeJson, null);
   strictEqual(state.listed, 1);
   strictEqual(state.rollbacks, 1);
+});
+
+test('owner snapshot includes the private split for a participant set', async () => {
+  const state = await fixture({ participantSet: true });
+  const rows = await collectBackupPreferences('alice', 'g', state.env, state.transport);
+  strictEqual(rows[0].participantSets?.[0].id, 'a'.repeat(64));
+  deepStrictEqual(rows[0].participantSets?.[0].memberIds, ['alice']);
+  strictEqual(rows[1].participantSets, undefined);
+});
+
+test('owner snapshot rejects malformed or duplicate participant preferences', async () => {
+  for (const malformedParticipantSet of ['id', 'mode', 'members', 'duplicate'] as const) {
+    const state = await fixture({ malformedParticipantSet });
+    await rejects(collectBackupPreferences('alice', 'g', state.env, state.transport),
+      (error: unknown) => error instanceof BackupPreferencesError && error.code === 'invalid_preference');
+    strictEqual(state.rollbacks, 1);
+  }
 });
 
 test('owner can export preferences after group archival', async () => {

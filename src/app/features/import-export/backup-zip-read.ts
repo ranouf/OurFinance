@@ -1,5 +1,5 @@
-import { verifyBackupPackageV1, type BackupManifestV1, type BackupPackageV1 } from './backup-package';
-import { verifyBackupPackageV2, type BackupManifestV2, type BackupPackageV2 } from './backup-package-v2';
+import { type BackupManifestV1, type BackupPackageV1, verifyBackupPackageV1 } from './backup-package';
+import { type BackupManifestV2, type BackupPackageV2, verifyBackupPackageV2 } from './backup-package-v2';
 import { crc32 } from './backup-zip';
 
 const decoder = new TextDecoder('utf-8', { fatal: true });

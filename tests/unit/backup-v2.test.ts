@@ -179,6 +179,18 @@ test('restore inventory includes private receipt, comments and personal preferen
   strictEqual(inventory.groupDocuments.includes('groups/g/activity/e'), true);
 });
 
+test('restore inventory replaces saved participant sets and removes stale ones', () => {
+  const id = 'a'.repeat(64);
+  const stale = 'b'.repeat(64);
+  const withSets = { ...group, preferences: [{ ...group.preferences[0], participantSets: [{ id, modeJson: '{"kind":"equal","users":["alice"]}', memberIds: ['alice'], updatedAt: '2026-11-16T18:00:00.000Z' }] }] };
+  const path = `users/alice/groupPreferences/g/participantSets/${id}`;
+  const stalePath = `users/alice/groupPreferences/g/participantSets/${stale}`;
+  strictEqual(restoreInventoryV2(withSets).userDocuments.includes(path), true);
+  const diff = compareRestoreInventoryV2(withSets, ['groups/g'], ['users/alice/groupMemberships/g', 'users/alice/groupPreferences/g', stalePath]);
+  strictEqual(diff.replaceUserDocuments.includes(path), true);
+  deepStrictEqual(diff.deleteUserDocuments, [stalePath]);
+});
+
 test('dry-run marks stale operations and derived documents for deletion', () => {
   const diff = compareRestoreInventoryV2(group,
     ['groups/g', 'groups/g/expenses/old', 'groups/g/balances/old', 'groups/g/invitations/old'],
