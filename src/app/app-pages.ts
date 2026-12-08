@@ -328,7 +328,7 @@ export class GroupsPage implements OnDestroy {
   readonly mobileTabs = computed(() => this.tabs().map(item => ({ value: item.id, label: item.label })));
   selectSection(id: string): void {
     if (id === 'overview' || id === 'members' || id === 'categories' || id === 'settings') {
-      if (id === 'settings' && this.tab() !== 'settings') this.mobileSettingsView.set('menu');
+      if (id === 'settings') this.mobileSettingsView.set('menu');
       this.tab.set(id);
     }
   }

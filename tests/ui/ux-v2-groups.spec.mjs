@@ -376,7 +376,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
             await expect(detail.locator(content)).toBeVisible();
             await expect(menu).toHaveCount(0);
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-mobile.png`), fullPage: true });
-            await detail.getByRole('button', { name: 'Retour aux paramètres' }).click();
+            await detail.getByRole('tab', { name: 'Paramètres' }).click();
             await expect(menu).toBeVisible();
           }
         } else {
