@@ -294,6 +294,12 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       expenseId: ['expense_created', 'expense_updated', 'comment_created'].includes(action) ? 'repas' : undefined,
       settlementId: action === 'settlement_recorded' ? 'fixture-settlement' : undefined,
       categoryId: action === 'category_created' ? 'custom_fixture' : undefined }));
+  const category = await fetch(`${root}/groups/famille/categories/custom_fixture`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { name: { stringValue: 'Catégorie vérifiée' }, iconId: { stringValue: 'pin' },
+      color: { stringValue: 'teal' }, status: { stringValue: 'active' } } }),
+  });
+  expect(category.ok).toBe(true);
   for (const activity of activities) {
     const response = await fetch(`${root}/groups/famille/activity/${activity.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
@@ -343,6 +349,11 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
         await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });
       }
     }
+    await selectGroupSection(page, 'Aperçu');
+    await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).click();
+    await expect(page).toHaveURL(/\/groups\?.*tab=categories.*category=custom_fixture/);
+    await expect(detail.locator('app-category-manager #managed-category')).toContainText('Catégorie vérifiée');
+    await expect(detail.locator('app-category-manager input[name="categoryName"]')).toHaveValue('Catégorie vérifiée');
     await selectGroupSection(page, 'Aperçu');
     await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
     await expect(detail.locator('app-activity-history li')).toHaveCount(6);
