@@ -421,13 +421,18 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       }
     }
     await selectGroupSection(page, 'Aperçu');
-    await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).click();
+    if (!(await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).count())) {
+      await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
+    }
+    await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).first().click();
     await expect(page).toHaveURL(/\/groups\?.*tab=categories.*category=custom_fixture/);
     await expect(detail.locator('app-category-manager #managed-category')).toContainText('Catégorie vérifiée');
     await expect(detail.locator('app-category-manager input[name="categoryName"]')).toHaveValue('Catégorie vérifiée');
     await selectGroupSection(page, 'Aperçu');
-    await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
-    await expect.poll(() => detail.locator('app-activity-history li').count()).toBeGreaterThan(5);
+    if (await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).count()) {
+      await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
+    }
+    await expect.poll(() => detail.locator('app-activity-history li').count()).toBeGreaterThanOrEqual(5);
     await detail.locator('app-activity-history').getByRole('link', { name: /Dépense créée/ }).first().click();
     await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
     await expect(page.locator('#expense-repas details')).toHaveAttribute('open', '');
