@@ -47,7 +47,7 @@ test('la frise reste visible sur les pages connectées', async ({ page }, testIn
     await expect(frieze).toBeVisible();
     expect(await frieze.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-    expect(await page.locator('app-shell > div > div > main').evaluate(element => Number.parseFloat(getComputedStyle(element).paddingBottom))).toBeGreaterThanOrEqual(100);
+    expect(await page.locator('app-application-layout > div > div > main').evaluate(element => Number.parseFloat(getComputedStyle(element).paddingBottom))).toBeGreaterThanOrEqual(100);
     if (route === '/dashboard') {
       const banner = ['mobile', 'petit-mobile'].includes(testInfo.project.name) ? page.locator('.dashboard-mobile-hero') : page.locator('.dashboard-cloud');
       await expect(banner).toBeVisible();

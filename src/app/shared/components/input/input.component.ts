@@ -1,10 +1,11 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Component, Input, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 export type InputKind = 'text' | 'number' | 'email' | 'tel' | 'password' | 'search' | 'url' | 'date' | 'time';
 
 @Component({
-  selector: 'app-input',
+  imports: [LucideDynamicIcon], selector: 'app-input',
   templateUrl: './input.component.html',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => InputComponent), multi: true }],
 })

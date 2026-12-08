@@ -3,7 +3,6 @@ import { Router, RouterOutlet } from '@angular/router';
 import { NavigationEnd } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { AppShell } from './shared/components/app-shell/app-shell';
 import { ReceiptCleanupGate } from './features/expenses/receipt-cleanup-gate';
 import { UiDialog } from './shared/components/ui-dialog/ui-dialog';
 import type { AuthService } from './core/firebase/auth-service';
@@ -25,10 +24,10 @@ import { detectLanguage, language, locale, setLanguage, t } from './shared/utils
 
 @Component({
   selector: 'app-root',
-  imports: [AppShell, UiDialog, RouterOutlet, ReceiptCleanupGate],
+  imports: [UiDialog, RouterOutlet, ReceiptCleanupGate],
   template: `
     @if (isComponentsGallery()) { <router-outlet /> }
-    @else { <app-shell [signedIn]="!!auth?.user()" [dashboardLayout]="isDashboardRoute()" [hasGroups]="groups().length > 0" [canInvite]="selectedGroup()?.ownerId === auth?.user()?.uid && !!workerUrl" [groups]="groups()" [firebaseApp]="firebaseApp" [workerUrl]="workerUrl || ''" [memberNames]="dashboardMemberNames()" [userId]="auth?.user()?.uid || ''" [selectedGroupId]="selectedGroupId()" [showExpenseSearch]="!isExpensesRoute() && !isGroupsRoute() && !isBalancesRoute()" [compactGroupsHeader]="isGroupsRoute()" [userInitial]="userInitial()" [pageTitle]="pageTitle()" (groupSelected)="requestGroupSelection($event)" (searchRequested)="searchExpenses($event)" (expenseSelected)="openExpense($event)" (signOut)="logout()">
+    @else { <div class="min-h-screen bg-pop-background text-pop-text">
       @if (!online()) { <p class="mx-auto max-w-6xl rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">{{ t('offline') }}</p> }
       @if (state() === 'loading') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('loadingConfig') }}</p> }
       @else if (state() === 'unconfigured') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('missingConfig') }}</p> }
@@ -40,7 +39,7 @@ import { detectLanguage, language, locale, setLanguage, t } from './shared/utils
         </div>
       }
       @else { <router-outlet />@defer (on immediate) { <app-receipt-cleanup-gate [groups]="groups()" [groupsBusy]="groupsBusy()" [user]="auth?.user() ?? undefined" [workerUrl]="workerUrl" /> } }
-    </app-shell><app-ui-dialog #switchGroupDialog [title]="t('discardDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="pendingGroupId.set(''); pendingExpenseEdit = undefined"><p class="text-sm">{{ t('discardDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="switchGroupDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="confirmGroupSelection()">{{ t('discardDraft') }}</button></div></app-ui-dialog><app-ui-dialog #leaveExpenseDialog [title]="t('leaveDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="onLeaveExpenseDialogClosed()"><p class="text-sm">{{ t('leaveDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="leaveExpenseDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="acceptLeaveExpensePage()">{{ t('leaveDraft') }}</button></div></app-ui-dialog> }
+    </div><app-ui-dialog #switchGroupDialog [title]="t('discardDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="pendingGroupId.set(''); pendingExpenseEdit = undefined"><p class="text-sm">{{ t('discardDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="switchGroupDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="confirmGroupSelection()">{{ t('discardDraft') }}</button></div></app-ui-dialog><app-ui-dialog #leaveExpenseDialog [title]="t('leaveDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="onLeaveExpenseDialogClosed()"><p class="text-sm">{{ t('leaveDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="leaveExpenseDialog.close()">{{ t('keepDraft') }}</button><button class="min-h-11 rounded-xl bg-pop-coral px-4 font-bold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="acceptLeaveExpensePage()">{{ t('leaveDraft') }}</button></div></app-ui-dialog> }
   `
 })
 export class App implements OnInit, OnDestroy {

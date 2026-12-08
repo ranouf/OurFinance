@@ -1,0 +1,100 @@
+.pop-app-shell {
+  background: linear-gradient(115deg, #efe9ff 0%, #ebe3fc 48%, #f4eafa 100%);
+}
+.pop-sidebar {
+  background: linear-gradient(180deg, #faf4fd 0%, #f5ecfc 55%, #f0e5fb 100%);
+}
+.pop-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  padding: 0 0.75rem;
+  color: var(--color-pop-text);
+  font-weight: 750;
+  font-size: 0.9rem;
+}
+.pop-nav-link:hover,
+.pop-nav-link:focus-visible,
+.pop-nav-active {
+  background: var(--color-pop-lavender);
+  color: var(--color-pop-primary-dark);
+}
+.pop-nav-link app-nav-icon {
+  display: flex;
+  width: 1.35rem;
+  justify-content: center;
+}
+.pop-bottom-link {
+  display: flex;
+  min-height: 3.35rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  border-radius: 0.7rem;
+  color: var(--color-pop-muted);
+  font-size: 0.62rem;
+  font-weight: 750;
+  text-align: center;
+}
+.pop-bottom-link app-nav-icon {
+  display: flex;
+}
+.pop-bottom-active {
+  color: var(--color-pop-primary-dark);
+}
+.pop-bottom-link:focus-visible {
+  outline: 2px solid var(--color-pop-primary);
+  outline-offset: 2px;
+}
+.pop-quick-action {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  border-radius: 1rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-pop-text);
+}
+.pop-quick-action:hover,
+.pop-quick-action:focus-visible {
+  background: var(--color-pop-lavender);
+  outline: none;
+}
+.pop-quick-action:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-pop-primary);
+}
+.pop-quick-action-icon {
+  display: flex;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.85rem;
+}
+.pop-group-picker {
+  min-width: 0;
+  width: 100%;
+  max-width: 13rem;
+}
+@media (min-width: 1280px) {
+  .dashboard-shell-header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 16rem;
+  }
+  .dashboard-shell-header > div {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 639px) {
+  .pop-group-picker {
+    max-width: none;
+  }
+}
