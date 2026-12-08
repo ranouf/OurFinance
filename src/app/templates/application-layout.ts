@@ -1,3 +1,4 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import type { ExpenseHistoryEntry, ExpenseService } from '../core/firebase/expense-service';
@@ -5,10 +6,12 @@ import { App } from '../app';
 import { DropdownComponent } from '../shared/components/dropdown/dropdown.component';
 import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection } from '../shared/components/ui-autocomplete/ui-autocomplete';
 import { t } from '../shared/utils/i18n';
+import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
 
 @Component({
   selector: 'app-nav-icon',
-  template: `<svg [attr.width]="size" [attr.height]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use [attr.href]="'/illustrations/lucide-actions.svg#' + iconName" /></svg>`,
+  imports: [LucideDynamicIcon],
+  template: `<svg [lucideIcon]="iconName" [size]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>`,
 })
 class NavIcon {
   @Input({ required: true }) name = '';
@@ -32,6 +35,7 @@ class NavIcon {
 @Component({
   selector: 'app-application-layout',
   imports: [DropdownComponent, RouterLink, RouterLinkActive, RouterOutlet, UiAutocomplete, NavIcon],
+  providers: [provideOurFinanceIcons()],
   templateUrl: './application-layout.html',
   styleUrl: './application-layout.css',
 })

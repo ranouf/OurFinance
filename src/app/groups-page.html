@@ -265,14 +265,15 @@
         <button class="flex min-h-24 w-full items-center gap-3 rounded-3xl bg-pop-lavender p-4 text-left focus-visible:outline-2 focus-visible:outline-pop-primary"
                 type="button"
                 (click)="showScanner.set(true)">
-          <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/65 text-pop-primary-dark"><svg class="size-8"
+          <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/65 text-pop-primary-dark"><svg lucideIcon="qr-code"
+                                                                                                                             class="size-8"
                                                                                                                              viewBox="0 0 24 24"
                                                                                                                              fill="none"
                                                                                                                              stroke="currentColor"
                                                                                                                              stroke-width="2"
                                                                                                                              stroke-linecap="round"
                                                                                                                              stroke-linejoin="round"
-                                                                                                                             aria-hidden="true"><use href="/illustrations/lucide-actions.svg#qr-code" /></svg></span>
+                                                                                                                             aria-hidden="true"></svg></span>
           <span class="min-w-0 flex-1 border-l border-pop-primary/30 pl-3"><strong class="block text-base font-black">{{ ux().scanQr }}</strong><span class="block text-sm text-pop-muted">{{ ux().scanQrHelp }}</span></span>
           <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pop-primary text-xl text-white"
                 aria-hidden="true">→</span>
@@ -281,13 +282,14 @@
         <form class="rounded-3xl bg-pop-lavender p-4"
               (submit)="joinFromLink($event)">
           <div class="flex items-center gap-2"><span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/65 text-pop-primary-dark"
-                                                     aria-hidden="true"><svg class="size-6"
+                                                     aria-hidden="true"><svg lucideIcon="keyboard"
+                                                                             class="size-6"
                                                                              viewBox="0 0 24 24"
                                                                              fill="none"
                                                                              stroke="currentColor"
                                                                              stroke-width="1.8"
-                                                                             stroke-linecap="round"><use href="/illustrations/lucide-actions.svg#keyboard" /></svg></span><label class="block text-base font-black"
-                                                                                                                                                                                 for="groups-invite-link">{{ ux().enterCode }}</label></div>
+                                                                             stroke-linecap="round"></svg></span><label class="block text-base font-black"
+                                                                                                                        for="groups-invite-link">{{ ux().enterCode }}</label></div>
           <p class="mb-3 mt-1 text-sm text-pop-muted">{{ ux().enterCodeHelp }}</p>
           <div class="relative grid grid-cols-6 gap-1.5 focus-within:rounded-xl focus-within:outline-2 focus-within:outline-pop-primary">
             @for (slot of [0, 1, 2, 3, 4, 5]; track slot) { <span class="flex h-12 items-center justify-center rounded-xl border border-pop-primary/35 bg-white text-lg font-black text-pop-primary-dark"

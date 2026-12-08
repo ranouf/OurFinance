@@ -21,12 +21,13 @@
                                       [disabled]="disabled"
                                       [attr.aria-label]="passwordVisible ? hidePasswordLabel : showPasswordLabel"
                                       [attr.aria-pressed]="passwordVisible"
-                                      (click)="togglePasswordVisibility()"><svg class="size-5"
+                                      (click)="togglePasswordVisibility()"><svg [lucideIcon]="passwordVisible ? 'eye-off' : 'eye'"
+                                                                                class="size-5"
                                                                                 viewBox="0 0 24 24"
                                                                                 fill="none"
                                                                                 stroke="currentColor"
                                                                                 stroke-width="1.8"
                                                                                 aria-hidden="true"
                                                                                 stroke-linecap="round"
-                                                                                stroke-linejoin="round"><use [attr.href]="passwordVisible ? '/illustrations/lucide-actions.svg#eye-off' : '/illustrations/lucide-actions.svg#eye'" /></svg></button> }
+                                                                                stroke-linejoin="round"></svg></button> }
 </div>

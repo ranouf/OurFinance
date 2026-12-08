@@ -1,5 +1,6 @@
 import { Component, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarComponent } from '../../shared/components/calendar/calendar.component';
 import { CheckboxComponent } from '../../shared/components/checkbox/checkbox.component';
@@ -50,6 +51,7 @@ import { galleryAmount, galleryDate } from './gallery-format';
 @Component({
   selector: 'app-gallery',
   imports: [
+    LucideDynamicIcon,
     CalendarComponent,
     CheckboxComponent,
     ControlErrorsComponent,
