@@ -37,7 +37,10 @@ export class GroupLifecyclePanel implements OnChanges {
   private requestId = 0;
 
   ngOnChanges(): void { this.pending.set(null); this.message.set(''); if (this.mode === 'members') void this.load(); }
-  activeMembers(): GroupMember[] { return this.members().filter(member => member.status === 'active'); }
+  activeMembers(): GroupMember[] {
+    const active = this.members().filter(member => member.status === 'active');
+    return [...active.filter(member => member.role === 'owner'), ...active.filter(member => member.role !== 'owner')];
+  }
   canManage(): boolean { return this.group.status === 'active' && this.group.ownerId === this.user.uid; }
   label(member: GroupMember): string { return member.userId === this.user.uid ? this.text().you : this.names()[member.userId] || `${this.text().member} ${member.userId.slice(0, 8)}`; }
   initial(member: GroupMember): string {
