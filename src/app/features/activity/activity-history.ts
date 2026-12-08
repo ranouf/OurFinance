@@ -35,7 +35,16 @@ const labels: Record<string, MessageKey> = {
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, RouterLink],
   template: `
     <div class="mt-6" [attr.aria-label]="t('groupActivity')">
-      <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
+        @if (canShowMore()) {
+          <app-ui-button variant="ghost"
+                         size="sm"
+                         type="button"
+                         [disabled]="busy()"
+                         (click)="showAll()">{{ t('viewAllActivity') }} →</app-ui-button>
+        }
+      </div>
       @if (showGroupSelector) { <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field> }
       @if (selectedGroupId) {
         @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingActivity') }}</app-ui-alert> }
@@ -59,7 +68,6 @@ const labels: Record<string, MessageKey> = {
             }
           </ol>
         } @else if (!busy() && !message()) { <p class="mt-4 text-sm text-slate-600">{{ t('noActivity') }}</p> }
-        @if (canShowMore()) { <div class="mt-3"><app-ui-button variant="secondary" type="button" [disabled]="busy()" (click)="showMore()">{{ t('showMore') }}</app-ui-button></div> }
       }
       @if (message(); as key) { <app-ui-alert variant="error" class="mt-4">{{ t(key) }}</app-ui-alert> }
     </div>
@@ -115,9 +123,10 @@ export class ActivityHistory implements OnChanges {
     await this.load();
   }
   async loadMore(): Promise<void> { await this.load(); }
-  async showMore(): Promise<void> {
-    if (this.entries().length > this.visibleCount()) this.visibleCount.update(value => value + 20);
-    else if (this.hasMore()) { this.visibleCount.update(value => value + 20); await this.loadMore(); }
+  async showAll(): Promise<void> {
+    const groupId = this.selectedGroupId;
+    this.visibleCount.set(Number.MAX_SAFE_INTEGER);
+    while (this.hasMore() && !this.message() && groupId === this.selectedGroupId) await this.loadMore();
   }
   private async load(): Promise<void> {
     const groupId = this.selectedGroupId;
