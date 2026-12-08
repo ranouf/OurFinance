@@ -101,7 +101,13 @@ import { galleryAmount, galleryDate } from './gallery-format';
 export class GalleryComponent {
   readonly t = t;
   readonly activityExamples: readonly ActivityEntry[] = [
-    { id: 'example-expense', actorId: 'me', action: 'expense_created', expenseId: 'repas', at: Timestamp.now() },
+    {
+      id: 'example-expense',
+      actorId: 'me',
+      action: 'expense_created',
+      expenseId: 'repas',
+      at: Timestamp.now(),
+    },
     { id: 'example-settlement', actorId: 'me', action: 'settlement_recorded', at: Timestamp.now() },
   ];
   @ViewChild('searchDemo') searchDemo?: UiAutocomplete;
