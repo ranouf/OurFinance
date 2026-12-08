@@ -23,6 +23,7 @@ export class GroupLifecyclePanel implements OnChanges {
   @Input({ required: true }) firebaseApp!: FirebaseApp;
   @Input({ required: true }) workerUrl = '';
   @Input() inviteLabel = '';
+  @Input() mode: 'members' | 'archive' = 'members';
   @Output() readonly changed = new EventEmitter<void>();
   @Output() readonly invite = new EventEmitter<void>();
   readonly text = computed(() => groupLifecycleText[language()]);
@@ -35,7 +36,7 @@ export class GroupLifecyclePanel implements OnChanges {
   readonly pending = signal<{ kind: 'archive' } | { kind: 'revoke'; memberId: string } | null>(null);
   private requestId = 0;
 
-  ngOnChanges(): void { this.pending.set(null); this.message.set(''); void this.load(); }
+  ngOnChanges(): void { this.pending.set(null); this.message.set(''); if (this.mode === 'members') void this.load(); }
   activeMembers(): GroupMember[] { return this.members().filter(member => member.status === 'active'); }
   canManage(): boolean { return this.group.status === 'active' && this.group.ownerId === this.user.uid; }
   label(member: GroupMember): string { return member.userId === this.user.uid ? this.text().you : this.names()[member.userId] || `${this.text().member} ${member.userId.slice(0, 8)}`; }

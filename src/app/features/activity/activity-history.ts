@@ -3,8 +3,9 @@ import { DropdownComponent } from '../../shared/components/dropdown/dropdown.com
 import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
@@ -31,7 +32,7 @@ const labels: Record<string, MessageKey> = {
 
 @Component({
   selector: 'app-activity-history',
-  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
+  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, RouterLink],
   template: `
     <div class="mt-6" [attr.aria-label]="t('groupActivity')">
       <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
@@ -40,15 +41,25 @@ const labels: Record<string, MessageKey> = {
         @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingActivity') }}</app-ui-alert> }
         @if (entries().length) {
           <ol class="mt-4 divide-y divide-slate-200">
-            @for (entry of entries(); track entry.id) {
+            @for (entry of visibleEntries(); track entry.id) {
               <li class="py-3 text-sm">
-                <p class="font-medium">{{ label(entry.action) }}</p>
-                <p class="mt-1 text-slate-600">{{ actorLabel(entry.actorId) }} · {{ date(entry) }}</p>
+                @if (linkedExpenseId(entry); as expenseId) {
+                  <a class="block rounded-lg py-1 hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                     routerLink="/expenses"
+                     [queryParams]="{ group: selectedGroupId, expense: expenseId }"
+                     [fragment]="'expense-' + expenseId">
+                    <span class="block font-medium">{{ label(entry.action) }}</span>
+                    <span class="mt-1 block text-slate-600">{{ actorLabel(entry.actorId) }} · {{ date(entry) }}</span>
+                  </a>
+                } @else {
+                  <p class="font-medium">{{ label(entry.action) }}</p>
+                  <p class="mt-1 text-slate-600">{{ actorLabel(entry.actorId) }} · {{ date(entry) }}</p>
+                }
               </li>
             }
           </ol>
         } @else if (!busy() && !message()) { <p class="mt-4 text-sm text-slate-600">{{ t('noActivity') }}</p> }
-        @if (hasMore()) { <app-ui-button variant="secondary" class="mt-3" type="button" [disabled]="busy()" (click)="loadMore()">{{ t('showMore') }}</app-ui-button> }
+        @if (canShowMore()) { <div class="mt-3"><app-ui-button variant="secondary" type="button" [disabled]="busy()" (click)="showMore()">{{ t('showMore') }}</app-ui-button></div> }
       }
       @if (message(); as key) { <app-ui-alert variant="error" class="mt-4">{{ t(key) }}</app-ui-alert> }
     </div>
@@ -66,6 +77,9 @@ export class ActivityHistory implements OnChanges {
   @Input() revision = 0;
   @Input() timeZone = 'UTC';
   readonly entries = signal<ActivityEntry[]>([]);
+  readonly visibleCount = signal(5);
+  readonly visibleEntries = computed(() => this.entries().slice(0, this.visibleCount()));
+  readonly canShowMore = computed(() => this.entries().length > this.visibleCount() || this.hasMore());
   readonly memberNames = signal<Record<string, string>>({});
   readonly t = t;
   readonly hasMore = signal(false);
@@ -86,17 +100,25 @@ export class ActivityHistory implements OnChanges {
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
   }
   label(action: string): string { return t(labels[action] ?? 'activityRecorded'); }
+  linkedExpenseId(entry: ActivityEntry): string | undefined {
+    return ['expense_created', 'expense_updated', 'comment_created'].includes(entry.action) && entry.expenseId && /^[A-Za-z0-9_-]{1,128}$/.test(entry.expenseId) ? entry.expenseId : undefined;
+  }
   onGroupChange(): void { this.groupChange.emit(this.selectedGroupId); void this.refresh(); }
   actorLabel(userId: string): string { return userId === this.user?.uid ? t('me') : this.memberNames()[userId] || t('otherMember'); }
   date(entry: ActivityEntry): string { return formatActivityDate(entry.at.toDate(), locale(), this.timeZone); }
   async refresh(): Promise<void> {
     this.entries.set([]);
+    this.visibleCount.set(5);
     this.memberNames.set({});
     this.last = undefined;
     this.hasMore.set(false);
     await this.load();
   }
   async loadMore(): Promise<void> { await this.load(); }
+  async showMore(): Promise<void> {
+    if (this.entries().length > this.visibleCount()) this.visibleCount.update(value => value + 20);
+    else if (this.hasMore()) { this.visibleCount.update(value => value + 20); await this.loadMore(); }
+  }
   private async load(): Promise<void> {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;
