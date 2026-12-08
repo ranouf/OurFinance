@@ -17,6 +17,7 @@ export class InputComponent implements ControlValueAccessor {
   @Input() invalid = false;
   @Input() min?: string | number;
   @Input() max?: string | number;
+  @Input() maxLength?: number;
   @Input() step?: string | number;
   @Input() required = false;
   @Input() showPasswordLabel = 'Show password';

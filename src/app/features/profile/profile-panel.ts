@@ -1,6 +1,6 @@
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { DropdownComponent, type DropdownOption } from '../../shared/components/dropdown/dropdown.component';
-import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
+import { TextInputComponent } from '../../shared/components/input/text-input.component';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, signal } from '@angular/core';
@@ -14,7 +14,7 @@ import { accountText } from '../account/account-text';
 
 @Component({
   selector: 'app-profile-panel',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
+  imports: [FieldComponent, DropdownComponent, TextInputComponent, UiAlert, UiButton, FormsModule],
   template: `
     <section [attr.aria-label]="t('myProfile')">
       @if (loading()) { <app-ui-alert variant="info">{{ t('loadingProfile') }}</app-ui-alert> }
@@ -26,9 +26,9 @@ import { accountText } from '../account/account-text';
             @if (mode === 'profile') {
             <p class="break-all text-sm text-pop-muted">{{ t('email') }} : {{ user?.email }}</p>
             @if (!user?.emailVerified) { <p class="text-sm font-semibold text-rose-700" role="alert">{{ t('verifyEmail') }}</p> }
-            <label class="block text-sm font-bold">{{ t('displayName') }}
-              <input appUiControl class="mt-2 w-full" name="profileName" [(ngModel)]="displayName" maxlength="80" required />
-            </label>
+            <app-field controlId="profile-name" [label]="t('displayName')">
+              <app-text-input controlId="profile-name" name="profileName" [(ngModel)]="displayName" [maxLength]="80" [required]="true" />
+            </app-field>
             }
             @if (mode === 'preferences') {
             <app-field controlId="profile-language" [label]="t('language')">
