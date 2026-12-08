@@ -317,7 +317,14 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
         await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
         await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
         await expect(detail.locator('app-activity-history li')).toHaveCount(5);
-        await expect(detail.locator('app-activity-history').getByRole('button', { name: 'Afficher plus' })).toBeVisible();
+        const activity = detail.locator('app-activity-history');
+        const title = activity.getByRole('heading', { name: 'Activité du groupe' });
+        const viewAll = activity.getByRole('button', { name: /Voir tout/ });
+        await expect(viewAll).toBeVisible();
+        const titleBox = await title.boundingBox();
+        const viewAllBox = await viewAll.boundingBox();
+        expect(viewAllBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+        expect(Math.abs((viewAllBox.y + viewAllBox.height / 2) - (titleBox.y + titleBox.height / 2))).toBeLessThan(12);
       }
       if (id === 'members') {
         await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
@@ -330,7 +337,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       }
     }
     await selectGroupSection(page, 'Aperçu');
-    await detail.locator('app-activity-history').getByRole('button', { name: 'Afficher plus' }).click();
+    await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
     await expect(detail.locator('app-activity-history li')).toHaveCount(6);
     await detail.locator('app-activity-history').getByRole('link', { name: /Dépense créée/ }).first().click();
     await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
