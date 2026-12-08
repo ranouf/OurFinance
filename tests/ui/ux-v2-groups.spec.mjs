@@ -282,27 +282,47 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
 });
 
 test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées', async ({ page }, testInfo) => {
-  await login(page);
-  await page.goto('/groups');
-  if (page.viewportSize().width < 1024) await selectGroup(page, 'Famille recette');
-  const detail = page.locator('#group-detail');
-  for (const [name, id, content] of [
-    ['Aperçu', 'overview', 'app-activity-history'],
-    ['Membres', 'members', 'app-group-lifecycle-panel'],
-    ['Catégories', 'categories', 'app-category-manager'],
-    ['Paramètres', 'settings', 'app-group-metadata-panel'],
-  ]) {
-    await selectGroupSection(page, name);
-    await expect(detail.locator(content)).toBeVisible();
-    if (id === 'overview') {
-      await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
-      await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents`;
+  const activities = ['expense_created', 'settlement_recorded', 'category_created'].map((action, index) => ({ action, id: `overview-${crypto.randomUUID()}`, at: new Date(Date.now() - index * 3600000).toISOString() }));
+  for (const activity of activities) {
+    const response = await fetch(`${root}/groups/famille/activity/${activity.id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { actorId: { stringValue: localId }, action: { stringValue: activity.action }, at: { timestampValue: activity.at } } }),
+    });
+    expect(response.ok).toBe(true);
+  }
+  try {
+    await login(page);
+    await page.goto('/groups');
+    if (page.viewportSize().width < 1024) await selectGroup(page, 'Famille recette');
+    const detail = page.locator('#group-detail');
+    for (const [name, id, content] of [
+      ['Aperçu', 'overview', 'app-activity-history'],
+      ['Membres', 'members', 'app-group-lifecycle-panel'],
+      ['Catégories', 'categories', 'app-category-manager'],
+      ['Paramètres', 'settings', 'app-group-metadata-panel'],
+    ]) {
+      await selectGroupSection(page, name);
+      await expect(detail.locator(content)).toBeVisible();
+      if (id === 'overview') {
+        await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
+        await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
+        await expect.poll(() => detail.locator('app-activity-history li').count()).toBeGreaterThanOrEqual(3);
+      }
+      if (id === 'members') await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+      if (process.env.PR_UI_CAPTURE_DIR) {
+        await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+        await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });
+      }
     }
-    if (id === 'members') await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
-    if (process.env.PR_UI_CAPTURE_DIR) {
-      await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
-      await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });
-    }
+  } finally {
+    for (const activity of activities) await fetch(`${root}/groups/famille/activity/${activity.id}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
   }
 });
 
