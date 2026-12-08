@@ -325,8 +325,8 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       await expect(tabLocator).toHaveCount(4);
       const groupTabs = await tabLocator.all();
       expect(groupTabs).toHaveLength(4);
-      const positions = await Promise.all(groupTabs.map(tab => tab.boundingBox()));
-      expect(Math.max(...positions.map(box => box.y)) - Math.min(...positions.map(box => box.y))).toBeLessThan(2);
+      const positions = await tabLocator.evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().top));
+      expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
       const underline = detail.locator('app-ui-tabs').first().locator('span[aria-hidden="true"]');
       const initialUnderline = await underline.boundingBox();
       expect(await underline.evaluate(element => getComputedStyle(element).transitionDuration)).not.toBe('0s');
@@ -397,8 +397,8 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
         } else {
           const settingsTabs = detail.locator('app-ui-tabs').getByRole('tab');
           await expect(settingsTabs).toHaveCount(3);
-          const positions = await Promise.all((await settingsTabs.all()).map(tab => tab.boundingBox()));
-          expect(Math.max(...positions.map(box => box.y)) - Math.min(...positions.map(box => box.y))).toBeLessThan(2);
+          const positions = await settingsTabs.evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().top));
+          expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
           for (const [name, section, content] of [
             ['Personnaliser', 'customize', 'app-group-metadata-panel'],
             ['Devise', 'currency', 'app-group-currency-panel'],
