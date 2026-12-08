@@ -281,6 +281,27 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
   else await expect(page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first()).toBeVisible();
 });
 
+test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées', async ({ page }, testInfo) => {
+  await login(page);
+  await page.goto('/groups');
+  if (page.viewportSize().width < 1024) await selectGroup(page, 'Famille recette');
+  const detail = page.locator('#group-detail');
+  for (const [name, id, content] of [
+    ['Aperçu', 'overview', 'app-activity-history'],
+    ['Membres', 'members', 'app-group-lifecycle-panel'],
+    ['Catégories', 'categories', 'app-category-manager'],
+    ['Paramètres', 'settings', 'app-group-metadata-panel'],
+  ]) {
+    await selectGroupSection(page, name);
+    await expect(detail.locator(content)).toBeVisible();
+    if (id === 'members') await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+    if (process.env.PR_UI_CAPTURE_DIR) {
+      await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+      await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });
+    }
+  }
+});
+
 test('G1 · créer un groupe reste un parcours distinct de la consultation', async ({ page }) => {
   await login(page);
   await page.goto('/groups');

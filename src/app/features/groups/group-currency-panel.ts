@@ -16,11 +16,11 @@ import { locale, t } from '../../shared/utils/i18n';
   selector: 'app-group-currency-panel', imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
   template: `
     @if (editableGroups().length) {
-      <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('changeGroupCurrency')">
+      <div class="mt-6" [attr.aria-label]="t('changeGroupCurrency')">
         <h2 class="text-lg font-semibold">{{ t('changeGroupCurrency') }}</h2>
         <p class="mt-1 text-sm text-slate-600">{{ t('currencyBeforeFirst') }}</p>
         <form class="mt-4 space-y-3" (ngSubmit)="save()">
-          <app-field class="block" controlId="currencyGroup" [label]="t('group')"><app-dropdown controlId="currencyGroup" [options]="groupDropdownOptions(editableGroups(), t('chooseGroup'), true)" name="currencyGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="selectGroup()" required /></app-field>
+          @if (editableGroups().length > 1) { <app-field class="block" controlId="currencyGroup" [label]="t('group')"><app-dropdown controlId="currencyGroup" [options]="groupDropdownOptions(editableGroups(), t('chooseGroup'), true)" name="currencyGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="selectGroup()" required /></app-field> }
           @if (selectedGroupId) {
             <app-field class="block" controlId="new-group-currency" [label]="t('groupCurrency')" [required]="true">
               <app-dropdown controlId="new-group-currency" name="newGroupCurrency" [options]="currencyDropdownOptions(currencies(), true)" [searchable]="true" [searchLabel]="t('search')" [(ngModel)]="currencyCode" required />
@@ -29,7 +29,7 @@ import { locale, t } from '../../shared/utils/i18n';
           }
         </form>
         @if (message()) { <app-ui-alert [variant]="messageVariant()" class="mt-3">{{ message() }}</app-ui-alert> }
-      </section>
+      </div>
     }
   `,
 })

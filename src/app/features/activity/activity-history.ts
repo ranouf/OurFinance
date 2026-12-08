@@ -33,7 +33,7 @@ const labels: Record<string, MessageKey> = {
   selector: 'app-activity-history',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
   template: `
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('groupActivity')">
+    <div class="mt-6" [attr.aria-label]="t('groupActivity')">
       <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
       @if (showGroupSelector) { <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field> }
       @if (selectedGroupId) {
@@ -51,7 +51,7 @@ const labels: Record<string, MessageKey> = {
         @if (hasMore()) { <app-ui-button variant="secondary" class="mt-3" type="button" [disabled]="busy()" (click)="loadMore()">{{ t('showMore') }}</app-ui-button> }
       }
       @if (message(); as key) { <app-ui-alert variant="error" class="mt-4">{{ t(key) }}</app-ui-alert> }
-    </section>
+    </div>
   `,
 })
 export class ActivityHistory implements OnChanges {
