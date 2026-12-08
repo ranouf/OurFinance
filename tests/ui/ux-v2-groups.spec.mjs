@@ -270,6 +270,8 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
 
 test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ page }) => {
   test.skip(page.viewportSize().width < 1024, 'Parcours desktop');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
   await login(page);
   await page.goto('/groups');
   await expect(page.getByRole('region', { name: 'Famille recette' })).toBeVisible();
@@ -296,12 +298,18 @@ test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ pa
 
   const activeGroup = page.getByRole('region', { name: 'Famille recette' });
   await activeGroup.getByRole('button', { name: 'Inviter des membres' }).click();
-  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
+  const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(inviteDialog).toBeVisible();
+  await expect(inviteDialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  await expect(inviteDialog.locator('qrcode')).toBeVisible();
+  await expect(inviteDialog.getByText('Impossible de créer cette invitation.')).toHaveCount(0);
   if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-desktop.png') });
 });
 
 test('G1 · le groupe sélectionné propose une invitation sur mobile', async ({ page }) => {
   test.skip(page.viewportSize().width >= 1024, 'Parcours mobile');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
   await login(page);
   await page.goto('/groups');
   await page.getByRole('button', { name: /Famille recette 2 membres/ }).click();
@@ -310,7 +318,12 @@ test('G1 · le groupe sélectionné propose une invitation sur mobile', async ({
   await expect(inviteButton).toBeVisible();
   if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-mobile.png') });
   await inviteButton.click();
-  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
+  const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(inviteDialog).toBeVisible();
+  await expect(inviteDialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  await expect(inviteDialog.locator('qrcode')).toBeVisible();
+  await expect(inviteDialog.getByText('Impossible de créer cette invitation.')).toHaveCount(0);
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-mobile.png') });
 });
 
 test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', async ({ page }) => {
