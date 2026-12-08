@@ -44,3 +44,18 @@ test('six-character invitation code survives authentication and rejects foreign 
   strictEqual(capturePendingInvite({ pathname: '/join', search: '', hash: '#code=A3F91B' }, history, storage), 'A3F91B');
   strictEqual(cleaned, '/join');
 });
+
+test('scanner accepts only a single invitation fragment on the current origin', () => {
+  const origin = 'http://127.0.0.1:4207';
+  const token = 'a'.repeat(43);
+  for (const fragment of [`#invite=${token}`, '#code=A3F91B']) {
+    strictEqual(validateInviteLink(`${origin}/join${fragment}`, origin), `${origin}/join${fragment}`);
+    for (const link of [
+      `https://evil.example/join${fragment}`,
+      `${origin}/groups${fragment}`,
+      `${origin}/join?next=/groups${fragment}`,
+      `${origin}/join${fragment}&extra=1`,
+    ]) throws(() => validateInviteLink(link, origin));
+  }
+  throws(() => validateInviteLink(`${origin}/join#code=INVALID`, origin));
+});
