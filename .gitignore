@@ -45,6 +45,7 @@ Thumbs.db
 
 # Private references and local configuration
 /docs/screenshots/
+/docs/design-references/review/account-*.png
 *.local
 .env*
 !/.env.example

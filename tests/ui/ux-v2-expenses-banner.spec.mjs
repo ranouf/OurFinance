@@ -111,5 +111,3 @@ test('D1 · fermer le popup protège une dépense commencée', async ({ page }) 
   await expect(popup).toBeVisible();
   await expect(popup.locator('[name=mobileDescription]')).toHaveValue('Essai non enregistré');
 });
-
-

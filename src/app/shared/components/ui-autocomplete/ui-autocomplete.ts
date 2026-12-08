@@ -30,6 +30,7 @@ export class UiAutocomplete {
   @Input() sections: readonly UiAutocompleteSection[] = [];
   @Input() loading = false;
   @Input() label = '';
+  @Input() placeholder = '';
   @Input() loadingLabel = '';
   @Input() moreLabel = '';
   @Output() readonly queryChange = new EventEmitter<string>();

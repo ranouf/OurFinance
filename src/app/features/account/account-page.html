@@ -3,11 +3,13 @@
     <a class="mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
        [class.max-md:hidden]="!explicitSection()"
        routerLink="/account">← {{ text('back') }}</a>
-    <h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1>
-    <p class="mt-1 text-pop-muted">{{ text('intro') }}</p>
+    <app-ui-banner desktopSrc="/illustrations/account-park-desktop.webp"
+                   mobileSrc="/illustrations/account-park-mobile-landscape.png">
+      <div class="min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
+    </app-ui-banner>
   </header>
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
-    <nav class="rounded-3xl border border-pop-border bg-white p-3 shadow-sm"
+    <nav class="account-navigation rounded-3xl border border-pop-border bg-white p-3 shadow-sm"
          [class.max-md:hidden]="explicitSection()"
          [attr.aria-label]="text('title')">
       @for (key of sectionKeys; track key) {
@@ -18,7 +20,7 @@
            [attr.aria-current]="section() === key ? 'page' : null">{{ text(key) }}</a>
       }
     </nav>
-    <div class="min-w-0"
+    <div class="account-detail min-w-0"
          [class.max-md:hidden]="!explicitSection()">
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @switch (section()) {
