@@ -97,6 +97,18 @@
                                                                                                                                                                                                                                                                                 alt=""
                                                                                                                                                                                                                                                                                 aria-hidden="true" /></div>
 
+  <section class="gallery-panel space-y-3">
+    <h2 class="text-lg font-bold">{{ ('gallery.kit.example' | translate) }}</h2>
+    <app-ui-banner desktopSrc="/illustrations/expenses-checkout-desktop.webp"
+                   mobileSrc="/illustrations/expenses-checkout-mobile-landscape.png"
+                   mobileBreakpoint="xl"><h3 class="text-xl font-black">{{ t('navExpenses') }}</h3></app-ui-banner>
+    <app-ui-banner variant="overlay-right"
+                   desktopSrc="/illustrations/balances-scooter-desktop-v2.webp"
+                   mobileSrc="/illustrations/balances-scooter-mobile-landscape.png"
+                   [desktopWidth]="2159"
+                   [desktopHeight]="728"><h3 class="text-xl font-black">{{ t('settleAction') }}</h3></app-ui-banner>
+  </section>
+
   <app-ui-card [label]="('gallery.kit.example' | translate)"><strong>{{ ('gallery.kit.example' | translate) }}</strong><p class="mt-1 text-sm">{{ ('gallery.kit.formsIntro' | translate) }}</p></app-ui-card>
 
   <div class="grid items-start gap-3 lg:grid-cols-[1.16fr_1fr_1fr]">

@@ -1,0 +1,16 @@
+<header class="banner"
+        [class.overlay-right]="variant === 'overlay-right'">
+  <div class="banner-copy"><ng-content /></div>
+  <picture class="banner-art"
+           aria-hidden="true">
+    <source [attr.media]="mobileBreakpoint === 'xl' ? '(max-width: 1279px)' : '(max-width: 767px)'"
+            [srcset]="mobileSrc"
+            [width]="mobileWidth"
+            [height]="mobileHeight" />
+    <img [src]="desktopSrc"
+         [width]="desktopWidth"
+         [height]="desktopHeight"
+         alt=""
+         fetchpriority="high" />
+  </picture>
+</header>

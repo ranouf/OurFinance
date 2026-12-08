@@ -1,0 +1,20 @@
+<app-shell [signedIn]="true"
+           [dashboardLayout]="app.isDashboardRoute()"
+           [hasGroups]="app.groups().length > 0"
+           [canInvite]="app.selectedGroup()?.ownerId === app.auth?.user()?.uid && !!app.workerUrl"
+           [groups]="app.groups()"
+           [firebaseApp]="app.firebaseApp"
+           [workerUrl]="app.workerUrl || ''"
+           [memberNames]="app.dashboardMemberNames()"
+           [userId]="app.auth?.user()?.uid || ''"
+           [selectedGroupId]="app.selectedGroupId()"
+           [showExpenseSearch]="!app.isExpensesRoute() && !app.isGroupsRoute() && !app.isBalancesRoute()"
+           [compactGroupsHeader]="app.isGroupsRoute()"
+           [userInitial]="app.userInitial()"
+           [pageTitle]="app.pageTitle()"
+           (groupSelected)="app.requestGroupSelection($event)"
+           (searchRequested)="app.searchExpenses($event)"
+           (expenseSelected)="app.openExpense($event)"
+           (signOut)="app.logout()">
+  <router-outlet />
+</app-shell>

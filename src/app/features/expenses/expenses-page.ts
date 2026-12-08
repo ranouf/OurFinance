@@ -2,13 +2,14 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
+import { UiBanner } from '../../shared/components/ui-banner/ui-banner';
 import { t } from '../../shared/utils/i18n';
 import { ExpenseForm } from './expense-form';
 import { ExpenseHistory } from './expense-history';
 import { expenseText } from './expense-text';
 
 @Component({
-  imports: [ExpenseForm, ExpenseHistory],
+  imports: [ExpenseForm, ExpenseHistory, UiBanner],
   templateUrl: './expenses-page.html',
 })
 export class ExpensesPage implements OnDestroy {

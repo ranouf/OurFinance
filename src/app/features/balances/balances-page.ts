@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import { UiBanner } from '../../shared/components/ui-banner/ui-banner';
 import { BalanceSummary } from './balance-summary';
 import { SettlementForm } from '../settlements/settlement-form';
 import { settlementText } from '../settlements/settlement-text';
@@ -12,7 +13,7 @@ import type { SuggestedTransfer } from '../../shared/utils/suggested-transfers';
 import { type RepaymentPrefill, repaymentPrefillFor } from './repayment-prefill';
 
 @Component({
-  imports: [UiAlert, BalanceSummary, SettlementForm, SettlementHistory],
+  imports: [UiAlert, UiBanner, BalanceSummary, SettlementForm, SettlementHistory],
   templateUrl: './balances-page.html',
   styleUrl: './balances-page.css',
 })
