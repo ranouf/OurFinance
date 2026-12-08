@@ -198,8 +198,7 @@ test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire
   await login(page);
   for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
     await page.goto(url);
-    const heading = page.getByRole('heading', { name: 'Les dépenses' });
-    const header = heading.locator('xpath=../..');
+    const header = page.locator('app-ui-banner').first();
     const target = page.locator(content).filter({ visible: true });
     await expect(target).toBeVisible();
     const headerBox = await header.boundingBox();
