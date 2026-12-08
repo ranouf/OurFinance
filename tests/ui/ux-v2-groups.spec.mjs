@@ -255,7 +255,7 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
 test('G1 · créer un groupe reste un parcours distinct de la consultation', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  await expect(page.locator('#group-name')).toHaveCount(0);
+  await expect(page.locator('#group-name')).toBeHidden();
   if (page.viewportSize().width >= 1024) {
     await expect(page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
     await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
@@ -266,6 +266,51 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
   await expect(page.locator('#group-name')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
+});
+
+test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'Parcours desktop');
+  await login(page);
+  await page.goto('/groups');
+  await expect(page.getByRole('region', { name: 'Famille recette' })).toBeVisible();
+  await page.locator('picture img').evaluate(image => image.decode());
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-desktop.png') });
+  }
+  const createButton = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' });
+  await createButton.click();
+  const createDialog = page.getByRole('dialog', { name: 'Créer un groupe' });
+  await expect(createDialog).toBeVisible();
+  await expect(createDialog.locator('#group-name')).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-create-desktop.png') });
+  await createDialog.getByRole('button', { name: /Fermer/ }).click();
+  await expect(createDialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
+  const joinDialog = page.getByRole('dialog', { name: 'Rejoindre un groupe' });
+  await expect(joinDialog).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-join-desktop.png') });
+  await joinDialog.getByRole('button', { name: /Fermer/ }).click();
+  await expect(joinDialog).toBeHidden();
+
+  const activeGroup = page.getByRole('region', { name: 'Famille recette' });
+  await activeGroup.getByRole('button', { name: 'Inviter des membres' }).click();
+  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-desktop.png') });
+});
+
+test('G1 · le groupe sélectionné propose une invitation sur mobile', async ({ page }) => {
+  test.skip(page.viewportSize().width >= 1024, 'Parcours mobile');
+  await login(page);
+  await page.goto('/groups');
+  await page.getByRole('button', { name: /Famille recette 2 membres/ }).click();
+  const activeGroup = page.getByRole('region', { name: 'Famille recette' });
+  const inviteButton = activeGroup.getByRole('button', { name: 'Inviter des membres' }).first();
+  await expect(inviteButton).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-mobile.png') });
+  await inviteButton.click();
+  await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
 });
 
 test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', async ({ page }) => {
@@ -287,7 +332,7 @@ test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', asy
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
   } else {
-    await expect(page.locator('#group-name')).toBeVisible();
+    await expect(page.locator('#group-name')).toBeHidden();
     await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
   }
   const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });

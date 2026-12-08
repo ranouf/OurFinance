@@ -196,9 +196,11 @@ export class DashboardPage {
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
+  @ViewChild('createDialog') createDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('groupInviteDialog') groupInviteDialog?: ElementRef<HTMLDialogElement>;
   private joinTrigger?: HTMLElement;
+  private createTrigger?: HTMLElement;
   private groupInviteTrigger?: HTMLElement;
   readonly groupMemberCountLabel = groupMemberCountLabel;
   balanceTone(amount: bigint): 'positive' | 'negative' | 'neutral' { return amount > 0n ? 'positive' : amount < 0n ? 'negative' : 'neutral'; }
@@ -215,6 +217,10 @@ export class GroupsPage {
   readonly detailOpen = signal(false);
   private readonly pendingDetailGroupId = signal('');
   readonly showCreate = signal(false);
+  private readonly createDialogEffect = effect(() => {
+    if (!this.showCreate() || !this.app.groupServiceReady()) return;
+    setTimeout(() => { if (this.showCreate() && this.createDialog && !this.createDialog.nativeElement.open) this.createDialog.nativeElement.showModal(); }, 0);
+  });
   readonly showArchived = signal(false);
   readonly showJoin = signal(false);
   readonly showGroupInvite = signal(false);
@@ -231,14 +237,14 @@ export class GroupsPage {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
     const action = params.get('action');
-    if (action === 'create') { this.showCreate.set(true); this.detailOpen.set(false); this.showJoin.set(false); return; }
-    if (action === 'join') { this.showCreate.set(false); this.detailOpen.set(false); this.openJoin(); return; }
+    if (action === 'create') { this.openCreate(); this.showJoin.set(false); return; }
+    if (action === 'join') { this.closeCreate(); this.detailOpen.set(false); this.openJoin(); return; }
     if (action === 'invite') {
       const groupId = params.get('group') || this.app.selectedGroupId();
       if (!this.app.groups().some(group => group.id === groupId)) return;
       this.detailGroupId.set(groupId);
       this.detailOpen.set(false);
-      this.showCreate.set(false);
+      this.closeCreate();
       this.showJoin.set(false);
       this.openGroupInvite();
       return;
@@ -300,6 +306,12 @@ export class GroupsPage {
   ]);
   inviteLink = '';
   readonly inviteLinkError = signal(false);
+  openCreate(): void {
+    if (this.createDialog?.nativeElement.open) return;
+    this.createTrigger = document.activeElement as HTMLElement;
+    this.showCreate.set(true);
+    if (this.createDialog) this.createDialog.nativeElement.showModal();
+  }
   openJoin(): void {
     if (this.joinDialog?.nativeElement.open) return;
     this.joinTrigger = document.activeElement as HTMLElement;
@@ -328,9 +340,13 @@ export class GroupsPage {
     this.joinTrigger?.focus();
   }
   closeCreate(): void {
+    if (this.createDialog?.nativeElement.open) this.createDialog.nativeElement.close();
+    else this.onCreateClosed();
+  }
+  onCreateClosed(): void {
     this.showCreate.set(false);
-    this.detailOpen.set(false);
     if (this.route.snapshot.queryParamMap.get('action') === 'create') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.createTrigger?.focus();
   }
   joinFromLink(event: Event): void {
     event.preventDefault();
