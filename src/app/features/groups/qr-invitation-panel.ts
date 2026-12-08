@@ -21,8 +21,8 @@ import { qrInvitationText } from './qr-invitation-text';
       @if (!dialogContent && !autoCreate) { <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2> }
       <p class="mt-2 text-sm text-pop-muted">{{ dialogContent ? text().compactIntro : text().intro }}</p>
       @if (ownedGroups().length) {
-        <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="!dialogContent && !autoCreate && create()">
-          <app-field class="block" controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
+        <form [class]="dialogContent || autoCreate ? 'mt-5 grid grid-cols-1 gap-3' : 'mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2'" (ngSubmit)="!dialogContent && !autoCreate && create()">
+          <app-field controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
           @if (!dialogContent) { <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p> }
           @if (!dialogContent && !autoCreate) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
           @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert> }
