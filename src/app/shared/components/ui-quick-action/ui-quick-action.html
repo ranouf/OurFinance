@@ -6,33 +6,37 @@
   <span class="gallery-quick-action-icon"
         aria-hidden="true">
     @switch (kind) {
-      @case ('add') { <svg viewBox="0 0 24 24"
+      @case ('add') { <svg lucideIcon="plus"
+                           viewBox="0 0 24 24"
                            fill="none"
                            stroke="currentColor"
                            stroke-width="2.4"
                            stroke-linecap="round"
-                           stroke-linejoin="round"><use href="/illustrations/lucide-actions.svg#plus" /></svg> }
-      @case ('invite') { <svg viewBox="0 0 24 24"
+                           stroke-linejoin="round"></svg> }
+      @case ('invite') { <svg lucideIcon="user-round-plus"
+                              viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
                               stroke-width="2"
                               stroke-linecap="round"
-                              stroke-linejoin="round"><use href="/illustrations/lucide-actions.svg#user-round-plus" /></svg> }
-      @case ('balance') { <svg viewBox="0 0 24 24"
+                              stroke-linejoin="round"></svg> }
+      @case ('balance') { <svg lucideIcon="shuffle"
+                               viewBox="0 0 24 24"
                                fill="none"
                                stroke="currentColor"
                                stroke-width="2"
                                stroke-linecap="round"
-                               stroke-linejoin="round"><use href="/illustrations/lucide-actions.svg#shuffle" /></svg> }
+                               stroke-linejoin="round"></svg> }
     }
   </span>
   <strong>{{ label }}</strong>
-  @if (kind === 'invite') { <svg class="gallery-quick-action-qr ml-auto"
+  @if (kind === 'invite') { <svg lucideIcon="qr-code"
+                                 class="gallery-quick-action-qr ml-auto"
                                  viewBox="0 0 24 24"
                                  fill="none"
                                  stroke="currentColor"
                                  stroke-width="2"
                                  stroke-linecap="round"
                                  stroke-linejoin="round"
-                                 aria-hidden="true"><use href="/illustrations/lucide-actions.svg#qr-code" /></svg> }
+                                 aria-hidden="true"></svg> }
 </button>

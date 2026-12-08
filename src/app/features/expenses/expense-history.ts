@@ -1,3 +1,4 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import { categoryDropdownOptions } from '../../shared/utils/category-dropdown-options';
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { DropdownComponent, type DropdownOption } from '../../shared/components/dropdown/dropdown.component';
@@ -29,7 +30,7 @@ import { parseMinor } from './expense-draft';
 
 @Component({
   selector: 'app-expense-history',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, UiListItem, FormsModule, ReceiptPanel, CommentPanel],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, UiListItem, FormsModule, ReceiptPanel, CommentPanel],
   templateUrl: './expense-history.html',
 })
 export class ExpenseHistory implements OnChanges {

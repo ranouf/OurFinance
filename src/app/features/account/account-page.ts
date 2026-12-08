@@ -20,7 +20,6 @@ const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 @Component({
   imports: [RouterLink, UiAlert, UiButton, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
   templateUrl: './account-page.html',
-  styleUrl: './account-page.css',
 })
 export class AccountPage {
   readonly app = inject(App);
