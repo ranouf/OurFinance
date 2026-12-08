@@ -19,7 +19,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await expect(page).toHaveURL(/\/account\/profile$/);
   await page.goto('/account');
   const account = page.locator('main').last();
-  const art = account.locator('.account-hero-art img');
+  const art = account.locator('app-ui-banner .banner-art img');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'account-park-desktop.webp' : 'account-park-mobile-landscape.png';
@@ -36,7 +36,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
     for (const section of ['profile', 'preferences', 'security', 'data']) {
       await page.goto(`/account/${section}`);
       if (page.viewportSize().width >= 1024) await expect(page.getByTestId('page-title')).toHaveText('Profil');
-      await expect.poll(() => account.locator('.account-hero-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+      await expect.poll(() => account.locator('app-ui-banner .banner-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
       const firstContent = section === 'profile' || section === 'preferences'
         ? account.locator('.account-detail form').first()
         : account.locator('.account-detail > p').first();

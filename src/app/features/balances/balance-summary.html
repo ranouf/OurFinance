@@ -1,4 +1,4 @@
-<section class="balance-metrics"
+<section class="balance-metrics lg:col-span-full lg:row-start-1"
          [attr.aria-label]="t('groupBalances')">
   <h2 class="sr-only">{{ t('groupBalances') }}</h2>
   @if (selectedGroupId) {
@@ -13,19 +13,19 @@
     </dl>
   }
 </section>
-<div class="balance-left">
+<div class="mt-5 grid content-start gap-5 lg:col-start-1 lg:row-start-2 lg:mt-0">
 <app-ui-section [title]="text('whoOwes')"
                 [description]="t('balanceIntro')"
                 size="large"
                 contentGap="none">
   @if (selectedGroupId) {
     @if (transfers().length) {
-      <ul class="balance-transfer-list mt-5">
+      <ul class="mt-5 divide-y divide-pop-border">
         @for (transfer of transfers(); track transfer.fromUserId + transfer.toUserId) {
           <li class="balance-transfer-row min-w-0">
             @if (transferIsPayable(transfer)) {
               <button type="button"
-                      class="balance-transfer-action flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-pop-primary"
+                      class="balance-transfer-action flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                       [class.balance-transfer-active]="selectedRecipientId === transfer.toUserId"
                       [attr.aria-label]="transferLabel(transfer) + ' · ' + transferAmount(transfer.amountMinor) + ' · ' + text('record')"
                       (click)="repayRequested.emit(transfer)">

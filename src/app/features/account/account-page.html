@@ -1,27 +1,16 @@
-<main class="mx-auto max-w-6xl text-pop-text"
-      [class.account-index]="!explicitSection()"
-      [class.account-section]="explicitSection()">
+<main class="mx-auto max-w-6xl text-pop-text">
   <header class="mb-5">
-    <a class="account-back mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
+    <a class="mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
+       [class.max-md:hidden]="!explicitSection()"
        routerLink="/account">← {{ text('back') }}</a>
-    <div class="account-hero">
-      <div class="account-hero-copy min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
-      <picture class="account-hero-art"
-               aria-hidden="true">
-        <source media="(max-width: 767px)"
-                srcset="/illustrations/account-park-mobile-landscape.png"
-                width="1942"
-                height="809" />
-        <img src="/illustrations/account-park-desktop.webp"
-             width="1205"
-             height="247"
-             alt=""
-             fetchpriority="high" />
-      </picture>
-    </div>
+    <app-ui-banner desktopSrc="/illustrations/account-park-desktop.webp"
+                   mobileSrc="/illustrations/account-park-mobile-landscape.png">
+      <div class="min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
+    </app-ui-banner>
   </header>
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
     <nav class="account-navigation rounded-3xl border border-pop-border bg-white p-3 shadow-sm"
+         [class.max-md:hidden]="explicitSection()"
          [attr.aria-label]="text('title')">
       @for (key of sectionKeys; track key) {
         <a class="mb-1 flex min-h-12 items-center rounded-xl px-4 font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
@@ -31,7 +20,8 @@
            [attr.aria-current]="section() === key ? 'page' : null">{{ text(key) }}</a>
       }
     </nav>
-    <div class="account-detail min-w-0">
+    <div class="account-detail min-w-0"
+         [class.max-md:hidden]="!explicitSection()">
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @switch (section()) {
           @case ('profile') { <app-profile-panel mode="profile"
@@ -52,10 +42,10 @@
           }
           @case ('data') {
             <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>
-            <nav class="account-data-nav mb-5 flex gap-2 overflow-x-auto pb-1"
+            <nav class="mb-5 flex snap-x snap-proximity gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]"
                  [attr.aria-label]="text('data')">
               @for (key of dataViewKeys; track key) {
-                <a class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-pop-border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
+                <a class="inline-flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-pop-border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
                    [class.bg-pop-primary]="view() === key"
                    [class.text-white]="view() === key"
                    routerLink="/account/data"
