@@ -146,20 +146,13 @@
                                                                                                                                                                                                               [class.text-emerald-700]="app.groupBalanceTone(group) === 'positive'"
                                                                                                                                                                                                               [class.text-red-700]="app.groupBalanceTone(group) === 'negative'">{{ app.dashboardGroupBalances()[group.id] === undefined ? '…' : app.formatGroupBalance(group) }}</strong></div><div class="rounded-2xl bg-pop-mint-soft p-4"><small class="text-pop-muted">{{ t('receivable') }}</small><strong class="mt-1 block text-lg"
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 [class.text-emerald-700]="group.id === app.selectedGroupId() && app.groupBalanceTone(group) === 'positive'">{{ group.id === app.selectedGroupId() ? app.receivableAmount() : '…' }}</strong></div><div class="col-span-2 rounded-2xl bg-pop-peach p-4 sm:col-span-1"><small class="text-pop-muted">{{ t('payable') }}</small><strong class="mt-1 block text-lg">{{ group.id === app.selectedGroupId() ? app.payableAmount() : '…' }}</strong></div></div> }
-          <div class="mt-5 flex gap-2 overflow-x-auto border-b border-pop-border pb-2 lg:hidden"
-               role="tablist"
-               [attr.aria-label]="ux().sections">
-            @for (item of tabs(); track item.id) { <button [id]="'group-tab-' + item.id"
-                                                           class="shrink-0 rounded-xl px-3 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
-                                                           [class.bg-pop-primary]="tab() === item.id"
-                                                           [class.text-white]="tab() === item.id"
-                                                           type="button"
-                                                           role="tab"
-                                                           [attr.tabindex]="tab() === item.id ? 0 : -1"
-                                                           [attr.aria-selected]="tab() === item.id"
-                                                           aria-controls="group-panel"
-                                                           (click)="tab.set(item.id)"
-                                                           (keydown)="onTabKeydown($event)">{{ item.label }}</button> }
+          <div class="mt-5 lg:hidden">
+            <app-ui-tabs [tabs]="mobileTabs()"
+                         [active]="tab()"
+                         [ariaLabel]="ux().sections"
+                         idPrefix="group-tab-"
+                         panelId="group-panel"
+                         (activeChange)="selectSection($event)" />
           </div>
           <div id="group-panel"
                role="tabpanel"
@@ -204,19 +197,68 @@
             } @else {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) {
                 @if (group.status === 'active' && group.ownerId === user.uid) {
-                  <app-ui-tabs [tabs]="settingsTabs()"
-                               [active]="settingsTab()"
-                               (activeChange)="settingsTab.set($event)" />
+                  <div class="hidden lg:block"><app-ui-tabs [tabs]="settingsTabs()"
+                                                            [active]="settingsTab()"
+                                                            (activeChange)="settingsTab.set($event)" /></div>
+                  @if (!desktopSettings()) {
+                    @if (mobileSettingsView() === 'menu') {
+                      <nav class="mt-4 divide-y divide-pop-border"
+                           [attr.aria-label]="ux().settings">
+                        <button type="button"
+                                class="flex min-h-16 w-full items-center gap-4 py-3 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                (click)="mobileSettingsView.set('customize')">
+                          <svg lucideIcon="pencil"
+                               class="size-6 shrink-0 text-pop-primary-dark"
+                               aria-hidden="true"></svg>
+                          <span class="min-w-0 flex-1 font-bold">{{ metadataText().heading }}</span>
+                          <svg lucideIcon="chevron-right"
+                               class="size-5 shrink-0 text-pop-primary-dark"
+                               aria-hidden="true"></svg>
+                        </button>
+                        <button type="button"
+                                class="flex min-h-16 w-full items-center gap-4 py-3 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                (click)="mobileSettingsView.set('currency')">
+                          <svg lucideIcon="coins"
+                               class="size-6 shrink-0 text-pop-primary-dark"
+                               aria-hidden="true"></svg>
+                          <span class="min-w-0 flex-1"><strong class="block">{{ t('changeGroupCurrency') }}</strong><small class="text-pop-muted">{{ group.currency }} — {{ currencyName(group.currency) }}</small></span>
+                          <svg lucideIcon="chevron-right"
+                               class="size-5 shrink-0 text-pop-primary-dark"
+                               aria-hidden="true"></svg>
+                        </button>
+                        <button type="button"
+                                class="flex min-h-16 w-full items-center gap-4 py-3 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                (click)="mobileSettingsView.set('archive')">
+                          <svg lucideIcon="archive"
+                               class="size-6 shrink-0 text-pop-primary-dark"
+                               aria-hidden="true"></svg>
+                          <span class="min-w-0 flex-1 font-bold">{{ settingsTabs()[2].label }}</span>
+                          <svg lucideIcon="chevron-right"
+                               class="size-5 shrink-0 text-pop-primary-dark"
+                               aria-hidden="true"></svg>
+                        </button>
+                      </nav>
+                    } @else {
+                      <button type="button"
+                              class="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                              (click)="mobileSettingsView.set('menu')">
+                        <svg lucideIcon="arrow-left"
+                             class="size-4"
+                             aria-hidden="true"></svg>{{ ux().backToSettings }}
+                      </button>
+                    }
+                  }
                 }
-                <div class="pt-4"
-                     role="tabpanel">
-                  @if (settingsTab() === 'customize' || group.status !== 'active' || group.ownerId !== user.uid) {
+                @if (activeSettingsView() !== 'menu' || group.status !== 'active' || group.ownerId !== user.uid) {
+                  <div class="pt-4"
+                       role="tabpanel">
+                  @if (activeSettingsView() === 'customize' || group.status !== 'active' || group.ownerId !== user.uid) {
                     <app-group-metadata-panel [group]="group"
                                               [user]="user"
                                               [firebaseApp]="app.firebaseApp"
                                               [workerUrl]="app.workerUrl"
                                               (changed)="app.onInvitationJoined()" />
-                  } @else if (settingsTab() === 'currency') {
+                  } @else if (activeSettingsView() === 'currency') {
                     @if (group.currencyLocked) { <app-ui-alert variant="info">{{ t('currencyLocked') }}</app-ui-alert> }
                     @else { <app-group-currency-panel [groups]="[group]"
                                                       [preferredGroupId]="group.id"
@@ -233,6 +275,7 @@
                                                (changed)="app.onInvitationJoined()" />
                   }
                 </div>
+                }
               }
             }
           </div>

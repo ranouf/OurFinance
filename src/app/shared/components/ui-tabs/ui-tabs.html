@@ -1,9 +1,14 @@
 <div class="flex flex-nowrap gap-1 overflow-x-auto rounded-xl bg-pop-lavender/70 p-1"
-     role="tablist">
+     role="tablist"
+     [attr.aria-label]="ariaLabel || null">
   @for (tab of tabs; track tab.value; let index = $index) {
     <button type="button"
             role="tab"
-            class="min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2 text-[10px] font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary-dark"
+            class="min-h-11 whitespace-nowrap rounded-lg px-2 text-[10px] font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary-dark"
+            [class.flex-1]="tabs.length <= 3"
+            [class.shrink-0]="tabs.length > 3"
+            [id]="idPrefix ? idPrefix + tab.value : null"
+            [attr.aria-controls]="panelId || null"
             [class.bg-pop-primary]="active === tab.value"
             [class.text-white]="active === tab.value"
             [class.bg-white]="active !== tab.value"
