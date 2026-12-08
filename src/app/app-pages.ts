@@ -9,13 +9,13 @@ import { InputComponent } from './shared/components/input/input.component';
 import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { UiSectionNavigation } from './shared/components/ui-section-navigation/ui-section-navigation';
-import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { App } from './app';
 import { LoginPage } from './login-page';
-import { groupMemberCountLabel, language, t } from './shared/utils/i18n';
+import { groupMemberCountLabel, language, locale, t } from './shared/utils/i18n';
 import { categoryById, categoryColorClass, categoryColors, categoryIcons } from './shared/utils/categories';
 import { categoryDropdownIcon } from './shared/utils/category-dropdown-options';
 import { GroupOverview } from './features/groups/group-overview';
@@ -197,7 +197,7 @@ export class DashboardPage {
   imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
-export class GroupsPage {
+export class GroupsPage implements OnDestroy {
   @ViewChild('createDialog') createDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('groupInviteDialog') groupInviteDialog?: ElementRef<HTMLDialogElement>;
@@ -229,6 +229,11 @@ export class GroupsPage {
   readonly showScanner = signal(false);
   readonly tab = signal<'overview' | 'members' | 'categories' | 'settings'>('overview');
   readonly settingsTab = signal('customize');
+  readonly mobileSettingsView = signal<'menu' | 'customize' | 'currency' | 'archive'>('menu');
+  private readonly desktopQuery = window.matchMedia('(min-width: 1024px)');
+  readonly desktopSettings = signal(this.desktopQuery.matches);
+  private readonly onDesktopChange = (event: MediaQueryListEvent) => this.desktopSettings.set(event.matches);
+  readonly activeSettingsView = computed(() => this.desktopSettings() ? this.settingsTab() : this.mobileSettingsView());
   readonly settingsTabs = computed(() => {
     const labels = { fr: ['Personnaliser', 'Devise', 'Archivage'], en: ['Customize', 'Currency', 'Archive'], ja: ['カスタマイズ', '通貨', 'アーカイブ'] }[language()];
     return [
@@ -237,6 +242,9 @@ export class GroupsPage {
       { value: 'archive', label: labels[2] },
     ];
   });
+  currencyName(code: string): string { return new Intl.DisplayNames([locale()], { type: 'currency' }).of(code) ?? code; }
+  constructor() { this.desktopQuery.addEventListener('change', this.onDesktopChange); }
+  ngOnDestroy(): void { this.desktopQuery.removeEventListener('change', this.onDesktopChange); }
   readonly detailGroupId = signal('');
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
   readonly inviteGroup = computed(() => this.app.groups().find(group => group.id === this.detailGroupId() && group.status === 'active' && group.ownerId === this.app.auth?.user()?.uid));
@@ -317,8 +325,12 @@ export class GroupsPage {
     { id: 'categories' as const, label: this.ux().categories },
     { id: 'settings' as const, label: this.ux().settings },
   ]);
+  readonly mobileTabs = computed(() => this.tabs().map(item => ({ value: item.id, label: item.label })));
   selectSection(id: string): void {
-    if (id === 'overview' || id === 'members' || id === 'categories' || id === 'settings') this.tab.set(id);
+    if (id === 'overview' || id === 'members' || id === 'categories' || id === 'settings') {
+      if (id === 'settings' && this.tab() !== 'settings') this.mobileSettingsView.set('menu');
+      this.tab.set(id);
+    }
   }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
@@ -374,7 +386,7 @@ export class GroupsPage {
     catch { this.inviteLinkError.set(true); }
   }
   openGroup(groupId: string): void {
-    this.detailGroupId.set(''); this.tab.set('overview'); this.settingsTab.set('customize');
+    this.detailGroupId.set(''); this.tab.set('overview'); this.settingsTab.set('customize'); this.mobileSettingsView.set('menu');
     if (this.app.expenseDraftActive() && groupId !== this.app.selectedGroupId()) {
       this.app.requestGroupSelection(groupId);
       if (this.app.pendingGroupId() === groupId) this.pendingDetailGroupId.set(groupId);
@@ -391,17 +403,6 @@ export class GroupsPage {
     if (groupId) setTimeout(() => document.getElementById(`group-card-${groupId}`)?.querySelector('button')?.focus(), 0);
   }
   private focusDetail(): void { setTimeout(() => document.getElementById('group-detail')?.focus(), 0); }
-  onTabKeydown(event: KeyboardEvent): void {
-    const ids = this.tabs().map(item => item.id);
-    const current = ids.indexOf(this.tab());
-    const next = event.key === 'ArrowRight' ? (current + 1) % ids.length : event.key === 'ArrowLeft' ? (current + ids.length - 1) % ids.length : event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1 : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    this.tab.set(ids[next]);
-    const target = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
-    target?.focus();
-    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
   async createGroup(): Promise<void> {
     const createdGroupId = await this.app.createGroup();
     if (!createdGroupId) return;
