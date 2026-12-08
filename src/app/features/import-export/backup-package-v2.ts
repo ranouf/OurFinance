@@ -1,9 +1,9 @@
 import type { User } from 'firebase/auth';
-import { sha256Hex, type BackupManifestV1 } from './backup-package';
+import { type BackupManifestV1, sha256Hex } from './backup-package';
 import { collectGroupExportV2 } from './export-collector-v2';
 import type { ExportReader } from './export-collector';
-import { serializeGroupExportV2, type GroupExportV2 } from './export-v2';
-import { downloadReceiptForExport, type ExportedReceipt } from './receipt-export';
+import { type GroupExportV2, serializeGroupExportV2 } from './export-v2';
+import { type ExportedReceipt, downloadReceiptForExport } from './receipt-export';
 
 export interface BackupManifestV2 extends Omit<BackupManifestV1, 'version' | 'scope'> {
   readonly version: 2;

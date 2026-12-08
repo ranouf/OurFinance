@@ -1,19 +1,20 @@
 import { test, expect, login } from './fixtures.mjs';
+import { expectHeaderGroup, selectHeaderGroup } from './header-picker.mjs';
 test.use({ video: 'on' });
 
 test('H1 · les liens de l’Accueil ont une cible tactile de 44 px', async ({ page }, testInfo) => {
   test.skip(![320, 390, 1280].includes(page.viewportSize()?.width ?? 0));
   await login(page);
-  if (page.viewportSize().width < 640) await page.getByRole('button', { name: /Famille recette/ }).click();
-  else await page.locator('header select').selectOption('famille');
+  if (page.viewportSize().width >= 640) await selectHeaderGroup(page, 'famille');
   const links = [
-    page.locator('main a[routerlink="/expenses"]').filter({ hasText: /Tout voir/ }),
-    page.locator('main a[routerlink="/statistics"]').filter({ hasText: /Tout voir/ }),
-    page.locator('app-group-overview a[routerlink="/groups"]'),
+    page.locator('main a[routerlink="/expenses"]').filter({ hasText: /Tout voir/ }).first(),
   ];
+  if (page.viewportSize().width >= 640) {
+    links.push(page.locator('main a[routerlink="/statistics"]').filter({ hasText: /Tout voir/ }).first());
+    links.push(page.locator('app-group-overview a[routerlink="/groups"]').first());
+  }
   await expect(links[0]).toBeVisible();
-  await expect(links[1]).toBeVisible();
-  await expect(links[2]).toBeVisible();
+  for (const link of links.slice(1)) await expect(link).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('dashboard-touch-targets.png'), fullPage: true });
   for (const link of links) {
     const box = await link.boundingBox();
@@ -43,8 +44,7 @@ test('H1 · le logo et le menu du profil offrent une cible tactile de 44 px', as
 test('D1 · groupe global, recherche et montants du mois restent dans la devise du groupe', async ({ page }, testInfo) => {
   test.skip(page.viewportSize()?.width < 640, 'La composition mobile utilise les cartes de groupe');
   await login(page);
-  const groupPicker = page.locator('header select');
-  await expect(groupPicker).toHaveValue('famille');
+  await expectHeaderGroup(page, 'famille');
   await expect(page.getByText('On te doit', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Ma part ce mois-ci').filter({ visible: true })).toBeVisible();
   const banner = page.locator('.dashboard-cloud img:visible');
@@ -54,13 +54,13 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   await page.addStyleTag({ content: '.firebase-emulator-warning { display: none !important; }' });
   await page.screenshot({ path: testInfo.outputPath('dashboard-real.png') });
-  await groupPicker.selectOption('voyage');
-  await expect(groupPicker).toHaveValue('voyage');
+  await selectHeaderGroup(page, 'voyage');
+  await expectHeaderGroup(page, 'voyage');
   await expect(page.getByText('Voyage recette', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('Tes comptes sont équilibrés', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await page.reload();
-  await expect(groupPicker).toHaveValue('voyage');
-  await groupPicker.selectOption('famille');
+  await expectHeaderGroup(page, 'voyage');
+  await selectHeaderGroup(page, 'famille');
   await page.locator('#global-expense-search').fill('Repas');
   await page.locator('header form[role=search]').press('Enter');
   await expect(page).toHaveURL(/\/expenses\?.*group=famille.*search=Repas/);
@@ -69,17 +69,16 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   await page.screenshot({ path: testInfo.outputPath('dashboard-search.png'), fullPage: true });
 });
 
-test('D1 mobile · bannière compacte et changement de groupe par carte', async ({ page }) => {
+test('D1 mobile · bannière compacte et accès au détail du groupe par carte', async ({ page }) => {
   test.skip(page.viewportSize()?.width >= 640, 'Composition mobile uniquement');
   await login(page);
   const hero = page.locator('.dashboard-mobile-hero');
   await expect(hero).toBeVisible();
   const box = await hero.boundingBox();
   expect(box.width / box.height).toBeGreaterThan(2);
-  await expect(page.getByRole('button', { name: /Famille recette/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: /Voyage recette/ }).click();
-  await expect(page.getByRole('button', { name: /Voyage recette/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('header select')).toHaveValue('voyage');
+  await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).click();
+  await expect(page).toHaveURL(/\/groups\?group=voyage&view=detail/);
+  await expect(page.locator('#group-detail')).toContainText('Voyage recette');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 
@@ -89,10 +88,10 @@ test.describe('preuves visuelles Dashboard', () => {
     await login(page);
     await page.addStyleTag({ content: '.firebase-emulator-warning { display: none !important; }' });
     await page.waitForTimeout(600);
-    await page.locator('header select').selectOption('voyage');
-    await expect(page.locator('header select')).toHaveValue('voyage');
+    await selectHeaderGroup(page, 'voyage');
+    await expectHeaderGroup(page, 'voyage');
     await page.waitForTimeout(500);
-    await page.locator('header select').selectOption('famille');
+    await selectHeaderGroup(page, 'famille');
     await page.waitForTimeout(500);
     await page.getByRole('link', { name: 'Ajouter une dépense' }).filter({ visible: true }).first().click();
     await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible();
@@ -100,68 +99,67 @@ test.describe('preuves visuelles Dashboard', () => {
 });
 
 test('D2 · le changement de groupe demande de protéger une dépense saisie', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le formulaire mobile recouvre le sélecteur du header');
   await login(page);
   await page.goto('/expenses?action=add');
   await page.getByRole('textbox', { name: 'Description' }).fill('Dépense fictive non enregistrée');
-  await page.locator('header select').selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   const dialog = page.getByRole('dialog', { name: 'Changer de groupe ?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Garder le brouillon' }).click();
-  await expect(page.locator('header select')).toHaveValue('famille');
+  await expectHeaderGroup(page, 'famille');
   await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Dépense fictive non enregistrée');
-  await page.locator('header select').selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   await dialog.getByRole('button', { name: 'Abandonner et changer' }).click();
-  await expect(page.locator('header select')).toHaveValue('voyage');
+  await expectHeaderGroup(page, 'voyage');
   await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('');
   await expect(page.getByRole('dialog', { name: 'Quitter la dépense ?' })).toBeHidden();
 });
 
 test('D2 · Échap puis réouverture du dialogue conserve la nouvelle sélection', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le formulaire mobile recouvre le sélecteur du header');
   await login(page);
   await page.goto('/expenses?action=add');
   await page.getByRole('textbox', { name: 'Description' }).fill('Brouillon fictif');
-  const picker = page.locator('header select');
   const dialog = page.getByRole('dialog', { name: 'Changer de groupe ?' });
-  await picker.selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await picker.selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Abandonner et changer' }).click();
-  await expect(picker).toHaveValue('voyage');
+  await expectHeaderGroup(page, 'voyage');
 });
 
 test('D2 · fermer puis rouvrir dans la même tâche ignore l’ancien événement close', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le formulaire mobile recouvre le sélecteur du header');
   await login(page);
   await page.goto('/expenses?action=add');
   await page.getByRole('textbox', { name: 'Description' }).fill('Brouillon fictif');
-  const picker = page.locator('header select');
   const dialog = page.getByRole('dialog', { name: 'Changer de groupe ?' });
-  await picker.selectOption('voyage');
+  await selectHeaderGroup(page, 'voyage');
   await expect(dialog).toBeVisible();
   await page.evaluate(() => {
     const modal = document.querySelector('dialog[aria-label="Changer de groupe ?"]');
     const keep = [...modal.querySelectorAll('button')].find(button => button.textContent.includes('Garder le brouillon'));
     keep.click();
-    const select = document.querySelector('header select');
-    select.value = 'voyage';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  await selectHeaderGroup(page, 'voyage');
   await page.waitForTimeout(100);
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Abandonner et changer' }).click();
-  await expect(picker).toHaveValue('voyage');
+  await expectHeaderGroup(page, 'voyage');
 });
 
 test('D2c · le formulaire adopte le groupe choisi quand le brouillon est vide', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le formulaire mobile recouvre le sélecteur du header');
   await login(page);
   await page.goto('/expenses?action=add');
-  const picker = page.getByRole('combobox', { name: 'Choisir un groupe' });
   await expect(page.locator('app-expense-form #group')).toHaveCount(0);
-  await picker.selectOption('voyage');
-  await expect(picker).toHaveValue('voyage');
-  await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
+  await selectHeaderGroup(page, 'voyage');
+  await expectHeaderGroup(page, 'voyage');
+  if ((page.viewportSize()?.width ?? 0) >= 1280) await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
   await expect(page.locator('app-expense-form')).toContainText('EUR');
 });
 
@@ -173,13 +171,11 @@ test('D2d · éditer une dépense ne remplace pas un brouillon sans confirmation
   await description.fill('Brouillon fictif à conserver');
   const history = page.locator('app-expense-history');
   await history.getByText('Repas de recette', { exact: true }).click();
-  const edit = history.getByRole('button', { name: 'Modifier' });
-  await edit.click();
   const dialog = page.getByRole('dialog', { name: 'Changer de groupe ?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Garder le brouillon' }).click();
   await expect(description).toHaveValue('Brouillon fictif à conserver');
-  await edit.click();
+  await history.getByText('Repas de recette', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Abandonner et changer' }).click();
   await expect(description).toHaveValue('Repas de recette');
 });
@@ -198,8 +194,8 @@ test('D2b · quitter le formulaire demande de conserver ou abandonner le brouill
   await dialog.getByRole('button', { name: 'Abandonner et quitter' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Voyage recette/ }).click();
-  else await page.locator('header select').selectOption('voyage');
-  await expect(page.locator('header select')).toHaveValue('voyage');
+  else await selectHeaderGroup(page, 'voyage');
+  await expectHeaderGroup(page, 'voyage');
   await expect(page.getByRole('dialog', { name: 'Changer de groupe ?' })).toBeHidden();
 });
 

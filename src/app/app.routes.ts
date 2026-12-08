@@ -1,19 +1,33 @@
 import { Routes } from '@angular/router';
 import type { ExpensesPage } from './features/expenses/expenses-page';
-import { isDevMode } from '@angular/core';
 import { galleryRoutes } from './gallery/gallery.routes';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-  { path: 'login', loadComponent: () => import('./login-page').then(m => m.LoginPage) },
-  { path: 'join', loadComponent: () => import('./app-pages').then(m => m.JoinPage) },
-  { path: 'dashboard', loadComponent: () => import('./app-pages').then(m => m.DashboardPage) },
-  { path: 'groups', loadComponent: () => import('./app-pages').then(m => m.GroupsPage) },
-  { path: 'expenses', loadComponent: () => import('./features/expenses/expenses-page').then(m => m.ExpensesPage), canDeactivate: [(component: ExpensesPage | null) => component?.app.confirmLeaveExpensePage() ?? true] },
-  { path: 'statistics', loadComponent: () => import('./app-pages').then(m => m.StatisticsPage) },
-  { path: 'balances', loadComponent: () => import('./features/balances/balances-page').then(m => m.BalancesPage) },
-  { path: 'account', loadComponent: () => import('./features/account/account-page').then(m => m.AccountPage) },
-  { path: 'account/:section', loadComponent: () => import('./features/account/account-page').then(m => m.AccountPage) },
-  ...(isDevMode() ? galleryRoutes : []),
+  { path: 'login', loadComponent: () => import('./login-page').then((m) => m.LoginPage) },
+  { path: 'join', loadComponent: () => import('./app-pages').then((m) => m.JoinPage) },
+  { path: 'dashboard', loadComponent: () => import('./app-pages').then((m) => m.DashboardPage) },
+  { path: 'groups', loadComponent: () => import('./app-pages').then((m) => m.GroupsPage) },
+  {
+    path: 'expenses',
+    loadComponent: () => import('./features/expenses/expenses-page').then((m) => m.ExpensesPage),
+    canDeactivate: [
+      (component: ExpensesPage | null) => component?.app.confirmLeaveExpensePage() ?? true,
+    ],
+  },
+  { path: 'statistics', loadComponent: () => import('./app-pages').then((m) => m.StatisticsPage) },
+  {
+    path: 'balances',
+    loadComponent: () => import('./features/balances/balances-page').then((m) => m.BalancesPage),
+  },
+  {
+    path: 'account',
+    loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
+  },
+  {
+    path: 'account/:section',
+    loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
+  },
+  ...galleryRoutes,
   { path: '**', redirectTo: 'dashboard' },
 ];

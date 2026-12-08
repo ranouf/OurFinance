@@ -1,5 +1,5 @@
-import { verifyBackupPackageV1, type BackupPackageV1 } from './backup-package';
-import { verifyBackupPackageV2, type BackupPackageV2 } from './backup-package-v2';
+import { type BackupPackageV1, verifyBackupPackageV1 } from './backup-package';
+import { type BackupPackageV2, verifyBackupPackageV2 } from './backup-package-v2';
 
 const encoder = new TextEncoder();
 const signature = { local: 0x04034b50, central: 0x02014b50, end: 0x06054b50 };

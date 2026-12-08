@@ -1,15 +1,65 @@
     <div class="mx-auto max-w-6xl pb-44 xl:pb-0">
-      <header class="mb-5 flex flex-wrap items-center justify-between gap-4" [class.max-xl:hidden]="detailOpen() && !showEditor()">
-        <div [class.max-xl:sr-only]="showEditor()"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-3xl font-black">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
-        @if (showEditor()) { <div class="flex w-full items-center justify-between gap-3 xl:hidden"><app-ui-button variant="ghost" type="button" (click)="closeEditor()">← {{ t('navExpenses') }}</app-ui-button><span class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</span></div> }
+      <header class="mb-5 flex flex-wrap items-center justify-between gap-3 xl:gap-4"
+              [class.max-xl:hidden]="detailOpen()">
+        <div class="hidden min-w-0 flex-1 xl:block"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
+          <div class="w-full xl:hidden"><p class="mb-2 text-xs font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><div class="relative isolate"><img class="block h-auto w-full"
+                                                                                                                                                                                                     src="/illustrations/expenses-checkout-mobile-landscape.png"
+                                                                                                                                                                                                     width="1942"
+                                                                                                                                                                                                     height="809"
+                                                                                                                                                                                                     alt=""
+                                                                                                                                                                                                     fetchpriority="high" /><div class="absolute inset-y-[10%] left-[4%] flex w-[38%] flex-col justify-center text-white"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div></div></div>
+          <picture class="hidden w-full xl:order-3 xl:block"
+                   aria-hidden="true"><img class="block h-auto w-full"
+                                           src="/illustrations/expenses-checkout-desktop.webp"
+                                           width="1205"
+                                           height="247"
+                                           alt=""
+                                           fetchpriority="high" /></picture>
       </header>
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
-          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start" [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
-            <app-expense-history class="min-w-0" [class.max-xl:hidden]="showEditor()" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [firebaseApp]="app.firebaseApp" [user]="user" [workerUrl]="app.workerUrl" [revision]="app.expenseRevision()" [categoryRevision]="app.categoryRevision()" (detailChange)="detailOpen.set($event)" (commented)="app.onCommentAdded()" (editRequested)="app.onExpenseEdit($event); showEditor.set(true)" (deleted)="app.onExpenseSaved()" />
-            @if (!detailOpen() || showEditor()) { <app-expense-form class="min-w-0" id="expense-editor" [class.max-xl:hidden]="!showEditor()" [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [user]="user" [firebaseApp]="app.firebaseApp" [workerUrl]="app.workerUrl" [categoryRevision]="app.categoryRevision()" [editing]="app.editingExpense()" (draftChanged)="app.expenseDraftActive.set($event)" (saved)="app.onExpenseSaved(); closeEditor()" (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /> }
+          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start"
+               [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
+            <div class="min-w-0"><app-expense-history [groups]="app.groups()"
+                                                      [preferredGroupId]="app.selectedGroupId()"
+                                                      [firebaseApp]="app.firebaseApp"
+                                                      [user]="user"
+                                                      [workerUrl]="app.workerUrl"
+                                                      [revision]="app.expenseRevision()"
+                                                      [categoryRevision]="app.categoryRevision()"
+                                                      (detailChange)="detailOpen.set($event)"
+                                                      (commented)="app.onCommentAdded()"
+                                                      (editRequested)="app.onExpenseEdit($event); openEditor()"
+                                                      (deleted)="app.onExpenseSaved()" /></div>
+            @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0"><app-expense-form id="expense-editor"
+                                                                                                          [groups]="app.groups()"
+                                                                                                          [preferredGroupId]="app.selectedGroupId()"
+                                                                                                          [user]="user"
+                                                                                                          [firebaseApp]="app.firebaseApp"
+                                                                                                          [workerUrl]="app.workerUrl"
+                                                                                                          [categoryRevision]="app.categoryRevision()"
+                                                                                                          [editing]="app.editingExpense()"
+                                                                                                          (draftChanged)="app.expenseDraftActive.set($event)"
+                                                                                                          (saved)="app.onExpenseSaved(); closeEditor()"
+                                                                                                          (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
           </div>
 
         } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
       }
     </div>
+    @if (showEditor() && !isDesktop() && app.groups().length && app.selectedGroupId()) { <div class="fixed inset-x-0 top-0 bottom-[4.3rem] z-40 bg-pop-text/40 lg:bottom-0 xl:hidden"
+                                                                                              aria-hidden="true"
+                                                                                              (click)="requestCloseEditor()"></div> }
+    @if (showEditor() && !isDesktop() && app.groups().length && app.selectedGroupId()) {
+      @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) { <app-expense-form id="expense-editor"
+                                                                                              [groups]="app.groups()"
+                                                                                              [preferredGroupId]="app.selectedGroupId()"
+                                                                                              [user]="user"
+                                                                                              [firebaseApp]="app.firebaseApp"
+                                                                                              [workerUrl]="app.workerUrl"
+                                                                                              [categoryRevision]="app.categoryRevision()"
+                                                                                              [editing]="app.editingExpense()"
+                                                                                              (draftChanged)="app.expenseDraftActive.set($event)"
+                                                                                              (saved)="app.onExpenseSaved(); closeEditor()"
+                                                                                              (editCancelled)="requestCloseEditor()" /> }
+    }

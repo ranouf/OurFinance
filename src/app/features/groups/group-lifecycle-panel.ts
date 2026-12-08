@@ -1,5 +1,7 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiListItem } from '../../shared/components/ui-list-item/ui-list-item';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { Component, EventEmitter, Input, OnChanges, Output, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { FirebaseApp } from 'firebase/app';
@@ -12,7 +14,7 @@ import { groupLifecycleText } from './group-lifecycle-text';
 
 @Component({
   selector: 'app-group-lifecycle-panel',
-  imports: [UiAlert, UiButton, RouterLink],
+  imports: [UiAlert, UiButton, UiListItem, UiSection, RouterLink],
   templateUrl: './group-lifecycle-panel.html',
 })
 export class GroupLifecyclePanel implements OnChanges {

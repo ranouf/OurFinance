@@ -13,11 +13,16 @@ export default tseslint.config(
   },
   {
     files: ['src/app/**/*.ts'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended, ...angular.configs.tsRecommended],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      ...angular.configs.tsRecommended,
+    ],
     processor: angular.processInlineTemplates,
     rules: {
       // Constructor injection is still used by existing UI branches; this is a style choice.
       '@angular-eslint/prefer-inject': 'off',
+      'sort-imports': ['error', { ignoreDeclarationSort: true, ignoreMemberSort: false }],
     },
   },
   {

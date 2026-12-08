@@ -1,0 +1,10 @@
+<div role="progressbar"
+     class="w-full overflow-hidden rounded-full bg-pop-lavender"
+     [class.h-2]="size === 'sm'"
+     [class.h-3]="size === 'md'"
+     [attr.aria-label]="label"
+     [attr.aria-valuenow]="value"
+     aria-valuemin="0"
+     [attr.aria-valuemax]="max"><div class="h-full rounded-full bg-pop-primary transition-[width]"
+                                     [class.animate-pulse]="value === null"
+                                     [style.width.%]="percentage"></div></div>

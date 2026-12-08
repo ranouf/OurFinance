@@ -88,7 +88,18 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
     await page.goto(`/expenses?group=${groupId}&action=add`);
     await expect(page.getByRole('heading', { name: 'Ajouter une dépense' }).filter({ visible: true })).toBeVisible();
   };
-  const form = page.locator('app-expense-form > section').first();
+  const form = page.locator('app-expense-form app-ui-mobile-sheet > section').first();
+  const openParticipants = async () => {
+    const participants = form.locator('input[type=checkbox]');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await form.getByRole('button', { name: 'Modifier les participants' }).click();
+      if (await expect(participants).toHaveCount(3, { timeout: 2_000 }).then(() => true, () => false)) return participants;
+      await form.getByRole('button', { name: '← Retour' }).click().catch(() => {});
+      await expect(form.getByRole('button', { name: 'Modifier les participants' })).toBeVisible();
+    }
+    await expect(participants).toHaveCount(3);
+    return participants;
+  };
   const setSplit = async values => {
     await form.getByRole('button', { name: 'Changer la répartition' }).click();
     await form.getByRole('button', { name: 'Pourcentages' }).click();
@@ -105,10 +116,10 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
     await expect(page.locator('app-expense-history').getByText(label)).toBeVisible({ timeout: 20_000 });
   };
   await open();
-  await form.getByRole('button', { name: 'Modifier les participants' }).click();
+  let participants = await openParticipants();
   await expect(form.getByRole('heading', { name: 'Choisir les participants' })).toBeVisible();
   await capture(page, 'actual-expense-participants-mobile.png');
-  await form.locator('input[type=checkbox]').nth(2).uncheck();
+  await participants.nth(2).uncheck();
   await form.getByRole('button', { name: 'Valider les participants' }).click();
   await form.locator('[name=mobileAmount]').fill('100');
   await setSplit([60, 40]);
@@ -122,8 +133,8 @@ test('mobile · la deuxième dépense reprend les parts pour deux puis trois par
   await capture(page, 'actual-expense-mobile.png');
   await save('Deux personnes deuxième');
   await open();
-  await form.getByRole('button', { name: 'Modifier les participants' }).click();
-  await form.locator('input[type=checkbox]').nth(2).check();
+  participants = await openParticipants();
+  await participants.nth(2).check();
   await form.getByRole('button', { name: 'Valider les participants' }).click();
   await form.locator('[name=mobileAmount]').fill('100');
   await setSplit([50, 30, 20]);

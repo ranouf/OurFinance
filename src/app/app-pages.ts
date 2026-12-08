@@ -2,7 +2,9 @@ import { FieldComponent } from './shared/components/field/field.component';
 import { DropdownComponent, type DropdownOption } from './shared/components/dropdown/dropdown.component';
 import { currencyDropdownOptions } from './shared/components/dropdown/dropdown-options';
 import { UiGroupCard } from './shared/components/ui-group-card/ui-group-card';
-import { UiControlDirective } from './shared/components/ui-field/ui-control.directive';
+import { TextInputComponent } from './shared/components/input/text-input.component';
+import { TextareaComponent } from './shared/components/textarea/textarea.component';
+import { InputComponent } from './shared/components/input/input.component';
 import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
@@ -73,7 +75,7 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
           <img class="hidden h-24 w-full object-contain 2xl:block" src="/illustrations/dashboard-calendar.svg" alt="" aria-hidden="true" />
         </nav>
         <section class="order-1 mt-5 sm:order-3 lg:mt-8" [attr.aria-label]="t('myGroups')"><h2 class="mb-2 text-lg font-black">{{ t('myGroups') }}</h2><div class="flex max-w-full min-w-0 snap-x gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
-          @for (item of app.groups(); track item.id) { <app-ui-group-card class="shrink-0 snap-start sm:w-full" [class.w-full]="app.groups().length === 1" [class.w-[80%]]="app.groups().length > 1" [name]="item.name" [detail]="groupMemberCountLabel(item.memberCount ?? 1) + ' · ' + item.currency" [amount]="app.formatGroupBalance(item)" [amountTone]="app.groupBalanceTone(item)" [icon]="categoryDropdownIcon(item.iconId || 'home') || 'house'" [selected]="app.selectedGroupId() === item.id" [interactive]="true" (activated)="app.requestGroupSelection(item.id)" /> }
+          @for (item of app.groups(); track item.id) { <app-ui-group-card class="shrink-0 snap-start sm:w-full" [class.w-full]="app.groups().length === 1" [class.w-[80%]]="app.groups().length > 1" [name]="item.name" [detail]="groupMemberCountLabel(item.memberCount ?? 1) + ' · ' + item.currency" [amount]="app.formatGroupBalance(item)" [amountTone]="app.groupBalanceTone(item)" [icon]="categoryDropdownIcon(item.iconId || 'home') || 'house'" [selected]="app.selectedGroupId() === item.id" [interactive]="true" (activated)="openGroup(item.id)" /> }
         </div></section>
         <div class="dashboard-summary-grid contents sm:order-2 sm:mt-5 sm:grid sm:gap-4 lg:mt-6 lg:grid-cols-[.95fr_1.08fr_1.08fr] lg:gap-5">
           <section class="order-4 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
@@ -149,6 +151,9 @@ export class DashboardPage {
   readonly app = inject(App);
   private readonly router = inject(Router);
   readonly t = t;
+  openGroup(groupId: string): void {
+    void this.router.navigate(['/groups'], { queryParams: { group: groupId, view: 'detail' } });
+  }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
   joinFromLink(event: Event): void {
@@ -186,7 +191,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [FieldComponent, DropdownComponent, UiGroupCard, UiControlDirective, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
@@ -201,6 +206,11 @@ export class GroupsPage {
   readonly ux = computed(() => groupsPageText[language()]);
   readonly activeGroups = computed(() => this.app.groups().filter(group => group.status === 'active'));
   readonly archivedGroups = computed(() => this.app.groups().filter(group => group.status === 'archived'));
+  readonly groupSearch = signal('');
+  readonly visibleGroups = computed(() => this.activeGroups().filter(group => group.name.toLocaleLowerCase().includes(this.groupSearch().toLocaleLowerCase())));
+  readonly visibleArchivedGroups = computed(() => this.archivedGroups().filter(group => group.name.toLocaleLowerCase().includes(this.groupSearch().toLocaleLowerCase())));
+  readonly memberSearchMode = computed(() => this.actionParams().get('view') === 'members');
+  readonly memberSearchResults = signal<readonly { userId: string; name: string; groupId: string; groupName: string }[]>([]);
   readonly detailOpen = signal(false);
   private readonly pendingDetailGroupId = signal('');
   readonly showCreate = signal(false);
@@ -218,6 +228,7 @@ export class GroupsPage {
   private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
+    this.groupSearch.set(params.get('search') ?? '');
     const action = params.get('action');
     if (action === 'create') { this.showCreate.set(true); this.detailOpen.set(false); this.showJoin.set(false); return; }
     if (action === 'join') { this.showCreate.set(false); this.detailOpen.set(false); this.openJoin(); return; }
@@ -229,10 +240,47 @@ export class GroupsPage {
       this.showCreate.set(false);
       this.showJoin.set(false);
       this.openGroupInvite();
+      return;
+    }
+    if (params.get('view') === 'detail') {
+      const groupId = params.get('group');
+      const group = this.app.groups().find(item => item.id === groupId);
+      if (group) {
+        if (group.status === 'archived') this.openArchived(group.id);
+        else this.openGroup(group.id);
+        if (params.get('tab') === 'members') this.tab.set('members');
+      }
     }
   });
   openInvite(groupId: string): void {
     void this.router.navigate(['/groups'], { queryParams: { action: 'invite', group: groupId } });
+  }
+  private readonly memberSearchEffect = effect(() => {
+    const query = this.actionParams().get('search')?.trim() ?? '';
+    if (this.actionParams().get('view') !== 'members' || !query || !this.app.auth?.user()) { this.memberSearchResults.set([]); return; }
+    const groups = this.app.groups().filter(group => group.status === 'active');
+    void this.loadMemberSearch(query, groups);
+  });
+  private async loadMemberSearch(query: string, groups: readonly { id: string; name: string }[]): Promise<void> {
+    const user = this.app.auth?.user();
+    const firebaseApp = this.app.firebaseApp;
+    if (!user || !firebaseApp) return;
+    const { loadSearchableMemberProfiles } = await import('./core/firebase/member-search-service');
+    const lists = await Promise.all(groups.map(async group => (await loadSearchableMemberProfiles(firebaseApp, group.id).catch(() => []))
+      .filter(member => member.displayName?.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
+      .map(member => ({ userId: member.userId, name: member.displayName!, groupId: group.id, groupName: group.name }))));
+    if (this.actionParams().get('search') === query && this.memberSearchMode()) {
+      const results = lists.flat();
+      const selectedGroup = this.app.selectedGroup();
+      if (selectedGroup) for (const [userId, name] of Object.entries(this.app.dashboardMemberNames())) {
+        if (name.toLocaleLowerCase().includes(query.toLocaleLowerCase()) && !results.some(member => member.userId === userId && member.groupId === selectedGroup.id)) results.push({ userId, name, groupId: selectedGroup.id, groupName: selectedGroup.name });
+      }
+      this.memberSearchResults.set(results);
+    }
+  }
+  updateGroupSearch(value: string): void {
+    this.groupSearch.set(value);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { search: value || null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
   private readonly detailSelectionEffect = effect(() => {
     const target = this.pendingDetailGroupId();

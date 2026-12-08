@@ -1,6 +1,9 @@
 import { FirebaseApp, FirebaseError } from 'firebase/app';
 import { User } from 'firebase/auth';
 import {
+  type DocumentData,
+  type DocumentSnapshot,
+  type QuerySnapshot,
   collection,
   doc,
   getCountFromServer,
@@ -9,9 +12,6 @@ import {
   getFirestore,
   query,
   where,
-  type DocumentData,
-  type DocumentSnapshot,
-  type QuerySnapshot,
 } from 'firebase/firestore';
 import { Group, GroupMember } from './group-model';
 import type { GroupMetadata, GroupMetadataUpdate } from './group-metadata';

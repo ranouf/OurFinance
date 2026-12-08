@@ -4,6 +4,7 @@ import { DropdownComponent, type DropdownOption } from '../../shared/components/
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiListItem } from '../../shared/components/ui-list-item/ui-list-item';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -12,22 +13,23 @@ import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { CategoryService } from '../../core/firebase/category-service';
-import { ExpenseService, type ExpenseHistoryEntry } from '../../core/firebase/expense-service';
+import { type ExpenseHistoryEntry, ExpenseService } from '../../core/firebase/expense-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { formatMinor } from '../../shared/utils/currency';
-import { categories, categoryColorClass, type CategoryDefinition } from '../../shared/utils/categories';
+import { type CategoryDefinition, categories, categoryColorClass } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale, usesSingular } from '../../shared/utils/i18n';
 import { CommentPanel } from './comment-panel';
-import { matchesDescription } from './matches-description';
+import { matchesExpenseHistoryFilters } from './expense-history-filter';
 import { ReceiptPanel } from './receipt-panel';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 import { recordedExpenseImpact } from './expense-impact';
+import { parseMinor } from './expense-draft';
 
 @Component({
   selector: 'app-expense-history',
-  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule, ReceiptPanel, CommentPanel],
+  imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, UiListItem, FormsModule, ReceiptPanel, CommentPanel],
   templateUrl: './expense-history.html',
 })
 export class ExpenseHistory implements OnChanges {
@@ -56,12 +58,19 @@ export class ExpenseHistory implements OnChanges {
   readonly deleteBusy = signal(false);
   readonly usesSingular = usesSingular;
   readonly text = expenseText;
+  onHistoryItemClick(entry: ExpenseHistoryEntry, event: MouseEvent): void {
+    if (this.isReadOnly() || entry.createdBy !== this.user?.uid || !entry.splitMode) return;
+    event.preventDefault();
+    this.editRequested.emit({ groupId: this.selectedGroupId, entry });
+  }
   readonly displayMessage = expenseMessage;
   readonly categoryLabel = categoryLabel;
   readonly language = language;
   selectedGroupId = '';
   from = '';
   to = '';
+  amountMin = '';
+  amountMax = '';
   private readonly route = inject(ActivatedRoute);
   search = this.route.snapshot.queryParamMap.get('search') ?? '';
   private readonly targetExpenseId = this.route.snapshot.queryParamMap.get('expense') ?? '';
@@ -95,6 +104,11 @@ export class ExpenseHistory implements OnChanges {
 
   amount(entry: ExpenseHistoryEntry): string { return this.format(entry.amountMinor, entry.currency); }
   impact(entry: ExpenseHistoryEntry): ReturnType<typeof recordedExpenseImpact> { return recordedExpenseImpact(entry, this.user?.uid ?? ''); }
+  listImpact(entry: ExpenseHistoryEntry): { label: string; amount: string; positive: boolean } | undefined {
+    const net = this.impact(entry).net;
+    return net ? { label: this.text(net > 0 ? 'impactToReceive' : 'impactToPay'), amount: this.format(Math.abs(net), entry.currency), positive: net > 0 } : undefined;
+  }
+  paymentLabels(entry: ExpenseHistoryEntry): string { return `${this.text('paidBy')} : ${entry.payments.map(payment => this.memberLabel(payment.userId)).join(', ')}`; }
   format(amountMinor: number, currency: string): string { return formatMinor(amountMinor, currency, locale()); }
   displayDate(date: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)); }
   categoryDropdownOptions(): DropdownOption[] { return categoryDropdownOptions(this.categoryOptions(), category => categoryLabel(category.id, language(), category.label), this.text('allCategories')); }
@@ -106,6 +120,12 @@ export class ExpenseHistory implements OnChanges {
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
   groupName(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.name ?? ''; }
   isReadOnly(): boolean { return this.readOnly || this.groups.find(group => group.id === this.selectedGroupId)?.status === 'archived'; }
+  openDetail(expenseId: string): void {
+    this.detailScrollY = window.scrollY;
+    this.detailTrigger = document.querySelector<HTMLElement>(`#expense-${CSS.escape(expenseId)} summary`) ?? undefined;
+    this.opened.set(new Set([expenseId]));
+    this.detailChange.emit(true);
+  }
   onToggle(expenseId: string, event: Event): void {
     const details = event.target as HTMLDetailsElement;
     if (details.open && !this.opened().has(expenseId)) {
@@ -142,21 +162,36 @@ export class ExpenseHistory implements OnChanges {
     } catch (error) { this.message.set(error instanceof Error ? error.message : 'deleteFailed'); }
     finally { this.deleteBusy.set(false); }
   }
-  hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId); }
+  private amountMinor(value: string): number | null {
+    if (!value.trim()) return null;
+    try { return parseMinor(value, this.groups.find(group => group.id === this.selectedGroupId)?.currency ?? 'CAD'); }
+    catch { return NaN; }
+  }
+  amountRangeError(): 'invalidAmountRange' | null {
+    const min = this.amountMinor(this.amountMin);
+    const max = this.amountMinor(this.amountMax);
+    if (Number.isNaN(min) || Number.isNaN(max) || (min !== null && max !== null && min > max)) return 'invalidAmountRange';
+    return null;
+  }
+  hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId || this.amountMin || this.amountMax); }
   resetFilters(): void {
     this.search = '';
     this.searchTerm = '';
     this.from = '';
     this.to = '';
+    this.amountMin = '';
+    this.amountMax = '';
     this.selectedCategoryId = '';
     this.selectedParticipantId = '';
     void this.refresh();
   }
-  removeFilter(filter: 'search' | 'from' | 'to' | 'category' | 'participant'): void {
+  removeFilter(filter: 'search' | 'from' | 'to' | 'category' | 'participant' | 'amountMin' | 'amountMax'): void {
     if (filter === 'search') { this.search = ''; this.searchTerm = ''; }
     else if (filter === 'from') this.from = '';
     else if (filter === 'to') this.to = '';
     else if (filter === 'category') this.selectedCategoryId = '';
+    else if (filter === 'amountMin') this.amountMin = '';
+    else if (filter === 'amountMax') this.amountMax = '';
     else this.selectedParticipantId = '';
     void this.refresh();
   }
@@ -174,6 +209,8 @@ export class ExpenseHistory implements OnChanges {
     this.to = matchingLink ? date(params.get('to')) : '';
     if (this.from && this.to && this.from > this.to) { this.from = ''; this.to = ''; }
     this.selectedParticipantId = '';
+    this.amountMin = '';
+    this.amountMax = '';
     this.categoryOptions.set(categories);
     this.participantOptions.set([]);
     this.memberNames.set({});
@@ -216,9 +253,11 @@ export class ExpenseHistory implements OnChanges {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;
     this.message.set('');
-    if (!groupId || !this.service || (this.from && this.to && this.from > this.to)) { this.busy.set(false); return; }
+    if (!groupId || !this.service || (this.from && this.to && this.from > this.to) || this.amountRangeError()) { this.busy.set(false); return; }
     this.busy.set(true);
     try {
+      const amountMin = this.amountMinor(this.amountMin);
+      const amountMax = this.amountMinor(this.amountMax);
       let cursor = this.last;
       let hasMore = false;
       const matches: ExpenseHistoryEntry[] = [];
@@ -226,10 +265,13 @@ export class ExpenseHistory implements OnChanges {
       for (let pageNumber = 0; pageNumber < (this.hasFilter() ? 5 : 1); pageNumber++) {
         const page = await this.service.history(groupId, cursor, this.from, this.to);
         if (requestId !== this.requestId) return;
-        matches.push(...page.entries.filter(entry =>
-          (!this.searchTerm || matchesDescription(entry.description, this.searchTerm)) &&
-          (!this.selectedCategoryId || entry.categoryId === this.selectedCategoryId) &&
-          (!this.selectedParticipantId || entry.allocations.some(part => part.userId === this.selectedParticipantId))));
+        matches.push(...page.entries.filter(entry => matchesExpenseHistoryFilters(entry, {
+          search: this.searchTerm,
+          categoryId: this.selectedCategoryId,
+          participantId: this.selectedParticipantId,
+          minMinor: amountMin,
+          maxMinor: amountMax,
+        })));
         scanned += page.scanned;
         cursor = page.last;
         hasMore = page.hasMore;
