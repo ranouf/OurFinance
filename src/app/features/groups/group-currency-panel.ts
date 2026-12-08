@@ -16,7 +16,7 @@ import { locale, t } from '../../shared/utils/i18n';
   selector: 'app-group-currency-panel', imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
   template: `
     @if (editableGroups().length) {
-      <div class="mt-6" [attr.aria-label]="t('changeGroupCurrency')">
+      <div [attr.aria-label]="t('changeGroupCurrency')">
         <h2 class="text-lg font-semibold">{{ t('changeGroupCurrency') }}</h2>
         <p class="mt-1 text-sm text-slate-600">{{ t('currencyBeforeFirst') }}</p>
         <form class="mt-4 space-y-3" (ngSubmit)="save()">

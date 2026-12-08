@@ -2,14 +2,16 @@
                     variant="embedded"
                     size="large"
                     contentGap="none">
+      <span section-actions>
+        @if (mode === 'members' && canManage() && inviteLabel) {
+          <app-ui-button variant="outline"
+                         icon="user-round-plus"
+                         [ariaLabel]="inviteLabel"
+                         type="button"
+                         (click)="invite.emit()"><span class="sr-only sm:not-sr-only">{{ inviteLabel }}</span></app-ui-button>
+        }
+      </span>
       @if (mode === 'members') {
-      @if (canManage() && inviteLabel) {
-        <app-ui-button section-actions
-                       variant="outline"
-                       icon="user-round-plus"
-                       type="button"
-                       (click)="invite.emit()">{{ inviteLabel }}</app-ui-button>
-      }
       @if (group.status === 'archived') { <div class="mt-4"><app-ui-alert variant="info" >{{ text().archived }}</app-ui-alert></div> }
       @if (loading()) { <div class="mt-4"><app-ui-alert variant="info" >{{ text().loading }}</app-ui-alert></div> }
       @if (loadError()) { <div class="mt-4"><app-ui-alert variant="error" >{{ text().unavailable }}</app-ui-alert></div> }
@@ -41,7 +43,8 @@
       }
       @if (mode === 'archive' && canManage()) {
         <p class="mt-3 text-sm text-pop-muted">{{ text().archiveWarning }}</p>
-        <div class="mt-4"><app-ui-button variant="secondary"
+        <div class="mt-4"><app-ui-button variant="danger"
+                                         icon="archive"
                                          type="button"
                                          [disabled]="busy()"
                                          (click)="pending.set({ kind: 'archive' })">{{ text().archive }}</app-ui-button></div>
@@ -52,7 +55,8 @@
              [attr.aria-label]="action.kind === 'archive' ? text().archiveConfirm : text().revokeConfirm">
           <p class="text-sm font-semibold">{{ action.kind === 'archive' ? text().archiveWarning : text().revokeWarning }}</p>
           <div class="mt-3 flex flex-wrap gap-2">
-            <app-ui-button variant="coral"
+            <app-ui-button variant="danger"
+                           icon="archive"
                            type="button"
                            [disabled]="busy()"
                            (click)="confirm()">{{ action.kind === 'archive' ? text().archiveConfirm : text().revokeConfirm }}</app-ui-button>
