@@ -1,0 +1,7 @@
+<span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pop-lavender font-extrabold text-pop-primary-dark"
+      aria-hidden="true">{{ initials }}</span>
+<strong class="min-w-0 flex-1 truncate">{{ name }}</strong>
+<span class="font-bold">{{ share }}</span>
+<strong class="min-w-20 text-right"
+        [class.text-pop-muted]="amount === '—'"
+        [class.text-emerald-700]="amount !== '—'">{{ amount }}</strong>

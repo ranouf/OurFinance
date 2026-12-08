@@ -20,6 +20,7 @@
   @if (amount) { <strong class="shrink-0 text-sm font-extrabold text-pop-primary-dark"
                          [class.text-emerald-700]="amountTone === 'positive'"
                          [class.text-red-600]="amountTone === 'negative'">{{ amount }}</strong> }
-  @if (chevron) { <span class="shrink-0 text-pop-primary-dark"
-                        aria-hidden="true">›</span> }
+  @if (chevron) { <svg lucideIcon="chevron-right"
+                       class="size-4 shrink-0 text-pop-primary-dark"
+                       aria-hidden="true"></svg> }
 </span>

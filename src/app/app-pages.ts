@@ -234,6 +234,7 @@ export class GroupsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  readonly targetCategoryId = computed(() => this.actionParams().get('category') ?? '');
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
@@ -257,6 +258,7 @@ export class GroupsPage {
         if (group.status === 'archived') this.openArchived(group.id);
         else this.openGroup(group.id);
         if (params.get('tab') === 'members') this.tab.set('members');
+        if (params.get('tab') === 'categories') this.tab.set('categories');
       }
     }
   });

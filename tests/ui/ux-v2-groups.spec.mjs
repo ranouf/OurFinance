@@ -290,13 +290,17 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
   const { localId } = await auth.json();
   const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents`;
   const activities = ['expense_created', 'expense_updated', 'settlement_recorded', 'category_created', 'comment_created', 'import_created']
-    .map((action, index) => ({ action, id: `overview-${crypto.randomUUID()}`, at: new Date(Date.now() - index * 3600000).toISOString(),
-      expenseId: ['expense_created', 'expense_updated', 'comment_created'].includes(action) ? 'repas' : undefined }));
+    .map((action, index) => ({ action, id: `overview-${crypto.randomUUID()}`, at: new Date(Date.now() + 60000 - index * 1000).toISOString(),
+      expenseId: ['expense_created', 'expense_updated', 'comment_created'].includes(action) ? 'repas' : undefined,
+      settlementId: action === 'settlement_recorded' ? 'fixture-settlement' : undefined,
+      categoryId: action === 'category_created' ? 'custom_fixture' : undefined }));
   for (const activity of activities) {
     const response = await fetch(`${root}/groups/famille/activity/${activity.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
       body: JSON.stringify({ fields: { actorId: { stringValue: localId }, action: { stringValue: activity.action }, at: { timestampValue: activity.at },
-        ...(activity.expenseId ? { expenseId: { stringValue: activity.expenseId } } : {}) } }),
+        ...(activity.expenseId ? { expenseId: { stringValue: activity.expenseId } } : {}),
+        ...(activity.settlementId ? { settlementId: { stringValue: activity.settlementId } } : {}),
+        ...(activity.categoryId ? { categoryId: { stringValue: activity.categoryId } } : {}) } }),
     });
     expect(response.ok).toBe(true);
   }
@@ -318,6 +322,9 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
         await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
         await expect(detail.locator('app-activity-history li')).toHaveCount(5);
         const activity = detail.locator('app-activity-history');
+        await expect(activity.locator('app-ui-activity-item')).toHaveCount(5);
+        await expect(activity.locator('app-ui-activity-item a svg[lucideIcon="chevron-right"]')).toHaveCount(5);
+        await expect(activity.locator('app-ui-activity-item:not(:has(a)) svg[lucideIcon="chevron-right"]')).toHaveCount(0);
         const title = activity.getByRole('heading', { name: 'Activité du groupe' });
         const viewAll = activity.getByRole('button', { name: /Voir tout/ });
         await expect(viewAll).toBeVisible();
@@ -342,6 +349,18 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
     await detail.locator('app-activity-history').getByRole('link', { name: /Dépense créée/ }).first().click();
     await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
     await expect(page.locator('#expense-repas details')).toHaveAttribute('open', '');
+    await page.goto('/groups?group=famille&view=detail&tab=categories&category=custom_fixture');
+    await expect(detail.locator('app-category-manager')).toBeVisible();
+    await page.goto('/balances?group=famille&settlement=fixture-settlement#settlement-fixture-settlement');
+    await expect(page.locator('app-settlement-history')).toBeVisible();
+    if (page.viewportSize().width >= 1024) {
+      await page.goto('/dashboard');
+      await expect(page.locator('app-group-overview app-ui-activity-item').first()).toBeVisible();
+      await expect(page.locator('app-group-overview app-ui-activity-item').first().locator('svg[lucideIcon="chevron-right"]')).toBeVisible();
+      await page.locator('app-group-overview app-ui-activity-item').first().getByRole('link', { name: /Dépense créée/ }).click();
+      await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
+      await expect(page.locator('#expense-repas details')).toHaveAttribute('open', '');
+    }
   } finally {
     for (const activity of activities) await fetch(`${root}/groups/famille/activity/${activity.id}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
   }

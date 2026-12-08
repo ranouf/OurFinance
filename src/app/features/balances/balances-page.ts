@@ -23,6 +23,7 @@ export class BalancesPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly viewForm = computed(() => this.params().get('view') === 'form');
+  readonly targetSettlementId = computed(() => this.params().get('settlement') ?? '');
   readonly isDesktop = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   readonly selectedDebt = signal<RepaymentPrefill | null>(null);
   private readonly onWidthChange = (event: MediaQueryListEvent) => { this.isDesktop.set(event.matches); if (event.matches) this.settlementDialog?.nativeElement.close(); };

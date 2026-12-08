@@ -11,7 +11,7 @@ test('Une ligne d’historique ouvre l’édition et le reçu reste dans le moda
   await login(page);
   await page.goto('/expenses');
   const row = page.locator('#expense-repas');
-  await expect(row.locator('summary')).toContainText('›');
+  await expect(row.locator('summary svg[lucideIcon="chevron-right"]')).toBeVisible();
   await row.locator('summary').click();
   const form = page.locator('app-expense-form');
   const mobile = (page.viewportSize()?.width ?? 0) < 1280;

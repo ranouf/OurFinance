@@ -6,7 +6,11 @@
         @if (entries().length) {
           <ul class="mt-5">
             @for (entry of entries(); track entry.id) {
-              <li class="border-b border-pop-border py-3 text-sm last:border-b-0">
+              <li class="border-b border-pop-border py-3 text-sm last:border-b-0"
+                  [id]="'settlement-' + entry.id"
+                  [class.rounded-xl]="entry.id === targetSettlementId"
+                  [class.bg-pop-lavender]="entry.id === targetSettlementId"
+                  [class.px-3]="entry.id === targetSettlementId">
                 <div class="flex items-center justify-between gap-3"><span class="min-w-0 break-all font-bold">{{ memberLabel(entry.fromUserId) }} → {{ memberLabel(entry.toUserId) }}</span><span class="shrink-0 font-extrabold text-pop-primary-dark">{{ amount(entry) }}</span></div>
                 <p class="mt-1 text-pop-muted">{{ displayDate(entry.date) }}</p>
               </li>
