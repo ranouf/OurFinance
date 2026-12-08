@@ -157,7 +157,9 @@
           <div id="group-panel"
                role="tabpanel"
                [attr.aria-labelledby]="'group-tab-' + tab()"
-               class="min-w-0 pt-4">
+               class="min-w-0"
+               [class.pt-2]="tab() === 'settings'"
+               [class.pt-4]="tab() !== 'settings'">
             @if (tab() === 'overview') {
               @if (group.status === 'archived') { <app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert> }
               @if (group.id === app.selectedGroupId() && app.dashboardMemberBalances().length) { <ul class="divide-y divide-pop-border">@for (item of app.dashboardMemberBalances(); track item.userId) { <li class="flex justify-between gap-3 py-3"><span>{{ app.dashboardMemberName(item.userId) }}</span><strong [class.text-emerald-700]="balanceTone(item.balanceMinor) === 'positive'"
@@ -202,10 +204,10 @@
                                                             (activeChange)="settingsTab.set($event)" /></div>
                   @if (!desktopSettings()) {
                     @if (mobileSettingsView() === 'menu') {
-                      <nav class="mt-4 divide-y divide-pop-border"
+                      <nav class="divide-y divide-pop-border"
                            [attr.aria-label]="ux().settings">
                         <button type="button"
-                                class="flex min-h-16 w-full items-center gap-4 py-3 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                class="flex min-h-12 w-full items-center gap-4 py-2 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
                                 (click)="mobileSettingsView.set('customize')">
                           <svg lucideIcon="pencil"
                                class="size-6 shrink-0 text-pop-primary-dark"
@@ -216,7 +218,7 @@
                                aria-hidden="true"></svg>
                         </button>
                         <button type="button"
-                                class="flex min-h-16 w-full items-center gap-4 py-3 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                class="flex min-h-12 w-full items-center gap-4 py-2 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
                                 (click)="mobileSettingsView.set('currency')">
                           <svg lucideIcon="coins"
                                class="size-6 shrink-0 text-pop-primary-dark"
@@ -227,7 +229,7 @@
                                aria-hidden="true"></svg>
                         </button>
                         <button type="button"
-                                class="flex min-h-16 w-full items-center gap-4 py-3 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                class="flex min-h-12 w-full items-center gap-4 py-2 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
                                 (click)="mobileSettingsView.set('archive')">
                           <svg lucideIcon="archive"
                                class="size-6 shrink-0 text-pop-primary-dark"
@@ -238,14 +240,6 @@
                                aria-hidden="true"></svg>
                         </button>
                       </nav>
-                    } @else {
-                      <button type="button"
-                              class="inline-flex min-h-11 items-center gap-2 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
-                              (click)="mobileSettingsView.set('menu')">
-                        <svg lucideIcon="arrow-left"
-                             class="size-4"
-                             aria-hidden="true"></svg>{{ ux().backToSettings }}
-                      </button>
                     }
                   }
                 }
