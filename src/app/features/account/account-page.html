@@ -9,17 +9,12 @@
     </app-ui-banner>
   </header>
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
-    <nav class="account-navigation rounded-3xl border border-pop-border bg-white p-3 shadow-sm"
-         [class.max-md:hidden]="explicitSection()"
-         [attr.aria-label]="text('title')">
-      @for (key of sectionKeys; track key) {
-        <a class="mb-1 flex min-h-12 items-center rounded-xl px-4 font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
-           [class.bg-pop-lavender]="section() === key"
-           [class.text-pop-primary-dark]="section() === key"
-           [routerLink]="['/account', key]"
-           [attr.aria-current]="section() === key ? 'page' : null">{{ text(key) }}</a>
-      }
-    </nav>
+    <div class="account-navigation"
+         [class.max-md:hidden]="explicitSection()">
+      <app-ui-section-navigation [items]="sectionNavigationItems()"
+                                 [activeId]="section()"
+                                 [ariaLabel]="text('title')" />
+    </div>
     <div class="account-detail min-w-0"
          [class.max-md:hidden]="!explicitSection()">
       @if (app.firebaseApp && app.auth?.user(); as user) {

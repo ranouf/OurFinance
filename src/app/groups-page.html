@@ -61,6 +61,7 @@
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
       <section class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm"
                [class.max-lg:hidden]="showDetail()"
+               [class.lg:hidden]="!groupSearch()"
                [attr.aria-label]="t('myGroups')">
         <h2 class="mb-4 text-xl font-black">{{ ux().list }}</h2>
         <div class="space-y-3">
@@ -91,6 +92,35 @@
                                                                                                                                                            (activated)="openArchived(group.id)" /> }</div> }
         }
       </section>
+      @if ((detailGroup() || visibleArchivedGroups().length) && !groupSearch()) {
+        <div class="hidden lg:block">
+          <app-ui-section-navigation [items]="tabs()"
+                                     [activeId]="tab()"
+                                     [ariaLabel]="ux().sections"
+                                     (selected)="selectSection($event)" />
+          @if (visibleArchivedGroups().length) {
+            <section class="mt-4 rounded-3xl border border-pop-border bg-white p-3 shadow-sm">
+              <button class="flex min-h-11 w-full items-center px-4 text-left text-sm font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                      type="button"
+                      [attr.aria-expanded]="showArchived()"
+                      (click)="showArchived.update(value => !value)">{{ ux().archived }} ({{ visibleArchivedGroups().length }})</button>
+              @if (showArchived()) {
+                <div class="mt-2 space-y-2">
+                  @for (group of visibleArchivedGroups(); track group.id) {
+                    <app-ui-group-card [id]="'group-card-archive-desktop-' + group.id"
+                                       [name]="group.name"
+                                       [detail]="group.currency + ' · ' + ux().readOnly"
+                                       [icon]="categoryDropdownIcon(group.iconId || 'home') || 'house'"
+                                       [selected]="detailGroup()?.id === group.id"
+                                       [interactive]="true"
+                                       (activated)="openArchived(group.id)" />
+                  }
+                </div>
+              }
+            </section>
+          }
+        </div>
+      }
       @if (detailGroup(); as group) {
         <section id="group-detail"
                  tabindex="-1"
@@ -100,23 +130,23 @@
           <div class="mb-4 lg:hidden"><app-ui-button variant="ghost"
                                                      type="button"
                                                      (click)="closeDetail()">← {{ ux().back }}</app-ui-button></div>
-          <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-2xl font-black sm:text-3xl">{{ group.name }}</h2>@if (group.description) { <p class="mt-1 text-sm text-pop-muted">{{ group.description }}</p> }</div><div class="flex shrink-0 flex-col items-end gap-2 lg:flex-row-reverse lg:items-center lg:gap-3"><span class="whitespace-nowrap rounded-full bg-pop-lavender px-2 py-2 text-xs font-black text-pop-primary-dark sm:px-3 sm:text-sm">{{ group.currency }} · {{ group.status === 'archived' ? ux().archived : ux().active }}</span>@if (group.status === 'active' && group.ownerId === app.auth?.user()?.uid) { <div><app-ui-button variant="outline"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       icon="user-round-plus"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       type="button"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       (click)="openInvite(group.id)">{{ t('inviteQrAction') }}</app-ui-button></div> }</div></div>
-          @if (group.id === app.selectedGroupId() && app.dashboardActiveMembers().length) { <div class="mt-4 flex -space-x-2"
-                                                                                                 role="group"
-                                                                                                 [attr.aria-label]="ux().members">@for (member of app.dashboardActiveMembers(); track member.userId) { <span class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-pop-peach text-xs font-black text-pop-text"
-                                                                                                                                                                                                             [attr.title]="app.dashboardMemberName(member.userId)"
-                                                                                                                                                                                                             [attr.aria-label]="app.dashboardMemberName(member.userId)">{{ app.dashboardMemberName(member.userId).slice(0, 2).toLocaleUpperCase() }}</span> }@if (group.status === 'active') { <button class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-pop-lavender text-xl font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
-                                                                                                                                                                                                                                                                                                                                                                                                       type="button"
-                                                                                                                                                                                                                                                                                                                                                                                                       [attr.aria-label]="ux().members"
-                                                                                                                                                                                                                                                                                                                                                                                                       (click)="tab.set('members')">+</button> }</div> }
-          <div class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3"><div class="rounded-2xl bg-pop-lavender p-4"><small class="text-pop-muted">{{ t('myBalance') }}</small><strong class="mt-1 block text-lg"
-                                                                                                                                                                                 [class.text-emerald-700]="app.groupBalanceTone(group) === 'positive'"
-                                                                                                                                                                                 [class.text-red-700]="app.groupBalanceTone(group) === 'negative'">{{ app.dashboardGroupBalances()[group.id] === undefined ? '…' : app.formatGroupBalance(group) }}</strong></div><div class="rounded-2xl bg-pop-mint-soft p-4"><small class="text-pop-muted">{{ t('receivable') }}</small><strong class="mt-1 block text-lg"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   [class.text-emerald-700]="group.id === app.selectedGroupId() && app.groupBalanceTone(group) === 'positive'">{{ group.id === app.selectedGroupId() ? app.receivableAmount() : '…' }}</strong></div><div class="col-span-2 rounded-2xl bg-pop-peach p-4 sm:col-span-1"><small class="text-pop-muted">{{ t('payable') }}</small><strong class="mt-1 block text-lg">{{ group.id === app.selectedGroupId() ? app.payableAmount() : '…' }}</strong></div></div>
-          <div class="mt-5 flex gap-2 overflow-x-auto border-b border-pop-border pb-2"
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-2xl font-black sm:text-3xl">{{ group.name }}</h2>@if (group.description) { <p class="mt-1 text-sm text-pop-muted">{{ group.description }}</p> }</div>
+            <span class="shrink-0 whitespace-nowrap rounded-full bg-pop-lavender px-2 py-2 text-xs font-black text-pop-primary-dark sm:px-3 sm:text-sm">{{ group.currency }} · {{ group.status === 'archived' ? ux().archived : ux().active }}</span>
+          </div>
+          @if (tab() === 'overview' && group.id === app.selectedGroupId() && app.dashboardActiveMembers().length) { <div class="mt-4 flex -space-x-2"
+                                                                                                                         role="group"
+                                                                                                                         [attr.aria-label]="ux().members">@for (member of app.dashboardActiveMembers(); track member.userId) { <span class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-pop-peach text-xs font-black text-pop-text"
+                                                                                                                                                                                                                                     [attr.title]="app.dashboardMemberName(member.userId)"
+                                                                                                                                                                                                                                     [attr.aria-label]="app.dashboardMemberName(member.userId)">{{ app.dashboardMemberName(member.userId).slice(0, 2).toLocaleUpperCase() }}</span> }@if (group.status === 'active') { <button class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-pop-lavender text-xl font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                                                                                                                                                                                                                                                                                                                                                                                                               type="button"
+                                                                                                                                                                                                                                                                                                                                                                                                                               [attr.aria-label]="ux().members"
+                                                                                                                                                                                                                                                                                                                                                                                                                               (click)="tab.set('members')">+</button> }</div> }
+          @if (tab() === 'overview') { <div class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3"><div class="rounded-2xl bg-pop-lavender p-4"><small class="text-pop-muted">{{ t('myBalance') }}</small><strong class="mt-1 block text-lg"
+                                                                                                                                                                                                              [class.text-emerald-700]="app.groupBalanceTone(group) === 'positive'"
+                                                                                                                                                                                                              [class.text-red-700]="app.groupBalanceTone(group) === 'negative'">{{ app.dashboardGroupBalances()[group.id] === undefined ? '…' : app.formatGroupBalance(group) }}</strong></div><div class="rounded-2xl bg-pop-mint-soft p-4"><small class="text-pop-muted">{{ t('receivable') }}</small><strong class="mt-1 block text-lg"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                [class.text-emerald-700]="group.id === app.selectedGroupId() && app.groupBalanceTone(group) === 'positive'">{{ group.id === app.selectedGroupId() ? app.receivableAmount() : '…' }}</strong></div><div class="col-span-2 rounded-2xl bg-pop-peach p-4 sm:col-span-1"><small class="text-pop-muted">{{ t('payable') }}</small><strong class="mt-1 block text-lg">{{ group.id === app.selectedGroupId() ? app.payableAmount() : '…' }}</strong></div></div> }
+          <div class="mt-5 flex gap-2 overflow-x-auto border-b border-pop-border pb-2 lg:hidden"
                role="tablist"
                [attr.aria-label]="ux().sections">
             @for (item of tabs(); track item.id) { <button [id]="'group-tab-' + item.id"
@@ -164,9 +194,9 @@
                                                                                                                [user]="user"
                                                                                                                [firebaseApp]="app.firebaseApp"
                                                                                                                [workerUrl]="app.workerUrl"
-                                                                                                               (changed)="app.onInvitationJoined()" />@if (group.status === 'active' && group.ownerId === user.uid) { <button class="mt-4 hidden min-h-11 rounded-xl bg-pop-primary px-5 py-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-pop-primary-dark lg:block"
-                                                                                                                                                                                                                              type="button"
-                                                                                                                                                                                                                              (click)="openInvite(group.id)">{{ t('inviteQrAction') }}</button> } }
+                                                                                                               [inviteLabel]="t('inviteQrAction')"
+                                                                                                               (invite)="openInvite(group.id)"
+                                                                                                               (changed)="app.onInvitationJoined()" /> }
             } @else if (tab() === 'categories') {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { @if (group.status === 'active') { <app-category-manager [groups]="[group]"
                                                                                                                                             [preferredGroupId]="group.id"

@@ -5,6 +5,7 @@ import { App } from '../../app';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiBanner } from '../../shared/components/ui-banner/ui-banner';
+import { UiSectionNavigation } from '../../shared/components/ui-section-navigation/ui-section-navigation';
 import { t } from '../../shared/utils/i18n';
 import { ProfilePanel } from '../profile/profile-panel';
 import { ExportPanel } from '../import-export/export-panel';
@@ -19,7 +20,7 @@ const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore']
 const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 
 @Component({
-  imports: [RouterLink, UiAlert, UiButton, UiBanner, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
+  imports: [RouterLink, UiAlert, UiButton, UiBanner, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
   templateUrl: './account-page.html',
 })
 export class AccountPage {
@@ -36,6 +37,7 @@ export class AccountPage {
   readonly text = accountText;
   readonly t = t;
   readonly sectionKeys = sections;
+  readonly sectionNavigationItems = computed(() => sections.map(key => ({ id: key, label: this.text(key), href: ['/account', key] })));
   readonly dataViewKeys = visibleDataViews;
 
   constructor() {

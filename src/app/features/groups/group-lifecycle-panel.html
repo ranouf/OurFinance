@@ -1,7 +1,14 @@
     <app-ui-section [title]="text().heading"
-                    [description]="group.name + ' · ' + group.currency"
+                    variant="embedded"
                     size="large"
                     contentGap="none">
+      @if (canManage() && inviteLabel) {
+        <app-ui-button section-actions
+                       variant="outline"
+                       icon="user-round-plus"
+                       type="button"
+                       (click)="invite.emit()">{{ inviteLabel }}</app-ui-button>
+      }
       @if (group.status === 'archived') { <div class="mt-4"><app-ui-alert variant="info" >{{ text().archived }}</app-ui-alert></div> }
       @if (loading()) { <div class="mt-4"><app-ui-alert variant="info" >{{ text().loading }}</app-ui-alert></div> }
       @if (loadError()) { <div class="mt-4"><app-ui-alert variant="error" >{{ text().unavailable }}</app-ui-alert></div> }
