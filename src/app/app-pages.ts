@@ -8,6 +8,7 @@ import { TextareaComponent } from './shared/components/textarea/textarea.compone
 import { InputComponent } from './shared/components/input/input.component';
 import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
+import { UiSectionNavigation } from './shared/components/ui-section-navigation/ui-section-navigation';
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -192,7 +193,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
@@ -304,6 +305,9 @@ export class GroupsPage {
     { id: 'categories' as const, label: this.ux().categories },
     { id: 'settings' as const, label: this.ux().settings },
   ]);
+  selectSection(id: string): void {
+    if (id === 'overview' || id === 'members' || id === 'categories' || id === 'settings') this.tab.set(id);
+  }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
   openCreate(): void {

@@ -22,7 +22,9 @@ export class GroupLifecyclePanel implements OnChanges {
   @Input({ required: true }) user!: User;
   @Input({ required: true }) firebaseApp!: FirebaseApp;
   @Input({ required: true }) workerUrl = '';
+  @Input() inviteLabel = '';
   @Output() readonly changed = new EventEmitter<void>();
+  @Output() readonly invite = new EventEmitter<void>();
   readonly text = computed(() => groupLifecycleText[language()]);
   readonly members = signal<GroupMember[]>([]);
   readonly names = signal<Record<string, string>>({});

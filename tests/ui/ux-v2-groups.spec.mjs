@@ -5,6 +5,21 @@ import { join } from 'node:path';
 
 test.use({ video: 'on' });
 
+async function selectGroup(page, name) {
+  if (page.viewportSize().width >= 1024) {
+    await page.locator('#header-group').click();
+    await page.locator('#header-group-listbox').getByRole('option', { name: new RegExp(name) }).click();
+  } else {
+    await page.locator('app-ui-group-card').filter({ hasText: name }).first().click();
+  }
+  await expect(page.locator('#group-detail')).toContainText(name);
+}
+
+async function selectGroupSection(page, name) {
+  if (page.viewportSize().width >= 1024) await page.locator('app-ui-section-navigation').getByRole('button', { name }).click();
+  else await page.getByRole('tab', { name }).click();
+}
+
 test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, testInfo) => {
   test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name));
   const address = `group-width-${crypto.randomUUID()}@example.invalid`;
@@ -35,9 +50,12 @@ test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, 
   await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { get: () => ['ja-JP'] }));
   await login(page, address, groupName);
   await page.goto('/groups');
-  const card = page.locator('app-ui-group-card').filter({ hasText: groupName });
-  await expect(card).toBeVisible();
-  await expect(card.locator('strong').nth(1)).toContainText('$');
+  if (page.viewportSize().width >= 1024) await expect(page.locator('#group-detail')).toContainText(groupName);
+  else {
+    const card = page.locator('app-ui-group-card').filter({ hasText: groupName });
+    await expect(card).toBeVisible();
+    await expect(card.locator('strong').nth(1)).toContainText('$');
+  }
   await page.screenshot({ path: testInfo.outputPath('groups-viewport-width.png'), fullPage: true });
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
@@ -84,8 +102,8 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   });
   await login(page, address, groupName);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
-  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await selectGroup(page, groupName);
+  await selectGroupSection(page, 'Paramètres');
   await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-icon').click();
   const clearIcon = page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' });
@@ -122,8 +140,8 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   expect(document.fields.iconId).toBeUndefined();
   expect(document.fields.color).toBeUndefined();
   await page.reload();
-  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
-  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await selectGroup(page, groupName);
+  await selectGroupSection(page, 'Paramètres');
   await expect(page.locator('#metadata-icon')).toContainText('Aucun');
   await expect(page.locator('#metadata-color')).toContainText('Aucun');
 });
@@ -147,12 +165,12 @@ test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser'
   }));
   await login(page);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
+  await selectGroup(page, 'Famille recette');
   const activity = page.locator('app-activity-history');
   await expect(activity).toContainText('Dépense créée');
   await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   if (page.viewportSize().width < 1024) await page.getByRole('button', { name: /Retour aux groupes/ }).filter({ visible: true }).click();
-  await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).first().click();
+  await selectGroup(page, 'Voyage recette');
   await expect(activity).toContainText('Remboursement déclaré');
   await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   if (process.env.PR_UI_CAPTURE_DIR) {
@@ -195,7 +213,7 @@ test('P1 · activité au fuseau du profil même si le navigateur est en UTC', as
     action: { stringValue: 'expense_created' }, at: { timestampValue: '2026-12-04T16:04:00.000Z' } });
   await login(page, address, groupName);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  await selectGroup(page, groupName);
   const activity = page.locator('app-activity-history');
   await expect(activity).toContainText('Dépense créée');
   await expect(activity).toContainText('11 h 04');
@@ -209,8 +227,7 @@ test('P1 · activité au fuseau du profil même si le navigateur est en UTC', as
 test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/groups');
-  if (testInfo.project.name === 'desktop') await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
-  else await expect(page.getByRole('link', { name: 'ourfinance.' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
   const art = page.locator('picture img[src*="groups-welcome"]');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
@@ -225,22 +242,33 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
-  await expect(card).toBeVisible();
+  if (page.viewportSize().width >= 1024) {
+    await expect(card).toBeHidden();
+    await expect(page.locator('#header-group')).toContainText('Famille recette');
+    await expect(page.locator('app-ui-section-navigation')).toBeVisible();
+  } else await expect(card).toBeVisible();
   if (process.env.GROUPS_BANNER_CAPTURE_DIR) {
     await expect(page.locator('#group-detail')).not.toContainText('…', { timeout: 15000 });
     await mkdir(process.env.GROUPS_BANNER_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.GROUPS_BANNER_CAPTURE_DIR, `groups-${testInfo.project.name}.png`) });
   }
-  await card.click();
-  await expect(page.locator('#group-detail')).toBeFocused();
-  await expect(card.locator('button')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#group-detail [role="group"]').filter({ has: page.getByRole('button', { name: 'Membres' }) })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Aperçu' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Aperçu' }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Membres' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'Membres' })).toBeFocused();
-  await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'group-tab-members');
+  if (page.viewportSize().width >= 1024) {
+    const nav = page.locator('app-ui-section-navigation');
+    await nav.getByRole('button', { name: 'Membres' }).click();
+    await expect(nav.getByRole('button', { name: 'Membres' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('region', { name: 'Membres et accès' })).toBeVisible();
+  } else {
+    await card.click();
+    await expect(page.locator('#group-detail')).toBeFocused();
+    await expect(card.locator('button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#group-detail [role="group"]').filter({ has: page.getByRole('button', { name: 'Membres' }) })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Aperçu' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Aperçu' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Membres' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Membres' })).toBeFocused();
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'group-tab-members');
+  }
   if (page.viewportSize().width < 1024) {
     await expect(page.locator('header .pop-group-picker')).toBeHidden();
     await expect(page.locator('header .pop-header-search')).toHaveCount(0);
@@ -249,7 +277,8 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
     await expect(card.locator('button')).toBeFocused();
   }
   await page.reload();
-  await expect(page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first()).toBeVisible();
+  if (page.viewportSize().width >= 1024) await expect(page.locator('app-ui-section-navigation')).toBeVisible();
+  else await expect(page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first()).toBeVisible();
 });
 
 test('G1 · créer un groupe reste un parcours distinct de la consultation', async ({ page }) => {
@@ -297,10 +326,12 @@ test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ pa
   await expect(joinDialog).toBeHidden();
 
   const activeGroup = page.getByRole('region', { name: 'Famille recette' });
-  const inviteAction = activeGroup.getByRole('button', { name: 'Inviter des membres' });
-  const inviteBounds = await inviteAction.boundingBox();
-  const statusBounds = await activeGroup.getByText('CAD · Actif').boundingBox();
-  expect(Math.abs((inviteBounds.y + inviteBounds.height / 2) - (statusBounds.y + statusBounds.height / 2))).toBeLessThan(2);
+  await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Membres' }).click();
+  const inviteAction = activeGroup.locator('app-group-lifecycle-panel').getByRole('button', { name: 'Inviter des membres' });
+  await expect(inviteAction).toBeVisible();
+  await expect(activeGroup.getByText('Chargement des membres…')).toBeHidden();
+  await expect(activeGroup.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-members-desktop.png') });
   await inviteAction.click();
   const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
   await expect(inviteDialog).toBeVisible();
@@ -327,9 +358,13 @@ test('G1 · le groupe sélectionné propose une invitation sur mobile', async ({
   await page.goto('/groups');
   await page.getByRole('button', { name: /Famille recette 2 membres/ }).click();
   const activeGroup = page.getByRole('region', { name: 'Famille recette' });
-  const inviteButton = activeGroup.getByRole('button', { name: 'Inviter des membres' }).first();
-  await expect(inviteButton).toBeVisible();
   if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-mobile.png') });
+  await page.getByRole('tab', { name: 'Membres' }).click();
+  const inviteButton = activeGroup.locator('app-group-lifecycle-panel').getByRole('button', { name: 'Inviter des membres' });
+  await expect(inviteButton).toBeVisible();
+  await expect(activeGroup.getByText('Chargement des membres…')).toBeHidden();
+  await expect(activeGroup.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-members-mobile.png') });
   await inviteButton.click();
   const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
   await expect(inviteDialog).toBeVisible();
@@ -345,6 +380,7 @@ test('G1 · partager une invitation distingue partage, copie et annulation', asy
   await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
   await login(page);
   await page.goto('/groups');
+  await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Membres' }).click();
   await page.getByRole('region', { name: 'Famille recette' }).getByRole('button', { name: 'Inviter des membres' }).click();
   const dialog = page.getByRole('dialog', { name: 'Inviter des membres' });
   await expect(dialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
