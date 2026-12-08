@@ -26,7 +26,7 @@
                                                                                 fill="none"
                                                                                 stroke="currentColor"
                                                                                 stroke-width="1.8"
-                                                                                aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" /><circle cx="12"
-                                                                                                                                                                        cy="12"
-                                                                                                                                                                        r="3" />@if (passwordVisible) { <path d="M4 20 20 4" /> }</svg></button> }
+                                                                                aria-hidden="true"
+                                                                                stroke-linecap="round"
+                                                                                stroke-linejoin="round"><use [attr.href]="passwordVisible ? '/illustrations/lucide-actions.svg#eye-off' : '/illustrations/lucide-actions.svg#eye'" /></svg></button> }
 </div>

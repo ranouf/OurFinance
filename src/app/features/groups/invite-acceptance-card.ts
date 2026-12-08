@@ -10,7 +10,7 @@ import { qrInvitationText } from './qr-invitation-text';
   selector: 'app-invite-acceptance-card', imports: [UiButton, UiAlert],
   template: `
     <section class="rounded-3xl border border-pop-border bg-white p-6 shadow-sm sm:p-8" [attr.aria-label]="text().received">
-      <span class="flex size-14 items-center justify-center rounded-2xl bg-pop-lavender text-pop-primary-dark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+      <span class="flex size-14 items-center justify-center rounded-2xl bg-pop-lavender text-pop-primary-dark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="/illustrations/lucide-actions.svg#mail" /></svg></span>
       <p class="mt-4 font-extrabold text-pop-primary">{{ text().received }}</p>
       @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ text().loading }}</app-ui-alert> }
       @if (preview(); as group) {
