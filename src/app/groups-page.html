@@ -203,29 +203,36 @@
                                                                                                                                             (changed)="app.onCategoryChanged()" /> } @else { <app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert> } }
             } @else {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) {
-                <app-group-metadata-panel [group]="group"
-                                          [user]="user"
-                                          [firebaseApp]="app.firebaseApp"
-                                          [workerUrl]="app.workerUrl"
-                                          (changed)="app.onInvitationJoined()" />
-                @if (group.status === 'active') {
-                  <app-group-currency-panel [groups]="[group]"
-                                            [preferredGroupId]="group.id"
-                                            [user]="user"
-                                            [firebaseApp]="app.firebaseApp"
-                                            [workerUrl]="app.workerUrl"
-                                            (changed)="app.onInvitationJoined()" />
-                  @if (group.ownerId === user.uid) {
-                    <div class="mt-8 border-t border-pop-border pt-6">
-                      <app-group-lifecycle-panel mode="archive"
-                                                 [group]="group"
-                                                 [user]="user"
-                                                 [firebaseApp]="app.firebaseApp"
-                                                 [workerUrl]="app.workerUrl"
-                                                 (changed)="app.onInvitationJoined()" />
-                    </div>
-                  }
+                @if (group.status === 'active' && group.ownerId === user.uid) {
+                  <app-ui-tabs [tabs]="settingsTabs()"
+                               [active]="settingsTab()"
+                               (activeChange)="settingsTab.set($event)" />
                 }
+                <div class="pt-4"
+                     role="tabpanel">
+                  @if (settingsTab() === 'customize' || group.status !== 'active' || group.ownerId !== user.uid) {
+                    <app-group-metadata-panel [group]="group"
+                                              [user]="user"
+                                              [firebaseApp]="app.firebaseApp"
+                                              [workerUrl]="app.workerUrl"
+                                              (changed)="app.onInvitationJoined()" />
+                  } @else if (settingsTab() === 'currency') {
+                    @if (group.currencyLocked) { <app-ui-alert variant="info">{{ t('currencyLocked') }}</app-ui-alert> }
+                    @else { <app-group-currency-panel [groups]="[group]"
+                                                      [preferredGroupId]="group.id"
+                                                      [user]="user"
+                                                      [firebaseApp]="app.firebaseApp"
+                                                      [workerUrl]="app.workerUrl"
+                                                      (changed)="app.onInvitationJoined()" /> }
+                  } @else {
+                    <app-group-lifecycle-panel mode="archive"
+                                               [group]="group"
+                                               [user]="user"
+                                               [firebaseApp]="app.firebaseApp"
+                                               [workerUrl]="app.workerUrl"
+                                               (changed)="app.onInvitationJoined()" />
+                  }
+                </div>
               }
             }
           </div>

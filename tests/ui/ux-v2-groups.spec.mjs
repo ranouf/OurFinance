@@ -343,7 +343,21 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
         await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
         await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toHaveCount(0);
       }
-      if (id === 'settings') await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toBeVisible();
+      if (id === 'settings') {
+        const settings = detail.locator('app-ui-tabs');
+        await expect(settings.getByRole('tab')).toHaveCount(3);
+        await expect(detail.locator('app-group-metadata-panel')).toBeVisible();
+        if (process.env.PR_UI_CAPTURE_DIR) {
+          await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+          await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-customize-${testInfo.project.name}.png`), fullPage: true });
+        }
+        await settings.getByRole('tab', { name: /devise/i }).click();
+        await expect(detail.locator('app-group-currency-panel')).toBeVisible();
+        if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-currency-${testInfo.project.name}.png`), fullPage: true });
+        await settings.getByRole('tab', { name: 'Archivage' }).click();
+        await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toBeVisible();
+        if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-archive-${testInfo.project.name}.png`), fullPage: true });
+      }
       if (process.env.PR_UI_CAPTURE_DIR) {
         await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
         await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });

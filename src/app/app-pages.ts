@@ -24,6 +24,7 @@ import { GroupCurrencyPanel } from './features/groups/group-currency-panel';
 import { GroupLifecyclePanel } from './features/groups/group-lifecycle-panel';
 import { GroupMetadataPanel } from './features/groups/group-metadata-panel';
 import { groupMetadataText } from './features/groups/group-metadata-text';
+import { UiTabs } from './shared/components/ui-tabs/ui-tabs';
 import { groupsPageText } from './features/groups/groups-page-text';
 import { QrInvitationPanel } from './features/groups/qr-invitation-panel';
 import { QrJoinScanner } from './features/groups/qr-join-scanner';
@@ -193,7 +194,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage {
@@ -227,6 +228,15 @@ export class GroupsPage {
   readonly showGroupInvite = signal(false);
   readonly showScanner = signal(false);
   readonly tab = signal<'overview' | 'members' | 'categories' | 'settings'>('overview');
+  readonly settingsTab = signal('customize');
+  readonly settingsTabs = computed(() => {
+    const labels = { fr: ['Personnaliser', 'Devise', 'Archivage'], en: ['Customize', 'Currency', 'Archive'], ja: ['カスタマイズ', '通貨', 'アーカイブ'] }[language()];
+    return [
+      { value: 'customize', label: labels[0] },
+      { value: 'currency', label: labels[1] },
+      { value: 'archive', label: labels[2] },
+    ];
+  });
   readonly detailGroupId = signal('');
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
   readonly inviteGroup = computed(() => this.app.groups().find(group => group.id === this.detailGroupId() && group.status === 'active' && group.ownerId === this.app.auth?.user()?.uid));
@@ -364,7 +374,7 @@ export class GroupsPage {
     catch { this.inviteLinkError.set(true); }
   }
   openGroup(groupId: string): void {
-    this.detailGroupId.set(''); this.tab.set('overview');
+    this.detailGroupId.set(''); this.tab.set('overview'); this.settingsTab.set('customize');
     if (this.app.expenseDraftActive() && groupId !== this.app.selectedGroupId()) {
       this.app.requestGroupSelection(groupId);
       if (this.app.pendingGroupId() === groupId) this.pendingDetailGroupId.set(groupId);
