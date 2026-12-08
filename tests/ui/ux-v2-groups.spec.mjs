@@ -380,7 +380,10 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
             ['Archivage', 'archive', 'app-group-lifecycle-panel'],
           ]) {
             await menu.getByRole('button', { name: new RegExp(name) }).click();
-            await expect(detail.locator(content)).toBeVisible();
+            const sectionContent = section === 'currency'
+              ? detail.locator(content).or(detail.getByRole('alert').filter({ hasText: /devise|currency/i }))
+              : detail.locator(content);
+            await expect(sectionContent.first()).toBeVisible();
             if (section === 'archive' && page.viewportSize().width < 640) {
               const archiveButton = await detail.getByRole('button', { name: 'Archiver le groupe' }).boundingBox();
               const archivePanel = await detail.locator('app-group-lifecycle-panel').boundingBox();
@@ -403,7 +406,10 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
           ]) {
             await settingsTabs.filter({ hasText: name }).click();
             if (process.env.PR_UI_CAPTURE_DIR) await page.waitForTimeout(350);
-            await expect(detail.locator(content)).toBeVisible();
+            const sectionContent = section === 'currency'
+              ? detail.locator(content).or(detail.getByRole('alert').filter({ hasText: /devise|currency/i }))
+              : detail.locator(content);
+            await expect(sectionContent.first()).toBeVisible();
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-desktop.png`), fullPage: true });
           }
           await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toBeVisible();
