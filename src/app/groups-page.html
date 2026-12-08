@@ -196,6 +196,7 @@
             } @else if (tab() === 'categories') {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { @if (group.status === 'active') { <app-category-manager [groups]="[group]"
                                                                                                                                             [preferredGroupId]="group.id"
+                                                                                                                                            [preferredCategoryId]="targetCategoryId()"
                                                                                                                                             [user]="user"
                                                                                                                                             [firebaseApp]="app.firebaseApp"
                                                                                                                                             [workerUrl]="app.workerUrl"

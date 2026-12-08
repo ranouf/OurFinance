@@ -59,6 +59,7 @@ export class CategoryManager implements OnChanges {
   readonly t = t;
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
+  @Input() preferredCategoryId = '';
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) workerUrl?: string;
   @Input({ required: true }) user?: User;
@@ -78,6 +79,10 @@ export class CategoryManager implements OnChanges {
     if (this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId) && this.selectedGroupId !== this.preferredGroupId) {
       this.selectedGroupId = this.preferredGroupId;
       void this.loadGroup();
+    }
+    if (this.preferredCategoryId && this.items().some(item => item.id === this.preferredCategoryId)) {
+      this.selectedId = this.preferredCategoryId;
+      this.selectCategory();
     }
   }
   private emptyDraft(): CategoryDraft { return { name: '', iconId: 'pin', color: 'teal', status: 'active' }; }
@@ -101,7 +106,13 @@ export class CategoryManager implements OnChanges {
     if (!groupId || !this.service) return;
     try {
       const items = await this.service.list(groupId);
-      if (groupId === this.selectedGroupId) this.items.set(items);
+      if (groupId === this.selectedGroupId) {
+        this.items.set(items);
+        if (this.preferredCategoryId && items.some(item => item.id === this.preferredCategoryId)) {
+          this.selectedId = this.preferredCategoryId;
+          this.selectCategory();
+        }
+      }
     } catch { if (groupId === this.selectedGroupId) this.message.set('categoriesUnavailable'); }
   }
   async save(): Promise<void> {

@@ -1,0 +1,36 @@
+@if (expenseId(); as targetId) {
+  <a class="flex min-h-16 items-center rounded-xl py-2 hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+     routerLink="/expenses"
+     [queryParams]="{ group: groupId, expense: targetId }"
+     [fragment]="'expense-' + targetId">
+    <app-ui-list-item [title]="label()"
+                      [detail]="actor + ' · ' + date"
+                      icon="✦"
+                      [chevron]="true" />
+  </a>
+} @else if (settlementId(); as targetId) {
+  <a class="flex min-h-16 items-center rounded-xl py-2 hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+     routerLink="/balances"
+     [queryParams]="{ group: groupId, settlement: targetId }"
+     [fragment]="'settlement-' + targetId">
+    <app-ui-list-item [title]="label()"
+                      [detail]="actor + ' · ' + date"
+                      icon="✦"
+                      [chevron]="true" />
+  </a>
+} @else if (categoryId(); as targetId) {
+  <a class="flex min-h-16 items-center rounded-xl py-2 hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+     routerLink="/groups"
+     [queryParams]="{ group: groupId, view: 'detail', tab: 'categories', category: targetId }">
+    <app-ui-list-item [title]="label()"
+                      [detail]="actor + ' · ' + date"
+                      icon="✦"
+                      [chevron]="true" />
+  </a>
+} @else {
+  <div class="flex min-h-16 items-center py-2">
+    <app-ui-list-item [title]="label()"
+                      [detail]="actor + ' · ' + date"
+                      icon="✦" />
+  </div>
+}
