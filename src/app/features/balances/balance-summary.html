@@ -25,7 +25,7 @@
           <li class="balance-transfer-row min-w-0">
             @if (transferIsPayable(transfer)) {
               <button type="button"
-                      class="flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                      class="balance-transfer-action flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                       [class.balance-transfer-active]="selectedRecipientId === transfer.toUserId"
                       [attr.aria-label]="transferLabel(transfer) + ' · ' + transferAmount(transfer.amountMinor) + ' · ' + text('record')"
                       (click)="repayRequested.emit(transfer)">
