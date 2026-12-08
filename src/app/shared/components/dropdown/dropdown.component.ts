@@ -1,3 +1,4 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, booleanAttribute, forwardRef, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UiIconBadge, type UiIconTone } from '../ui-icon-badge/ui-icon-badge';
@@ -16,7 +17,7 @@ export interface DropdownOption {
 @Component({
   selector: 'app-dropdown',
   host: { class: 'block' },
-  imports: [UiIconBadge],
+  imports: [LucideDynamicIcon, UiIconBadge],
   templateUrl: './dropdown.component.html',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DropdownComponent), multi: true }],
 })

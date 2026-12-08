@@ -22,12 +22,13 @@
                                       [disabled]="disabled"
                                       [attr.aria-label]="passwordVisible ? hidePasswordLabel : showPasswordLabel"
                                       [attr.aria-pressed]="passwordVisible"
-                                      (click)="togglePasswordVisibility()"><svg class="size-5"
+                                      (click)="togglePasswordVisibility()"><svg [lucideIcon]="passwordVisible ? 'eye-off' : 'eye'"
+                                                                                class="size-5"
                                                                                 viewBox="0 0 24 24"
                                                                                 fill="none"
                                                                                 stroke="currentColor"
                                                                                 stroke-width="1.8"
-                                                                                aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" /><circle cx="12"
-                                                                                                                                                                        cy="12"
-                                                                                                                                                                        r="3" />@if (passwordVisible) { <path d="M4 20 20 4" /> }</svg></button> }
+                                                                                aria-hidden="true"
+                                                                                stroke-linecap="round"
+                                                                                stroke-linejoin="round"></svg></button> }
 </div>

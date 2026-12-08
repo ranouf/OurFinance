@@ -37,7 +37,7 @@ test('la PWA de production sert le shell hors ligne sans exposer le groupe aprè
   )).flat());
   expect(cachedRequests.some(url => /firestore|identitytoolkit|\/groups\/|\/receipts\//.test(url))).toBe(false);
 
-  await page.locator('app-shell header details summary').click();
+  await page.locator('app-application-layout header details summary').click();
   await page.getByRole('button', { name: /déconnexion/i }).click();
   await expect(page).toHaveURL(/\/login$/);
   await context.setOffline(true);

@@ -1,3 +1,4 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import { categoryDropdownOptions } from '../../shared/utils/category-dropdown-options';
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
@@ -30,7 +31,7 @@ import type { SplitMode } from '../../shared/utils/split-engine';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 
 @Component({
-  selector: 'app-expense-form', imports: [FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
+  selector: 'app-expense-form', imports: [LucideDynamicIcon, FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm implements OnChanges, OnDestroy {

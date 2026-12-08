@@ -45,7 +45,7 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   await page.locator('[name=historyAmountMin]').fill('11');
   await expect(page.locator('app-expense-history').getByText('Repas de recette')).toHaveCount(0);
   const reset = page.getByRole('button', { name: 'Réinitialiser les filtres' });
-  await expect(reset.locator('use')).toHaveAttribute('href', /#rotate-ccw$/);
+  await expect(reset.locator('svg')).toHaveAttribute('lucideIcon', 'rotate-ccw');
   await expect(reset).toHaveAttribute('aria-label', 'Réinitialiser les filtres');
   if (testInfo.project.name === 'desktop') {
     expect((await reset.boundingBox()).width).toBe(44);

@@ -1,0 +1,146 @@
+import { LucideDynamicIcon } from '@lucide/angular';
+import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import type { ExpenseHistoryEntry, ExpenseService } from '../core/firebase/expense-service';
+import { App } from '../app';
+import { DropdownComponent } from '../shared/components/dropdown/dropdown.component';
+import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection } from '../shared/components/ui-autocomplete/ui-autocomplete';
+import { t } from '../shared/utils/i18n';
+import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
+
+@Component({
+  selector: 'app-nav-icon',
+  imports: [LucideDynamicIcon],
+  template: `<svg [lucideIcon]="iconName" [size]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>`,
+})
+class NavIcon {
+  @Input({ required: true }) name = '';
+  @Input() size = 22;
+  get iconName(): string {
+    const icons: Record<string, string> = {
+      home: 'house',
+      groups: 'users-round',
+      expenses: 'receipt-text',
+      balances: 'shuffle',
+      statistics: 'chart-no-axes-column',
+      account: 'user-round',
+      plus: 'plus',
+      qr: 'qr-code',
+      invite: 'user-round-plus',
+    };
+    return icons[this.name] ?? this.name;
+  }
+}
+
+@Component({
+  selector: 'app-application-layout',
+  imports: [DropdownComponent, RouterLink, RouterLinkActive, RouterOutlet, UiAutocomplete, NavIcon],
+  providers: [provideOurFinanceIcons()],
+  templateUrl: './application-layout.html',
+  styleUrl: './application-layout.css',
+})
+export class ApplicationLayout implements OnDestroy {
+  readonly app = inject(App);
+  private readonly router = inject(Router);
+  get signedIn(): boolean { return true; }
+  get dashboardLayout(): boolean { return this.app.isDashboardRoute(); }
+  get hasGroups(): boolean { return this.app.groups().length > 0; }
+  get canInvite(): boolean { return this.app.selectedGroup()?.ownerId === this.app.auth?.user()?.uid && !!this.app.workerUrl; }
+  get userInitial(): string { return this.app.userInitial(); }
+  get pageTitle(): string { return this.app.pageTitle(); }
+  get groups() { return this.app.groups(); }
+  get firebaseApp() { return this.app.firebaseApp; }
+  get workerUrl(): string { return this.app.workerUrl || ''; }
+  get memberNames() { return this.app.dashboardMemberNames(); }
+  get userId(): string { return this.app.auth?.user()?.uid || ''; }
+  get selectedGroupId(): string { return this.app.selectedGroupId(); }
+  get showExpenseSearch(): boolean { return !this.app.isExpensesRoute() && !this.app.isGroupsRoute() && !this.app.isBalancesRoute(); }
+  get compactGroupsHeader(): boolean { return this.app.isGroupsRoute(); }
+  @ViewChild('profileMenu') profileMenu?: ElementRef<HTMLDetailsElement>;
+  @ViewChild('quickMenu') quickMenu?: ElementRef<HTMLDetailsElement>;
+  @ViewChild('groupPicker') groupPicker?: DropdownComponent;
+  readonly t = t;
+  readonly searchOptions = signal<readonly UiAutocompleteOption[]>([]);
+  readonly participantOptions = signal<readonly UiAutocompleteOption[]>([]);
+  readonly searchBusy = signal(false);
+  searchQuery = '';
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private searchRequest = 0;
+  private memberCache?: readonly { userId: string; displayName?: string; groupId: string; groupName: string }[];
+  searchSections(): readonly UiAutocompleteSection[] {
+    const query = this.searchQuery.toLocaleLowerCase();
+    return [
+      { kind: 'expenses', title: t('navExpenses'), emptyLabel: t('noSearchExpenses'), options: this.searchOptions() },
+      { kind: 'groups', title: t('navGroups'), emptyLabel: t('noGroups'), options: this.groups.filter(group => group.name.toLocaleLowerCase().includes(query)).map(group => ({ id: group.id, title: group.name, detail: group.currency, icon: '⌂' })) },
+      { kind: 'participants', title: t('searchParticipants'), emptyLabel: t('noSearchParticipants'), options: this.participantOptions() },
+    ];
+  }
+  suggestExpenses(query: string): void {
+    clearTimeout(this.searchTimer);
+    const request = ++this.searchRequest;
+    this.searchQuery = query;
+    this.searchOptions.set([]);
+    this.participantOptions.set([]);
+    this.searchBusy.set(!!query);
+    if (!query || !this.firebaseApp || !this.selectedGroupId) { this.searchBusy.set(false); return; }
+    this.searchTimer = setTimeout(() => { void this.loadSuggestions(query, request, this.selectedGroupId); }, 250);
+  }
+  private async loadSuggestions(query: string, request: number, groupId: string): Promise<void> {
+    try {
+      const { ExpenseService } = await import('../core/firebase/expense-service');
+      const { loadSearchableMemberProfiles } = await import('../core/firebase/member-search-service');
+      const { searchExpenseOption } = await import('../shared/components/app-shell/search-expense-option');
+      const service = new ExpenseService(this.firebaseApp!, this.workerUrl);
+      const matches: ExpenseHistoryEntry[] = [];
+      let after: Awaited<ReturnType<ExpenseService['history']>>['last'];
+      let hasMore = true;
+      while (hasMore && request === this.searchRequest && groupId === this.selectedGroupId) {
+        const page = await service.history(groupId, after);
+        matches.push(...page.entries.filter(entry => entry.description.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+        after = page.last;
+        hasMore = page.hasMore && !!after;
+      }
+      if (request === this.searchRequest && groupId === this.selectedGroupId) this.searchOptions.set(matches.map(entry => searchExpenseOption(entry, this.memberNames, this.userId)));
+      if (request === this.searchRequest) this.searchBusy.set(false);
+      if (!this.memberCache) {
+        const lists = await Promise.all(this.groups.map(async group => (await loadSearchableMemberProfiles(this.firebaseApp!, group.id).catch(() => [])).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))));
+        this.memberCache = lists.flat();
+      }
+      if (request === this.searchRequest) {
+        const profiles = [...(this.memberCache ?? [])];
+        const currentGroup = this.groups.find(group => group.id === groupId);
+        for (const [userId, displayName] of Object.entries(this.memberNames)) {
+          if (currentGroup && !profiles.some(profile => profile.groupId === groupId && profile.userId === userId)) profiles.push({ userId, displayName, groupId, groupName: currentGroup.name });
+        }
+        this.participantOptions.set(profiles.filter(profile => profile.displayName?.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(profile => ({ id: profile.userId, groupId: profile.groupId, title: profile.displayName!, detail: profile.groupName })));
+      }
+    } catch { if (request === this.searchRequest) this.searchOptions.set([]); }
+    finally { if (request === this.searchRequest) this.searchBusy.set(false); }
+  }
+  selectSearchResult(result: { kind: UiAutocompleteSection['kind']; option: UiAutocompleteOption }): void {
+    const { kind, option } = result;
+    if (kind === 'expenses') this.app.openExpense(option.id);
+    else void this.router.navigate(['/groups'], { queryParams: { group: option.groupId ?? option.id, view: 'detail', ...(kind === 'participants' ? { tab: 'members' } : {}) } });
+  }
+  showMoreSearch(kind: UiAutocompleteSection['kind']): void {
+    if (kind === 'expenses') this.app.searchExpenses(this.searchQuery);
+    else void this.router.navigate(['/groups'], { queryParams: { search: this.searchQuery, ...(kind === 'participants' ? { view: 'members' } : {}) } });
+  }
+  ngOnDestroy(): void { clearTimeout(this.searchTimer); this.searchRequest++; }
+  groupOptions(): readonly { value: string; label: string }[] { return this.groups.map(group => ({ value: group.id, label: `${group.name} · ${group.currency}` })); }
+  onGroupChange(groupId: string): void {
+    this.app.requestGroupSelection(groupId);
+    queueMicrotask(() => this.groupPicker?.writeValue(this.selectedGroupId));
+  }
+  @HostListener('document:click', ['$event']) closeMenuOutside(event: MouseEvent): void {
+    const menu = this.profileMenu?.nativeElement;
+    if (menu && !menu.contains(event.target as Node)) menu.open = false;
+    const quickMenu = this.quickMenu?.nativeElement;
+    if (quickMenu && !quickMenu.contains(event.target as Node)) quickMenu.open = false;
+  }
+  @HostListener('document:keydown.escape') closeMenuOnEscape(): void {
+    if (this.profileMenu?.nativeElement) this.profileMenu.nativeElement.open = false;
+    if (this.quickMenu?.nativeElement?.open) { this.quickMenu.nativeElement.open = false; this.quickMenu.nativeElement.querySelector('summary')?.focus(); }
+  }
+  closeQuickMenu(): void { if (this.quickMenu?.nativeElement) this.quickMenu.nativeElement.open = false; }
+}

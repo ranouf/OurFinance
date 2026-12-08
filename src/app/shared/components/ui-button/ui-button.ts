@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
 
 export const uiButtonVariants = [
   'primary',
@@ -11,6 +12,7 @@ export const uiButtonVariants = [
 export type UiButtonVariant = (typeof uiButtonVariants)[number];
 
 @Component({
+  imports: [LucideDynamicIcon],
   selector: 'app-ui-button',
   host: { class: 'inline-flex align-middle', '[class.w-full]': 'block' },
   templateUrl: './ui-button.html',

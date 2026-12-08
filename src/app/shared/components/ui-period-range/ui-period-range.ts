@@ -1,3 +1,4 @@
+import { LucideDynamicIcon } from '@lucide/angular';
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, effect, inject } from '@angular/core';
 import { language, locale } from '../../utils/i18n';
 import { TranslatePipe, TranslateService, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
@@ -10,7 +11,7 @@ export interface UiAppliedRange { readonly start: string; readonly end: string; 
 
 @Component({
   selector: 'app-ui-period-range',
-  imports: [BrowserDateTimePipe, TranslatePipe],
+  imports: [LucideDynamicIcon, BrowserDateTimePipe, TranslatePipe],
   providers: [...provideTranslateService({ loader: provideTranslateLoader(GalleryTranslateLoader), fallbackLang: 'en', lang: language() })],
   templateUrl: './ui-period-range.html',
 })

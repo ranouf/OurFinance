@@ -29,7 +29,7 @@ test('B1 · sans groupe, Soldes affiche l’état vide sans séparateur isolé',
   await page.goto('/balances');
   const content = page.locator('main').last();
   await expect(content.locator('.balances-hero-group')).toHaveCount(0);
-  await expect(content.locator('.balances-hero-copy')).toContainText('Qui doit quoi, et comment enregistrer un remboursement.');
+  await expect(content.locator('app-ui-banner .banner-copy')).toContainText('Qui doit quoi, et comment enregistrer un remboursement.');
   await expect(content).toContainText('Choisissez ou créez un groupe pour consulter ses soldes.');
 });
 
@@ -42,13 +42,13 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   }
   const content = page.locator('main').last();
   await expect(content.getByRole('heading', { name: 'Équilibrer les comptes' })).toBeVisible();
-  const heroArt = content.locator('.balances-hero-art img');
+  const heroArt = content.locator('app-ui-banner .banner-art img');
   await expect(heroArt).toBeVisible();
   await expect.poll(() => heroArt.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   const expectedArt = testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile' ? 'balances-scooter-mobile-landscape.png' : 'balances-scooter-desktop-v2.webp';
   expect(await heroArt.evaluate((image, filename) => new URL(image.currentSrc).pathname.endsWith(filename), expectedArt)).toBe(true);
   if (testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile') {
-    const heroBox = await content.locator('.balances-hero').boundingBox();
+    const heroBox = await content.locator('app-ui-banner .banner').boundingBox();
     expect(heroBox.width / heroBox.height).toBeGreaterThan(2);
   }
   await expect(content).toContainText('Famille recette · CAD');
