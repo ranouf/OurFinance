@@ -4,14 +4,14 @@
                  mobileSrc="/illustrations/balances-scooter-mobile-landscape.png"
                  [desktopWidth]="2159"
                  [desktopHeight]="728">
-    @if (app.selectedGroup(); as group) { <p class="balances-hero-group">{{ group.name }} · {{ group.currency }}</p> }
-    <h1 class="text-3xl font-black">{{ text('title') }}</h1>
-    <p class="mt-1 balances-hero-intro">{{ text('intro') }}</p>
+    @if (app.selectedGroup(); as group) { <p class="mb-1 text-[.8rem] font-extrabold text-pop-primary-dark max-md:hidden">{{ group.name }} · {{ group.currency }}</p> }
+    <h1 class="text-3xl font-black max-md:max-w-[7.5rem] max-md:text-[clamp(.95rem,4.4vw,1.2rem)] max-md:leading-[1.08]">{{ text('title') }}</h1>
+    <p class="mt-1 text-[.9rem] leading-[1.4] [overflow-wrap:anywhere] max-md:hidden">{{ text('intro') }}</p>
   </app-ui-banner>
   @if (app.firebaseApp && app.auth?.user(); as user) {
     @if (app.groups().length) {
-      <div class="balance-layout">
-        <div class="balance-overview">
+      <div class="mt-5 grid gap-5 max-lg:mt-4 lg:grid-cols-[1.15fr_.85fr]">
+        <div class="lg:contents">
           <app-balance-summary [groups]="app.groups()"
                                [preferredGroupId]="app.selectedGroupId()"
                                [memberNames]="app.dashboardMemberNames()"
@@ -30,15 +30,16 @@
           </app-balance-summary>
         </div>
         @if (app.workerUrl) {
-          @if (isDesktop()) { <div id="settlement-form"><app-settlement-form [groups]="app.groups()"
-                                                                             [preferredGroupId]="app.selectedGroupId()"
-                                                                             [memberNames]="app.dashboardMemberNames()"
-                                                                             [user]="user"
-                                                                             [firebaseApp]="app.firebaseApp"
-                                                                             [workerUrl]="app.workerUrl"
-                                                                             [prefillRecipientId]="selectedDebt()?.recipientId ?? ''"
-                                                                             [prefillAmountMinor]="selectedDebt()?.amountMinor"
-                                                                             (saved)="onSettlementSaved()" /></div> }
+          @if (isDesktop()) { <div id="settlement-form"
+                                   class="lg:col-start-2 lg:row-start-2"><app-settlement-form [groups]="app.groups()"
+                                                                                              [preferredGroupId]="app.selectedGroupId()"
+                                                                                              [memberNames]="app.dashboardMemberNames()"
+                                                                                              [user]="user"
+                                                                                              [firebaseApp]="app.firebaseApp"
+                                                                                              [workerUrl]="app.workerUrl"
+                                                                                              [prefillRecipientId]="selectedDebt()?.recipientId ?? ''"
+                                                                                              [prefillAmountMinor]="selectedDebt()?.amountMinor"
+                                                                                              (saved)="onSettlementSaved()" /></div> }
         } @else { <div class="mt-6"><app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert></div> }
       </div>
     } @else { <div class="mt-5"><app-ui-alert variant="info" >{{ text('noGroup') }}</app-ui-alert></div> }

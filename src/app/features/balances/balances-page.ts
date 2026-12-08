@@ -15,7 +15,6 @@ import { type RepaymentPrefill, repaymentPrefillFor } from './repayment-prefill'
 @Component({
   imports: [UiAlert, UiBanner, BalanceSummary, SettlementForm, SettlementHistory],
   templateUrl: './balances-page.html',
-  styleUrl: './balances-page.css',
 })
 export class BalancesPage implements OnDestroy {
   @ViewChild('settlementDialog') settlementDialog?: ElementRef<HTMLDialogElement>;

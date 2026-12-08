@@ -1,21 +1,6 @@
 :host {
   display: block;
 }
-.banner {
-  position: relative;
-  isolation: isolate;
-}
-.banner-art,
-.banner-art img {
-  display: block;
-  width: 100%;
-}
-.banner-art img {
-  height: auto;
-}
-.banner-copy {
-  margin-bottom: 1rem;
-}
 .overlay-right .banner-copy {
   position: absolute;
   top: 50%;

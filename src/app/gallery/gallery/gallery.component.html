@@ -120,8 +120,8 @@
                    [label]="('gallery.demo.defaultField' | translate)"><app-input controlId="demo-default"
                                                                                   [formControl]="fieldDefaultControl" /></app-field>
         <app-field controlId="demo-focused"
-                   [label]="('gallery.demo.focusedField' | translate)"><div class="gallery-focus-demo"><app-input controlId="demo-focused"
-                                                                                                                  [formControl]="fieldFocusControl" /></div></app-field>
+                   [label]="('gallery.demo.focusedField' | translate)"><div class="[&_input]:border-pop-primary [&_input]:outline-2 [&_input]:outline-offset-1 [&_input]:outline-pop-primary"><app-input controlId="demo-focused"
+                                                                                                                                                                                                         [formControl]="fieldFocusControl" /></div></app-field>
         <app-field controlId="demo-required"
                    [label]="('gallery.demo.errorField' | translate)"><app-input controlId="demo-required"
                                                                                 type="number"

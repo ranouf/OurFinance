@@ -1,13 +1,14 @@
-<header class="banner"
+<header class="banner relative isolate"
         [class.overlay-right]="variant === 'overlay-right'">
-  <div class="banner-copy"><ng-content /></div>
-  <picture class="banner-art"
+  <div class="banner-copy mb-4"><ng-content /></div>
+  <picture class="banner-art block w-full"
            aria-hidden="true">
     <source [attr.media]="mobileBreakpoint === 'xl' ? '(max-width: 1279px)' : '(max-width: 767px)'"
             [srcset]="mobileSrc"
             [width]="mobileWidth"
             [height]="mobileHeight" />
-    <img [src]="desktopSrc"
+    <img class="block h-auto w-full"
+         [src]="desktopSrc"
          [width]="desktopWidth"
          [height]="desktopHeight"
          alt=""
