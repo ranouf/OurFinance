@@ -65,7 +65,7 @@ test('créer un groupe depuis le panneau mobile enregistre le groupe et son prop
   await panel.locator('textarea[name=groupDescription]').fill('Créé depuis le panneau mobile');
   await panel.getByRole('button', { name: 'Créer un groupe' }).click();
   await expect(panel).toBeHidden();
-  await expect(page.locator('app-ui-group-card').filter({ hasText: name })).toBeVisible();
+  await expect(page.locator('#group-detail')).toContainText(name);
   expect(createdGroupId).toBeTruthy();
   const root = `http://${emulator}/v1/projects/${projectId}/databases/(default)/documents`;
   const document = async path => {

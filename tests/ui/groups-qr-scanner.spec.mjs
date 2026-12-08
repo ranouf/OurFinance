@@ -1,6 +1,10 @@
 import QRCode from 'qrcode';
 import { test, expect, login } from './fixtures.mjs';
 
+test.beforeEach(({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'Le parcours scanner desktop utilise le bouton du bandeau desktop.');
+});
+
 async function openScanner(page) {
   await login(page);
   await page.goto('/groups');
