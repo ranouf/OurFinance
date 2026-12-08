@@ -90,6 +90,9 @@ export function buildRestoreWrites(value: GroupExportV2, live: LiveRestoreInvent
   for (const row of backup.preferences) if (row.modeJson !== null) update(`users/${row.userId}/groupPreferences/${backup.group.id}`, {
     modeJson: string(row.modeJson), memberIds: array(row.memberIds.map(string)), updatedAt: time(row.updatedAt!),
   });
+  for (const row of backup.preferences) for (const item of row.participantSets ?? []) update(`users/${row.userId}/groupPreferences/${backup.group.id}/participantSets/${item.id}`, {
+    modeJson: string(item.modeJson), memberIds: array(item.memberIds.map(string)), updatedAt: time(item.updatedAt),
+  });
   for (const row of backup.importBatches) update(`users/${row.ownerId}/importBatches/${row.id}`, {
     groupId: string(backup.group.id), source: string(row.source), status: string(row.status), recordIds: array(row.recordIds.map(string)),
     createdAt: time(row.createdAt), ...(row.undoneAt ? { undoneAt: time(row.undoneAt) } : {}),

@@ -1,4 +1,4 @@
-import { detectLanguage, language, locale, setLanguage, t, type Language, type MessageKey } from '../../shared/utils/i18n';
+import { type Language, type MessageKey, detectLanguage, language, locale, setLanguage, t } from '../../shared/utils/i18n';
 
 /** One business boundary for the active language; profile persistence belongs to ProfileService. */
 export class LanguageService {

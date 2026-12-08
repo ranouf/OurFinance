@@ -1,4 +1,4 @@
-import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
+import { TextareaComponent } from '../../shared/components/textarea/textarea.component';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, signal } from '@angular/core';
@@ -13,7 +13,7 @@ import { publishThenRefresh } from './publish-refresh';
 
 @Component({
   selector: 'app-comment-panel',
-  imports: [UiControlDirective, UiAlert, UiButton, FormsModule],
+  imports: [TextareaComponent, UiAlert, UiButton, FormsModule],
   templateUrl: './comment-panel.html',
 })
 export class CommentPanel implements OnChanges, OnDestroy {

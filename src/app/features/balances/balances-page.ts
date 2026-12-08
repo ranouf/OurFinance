@@ -9,7 +9,7 @@ import { settlementText } from '../settlements/settlement-text';
 import { SettlementHistory } from '../settlements/settlement-history';
 import { balancesText } from './balances-text';
 import type { SuggestedTransfer } from '../../shared/utils/suggested-transfers';
-import { repaymentPrefillFor, type RepaymentPrefill } from './repayment-prefill';
+import { type RepaymentPrefill, repaymentPrefillFor } from './repayment-prefill';
 
 @Component({
   imports: [UiAlert, BalanceSummary, SettlementForm, SettlementHistory],

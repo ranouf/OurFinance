@@ -1,4 +1,5 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -6,13 +7,13 @@ import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group } from '../../core/firebase/group-model';
 import { formatMinorExact } from '../../shared/utils/currency';
 import type { LedgerTotal } from '../../shared/utils/ledger';
-import { suggestTransfers, type SuggestedTransfer } from '../../shared/utils/suggested-transfers';
+import { type SuggestedTransfer, suggestTransfers } from '../../shared/utils/suggested-transfers';
 import { locale, t } from '../../shared/utils/i18n';
 import { balancesText } from './balances-text';
 
 @Component({
   selector: 'app-balance-summary',
-  imports: [UiAlert],
+  imports: [UiAlert, UiSection],
   templateUrl: './balance-summary.html',
   styleUrl: './balance-summary.css',
 })

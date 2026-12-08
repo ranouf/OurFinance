@@ -1,4 +1,5 @@
 import { test, expect, login } from './fixtures.mjs';
+import { expectHeaderGroup, selectHeaderGroup } from './header-picker.mjs';
 import { email, password, projectId } from './seed.mjs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -286,9 +287,9 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
   });
   try {
     await login(page, 'alex@example.invalid');
-    const picker = page.locator('header select');
-    await picker.selectOption(groupId, { force: true });
-    await expect(picker).toHaveValue(groupId);
+    if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Groupe remboursement/ }).click();
+    else await selectHeaderGroup(page, groupId, 'Groupe remboursement · CAD');
+    await expectHeaderGroup(page, groupId, 'Groupe remboursement · CAD');
     await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
     const form = page.locator('app-settlement-form');
     await form.locator('#settlement-recipient').click();

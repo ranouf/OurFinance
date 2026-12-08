@@ -19,8 +19,11 @@ export class InputComponent implements ControlValueAccessor {
   @Input() max?: string | number;
   @Input() step?: string | number;
   @Input() required = false;
+  @Input() showPasswordLabel = 'Show password';
+  @Input() hidePasswordLabel = 'Hide password';
   value = '';
   disabled = false;
+  passwordVisible = false;
   private onChange: (value: string | number | null) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -33,4 +36,5 @@ export class InputComponent implements ControlValueAccessor {
     this.onChange(this.type === 'number' ? (this.value === '' ? null : Number(this.value)) : this.value);
   }
   touch(): void { this.onTouched(); }
+  togglePasswordVisibility(): void { if (!this.disabled) this.passwordVisible = !this.passwordVisible; }
 }

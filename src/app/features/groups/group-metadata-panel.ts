@@ -10,13 +10,14 @@ import { language } from '../../shared/utils/i18n';
 import { FieldComponent } from '../../shared/components/field/field.component';
 import { DropdownComponent, type DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
+import { TextareaComponent } from '../../shared/components/textarea/textarea.component';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { groupMetadataText } from './group-metadata-text';
 
 @Component({
   selector: 'app-group-metadata-panel',
-  imports: [FormsModule, FieldComponent, DropdownComponent, UiControlDirective, UiButton, UiAlert],
+  imports: [FormsModule, FieldComponent, DropdownComponent, TextareaComponent, UiControlDirective, UiButton, UiAlert],
   templateUrl: './group-metadata-panel.html',
 })
 export class GroupMetadataPanel implements OnChanges {

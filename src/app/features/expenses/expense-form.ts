@@ -6,20 +6,23 @@ import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbo
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
+import { UiMobileSheet } from '../../shared/components/ui-mobile-sheet/ui-mobile-sheet';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { ExpenseCreateConflictError, ExpenseCreateUncertainError, ExpenseService } from '../../core/firebase/expense-service';
+import { type Receipt, ReceiptService } from '../../core/firebase/receipt-service';
 import type { ExpenseHistoryEntry } from '../../core/firebase/expense-service';
 import { CategoryService } from '../../core/firebase/category-service';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { formatMinor, formatMinorExact, minorDigits } from '../../shared/utils/currency';
-import { categories, type CustomCategory } from '../../shared/utils/categories';
+import { type CustomCategory, categories } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
-import { language, locale } from '../../shared/utils/i18n';
-import { parseMinor, prepareExpense, type ExpenseDraft } from './expense-draft';
+import { language, locale, t } from '../../shared/utils/i18n';
+import { type ExpenseDraft, parseMinor, prepareExpense } from './expense-draft';
 import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback';
 import { expenseImpact } from './expense-impact';
 import { readExpenseParticipants, readExpenseSplit, rememberExpenseSplit } from './expense-split-memory';
@@ -27,10 +30,10 @@ import type { SplitMode } from '../../shared/utils/split-engine';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 
 @Component({
-  selector: 'app-expense-form', imports: [FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, FormsModule],
+  selector: 'app-expense-form', imports: [FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
   templateUrl: './expense-form.html',
 })
-export class ExpenseForm implements OnChanges {
+export class ExpenseForm implements OnChanges, OnDestroy {
   expenseCategoryOptions(): DropdownOption[] { return categoryDropdownOptions(this.availableCategories(), category => categoryLabel(category.id, language(), category.label)); }
   payerOptions(): DropdownOption[] { return this.members().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) })); }
   splitModeOptions(): DropdownOption[] { return (['equal', 'exact', 'percentage', 'shares', 'adjustment'] as const).map(value => ({ value, label: this.text(value) })); }
@@ -42,6 +45,8 @@ export class ExpenseForm implements OnChanges {
   @ViewChildren('paymentInput') private paymentInputs?: QueryList<ElementRef<HTMLInputElement>>;
   @ViewChildren('payerCheckbox') private payerCheckboxes?: QueryList<ElementRef<HTMLInputElement>>;
   @Output() readonly saved = new EventEmitter<void>();
+  @Output() readonly closeRequested = new EventEmitter<void>();
+  @Input() showClose = false;
   @Output() readonly editCancelled = new EventEmitter<void>();
   @Output() readonly draftChanged = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
@@ -54,6 +59,7 @@ export class ExpenseForm implements OnChanges {
   readonly categories = categories;
   readonly categoryLabel = categoryLabel;
   readonly language = language;
+  readonly t = t;
   readonly locale = locale;
   readonly formatMinor = formatMinor;
   readonly formatMinorExact = formatMinorExact;
@@ -72,8 +78,24 @@ export class ExpenseForm implements OnChanges {
   readonly descriptionError = signal(false);
   readonly dateError = signal(false);
   readonly previewRows = signal<{ userId: string; amountMinor: number }[]>([]);
-  readonly splitEditorOpen = signal(false);
-  readonly mobileStep = signal<'form' | 'participants' | 'split'>('form');
+  readonly mobileStep = signal<'form' | 'participants' | 'split' | 'receipt'>('form');
+  readonly desktopStep = signal<'form' | 'participants' | 'split' | 'receipt'>('form');
+  private desktopSplitBefore?: { kind: ExpenseDraft['kind']; values: string[] };
+  readonly receipts = signal<Receipt[]>([]);
+  readonly receiptFile = signal<File | null>(null);
+  readonly receiptPreviewUrl = signal('');
+  readonly receiptImageUrl = signal('');
+  readonly receiptBusy = signal(false);
+  readonly receiptError = signal('');
+  readonly receiptDeleteId = signal('');
+  private receiptTouchStartX = 0;
+  receiptTouchStart(event: TouchEvent): void { this.receiptTouchStartX = event.changedTouches[0]?.clientX ?? 0; }
+  receiptTouchEnd(event: TouchEvent, receiptId: string): void {
+    const endX = event.changedTouches[0]?.clientX ?? this.receiptTouchStartX;
+    if (this.receiptTouchStartX - endX > 48) this.receiptDeleteId.set(receiptId);
+    else if (endX - this.receiptTouchStartX > 48) this.receiptDeleteId.set('');
+  }
+  canRemoveReceipt(receipt: Receipt): boolean { return receipt.ownerId === this.user?.uid || this.groups.find(group => group.id === this.selectedGroupId)?.ownerId === this.user?.uid; }
   readonly mobileViewport = signal(typeof window !== 'undefined' && window.innerWidth < 1280);
   @HostListener('window:resize') onResize(): void { this.mobileViewport.set(window.innerWidth < 1280); }
   readonly participantSelection = signal<string[]>([]);
@@ -81,29 +103,38 @@ export class ExpenseForm implements OnChanges {
   readonly draftDirty = signal(false);
   selectedGroupId = '';
   private groupRequestId = 0;
+  private participantRequestId = 0;
   draft: ExpenseDraft = this.emptyDraft();
   private service?: ExpenseService;
+  private receiptService?: ReceiptService;
+  private createdExpenseId = '';
+  private editedExpenseSaved = false;
+  private storedContent = '';
   private categoryService?: CategoryService;
   private pendingKey?: string;
   private pendingBody?: string;
   private pendingUncertain = false;
+  ngOnDestroy(): void { this.groupRequestId++; this.revokeReceiptUrls(); }
   markDraft(): void { this.draftDirty.set(true); this.draftChanged.emit(true); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) {
       this.service = new ExpenseService(this.firebaseApp, this.workerUrl);
+      this.receiptService = new ReceiptService(this.firebaseApp, this.workerUrl);
       this.categoryService = new CategoryService(this.firebaseApp, this.workerUrl);
     }
+    let reloadGroup = false;
     if (!this.editing && this.selectedGroupId !== this.preferredGroupId && this.groups.some(group => group.id === this.preferredGroupId)) {
       this.selectedGroupId = this.preferredGroupId;
-      void this.loadGroup();
+      reloadGroup = true;
     }
     if (changes['categoryRevision'] && !changes['categoryRevision'].firstChange && this.selectedGroupId) void this.loadCategories().catch(() => this.message.set('categoriesUnavailable'));
-    if (changes['user'] && !changes['user'].firstChange && changes['user'].previousValue?.uid !== this.user?.uid) void this.loadGroup();
+    if (changes['user'] && !changes['user'].firstChange && changes['user'].previousValue?.uid !== this.user?.uid) reloadGroup = true;
     if (changes['editing']) {
-      if (this.editing) this.selectedGroupId = this.editing.groupId;
-      void this.loadGroup();
+      if (this.editing) { this.selectedGroupId = this.editing.groupId; reloadGroup = true; }
+      else if (!changes['editing'].firstChange) reloadGroup = true;
     }
+    if (reloadGroup) void this.loadGroup();
   }
   availableCategories() { return [...categories, ...this.customCategories().filter(category => category.status === 'active' || category.id === this.editing?.entry.categoryId)]; }
   private async loadCategories(): Promise<void> {
@@ -139,7 +170,72 @@ export class ExpenseForm implements OnChanges {
     }
     this.mobileStep.set('form'); this.markDraft();
   }
+  openDesktopParticipants(): void { this.participantSelection.set(this.draft.rows.filter(row => row.selected).map(row => row.userId)); this.desktopStep.set('participants'); }
+  confirmDesktopParticipants(): void { this.confirmParticipants(); this.desktopStep.set('form'); }
+  openDesktopSplit(): void { this.desktopSplitBefore = { kind: this.draft.kind, values: this.draft.rows.map(row => row.value) }; this.desktopStep.set('split'); }
+  backDesktopStep(): void {
+    if (this.desktopStep() === 'split' && this.desktopSplitBefore) {
+      this.draft.kind = this.desktopSplitBefore.kind;
+      this.draft.rows.forEach((row, index) => { row.value = this.desktopSplitBefore!.values[index] ?? ''; });
+      this.previewRows.set([]); this.message.set('');
+    }
+    this.desktopSplitBefore = undefined; this.desktopStep.set('form');
+  }
+  confirmDesktopSplit(): void { this.confirmSplit(); if (this.previewRows().length) { this.desktopSplitBefore = undefined; this.desktopStep.set('form'); } }
   openSplit(): void { this.mobileStep.set('split'); }
+  openReceipt(): void { this.mobileStep.set('receipt'); }
+  closeReceipt(): void { this.mobileStep.set('form'); this.receiptDeleteId.set(''); }
+  private revokeReceiptUrls(): void {
+    if (this.receiptPreviewUrl()) URL.revokeObjectURL(this.receiptPreviewUrl());
+    if (this.receiptImageUrl()) URL.revokeObjectURL(this.receiptImageUrl());
+    this.receiptPreviewUrl.set(''); this.receiptImageUrl.set('');
+  }
+  selectReceipt(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0]; input.value = '';
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) { this.receiptError.set('receiptInvalidType'); return; }
+    if (file.size > 2_000_000) { this.receiptError.set('receiptTooLarge'); return; }
+    this.revokeReceiptUrls(); this.receiptFile.set(file); this.receiptPreviewUrl.set(URL.createObjectURL(file));
+    this.receiptError.set(''); this.markDraft();
+  }
+  discardPendingReceipt(): void { this.revokeReceiptUrls(); this.receiptFile.set(null); this.markDraft(); }
+  async viewReceipt(receipt: Receipt): Promise<void> {
+    if (!this.receiptService || !this.user || !this.editing || this.receiptBusy()) return;
+    const requestId = this.groupRequestId;
+    this.receiptBusy.set(true);
+    try {
+      const blob = await this.receiptService.read(this.user, this.selectedGroupId, this.editing.entry.id, receipt.id);
+      if (requestId !== this.groupRequestId) return;
+      if (this.receiptImageUrl()) URL.revokeObjectURL(this.receiptImageUrl());
+      this.receiptImageUrl.set(URL.createObjectURL(blob)); this.receiptError.set('');
+    } catch { if (requestId === this.groupRequestId) this.receiptError.set('receiptReadFailed'); }
+    finally { if (requestId === this.groupRequestId) this.receiptBusy.set(false); }
+  }
+  async removeReceipt(receipt: Receipt): Promise<void> {
+    if (!this.receiptService || !this.user || !this.editing || this.receiptBusy() || !this.canRemoveReceipt(receipt)) return;
+    const requestId = this.groupRequestId;
+    this.receiptBusy.set(true);
+    try {
+      await this.receiptService.remove(this.user, this.selectedGroupId, this.editing.entry.id, receipt.id);
+      if (requestId !== this.groupRequestId) return;
+      this.receipts.update(items => items.filter(item => item.id !== receipt.id));
+      this.receiptDeleteId.set(''); this.receiptError.set('');
+      if (this.receiptImageUrl()) URL.revokeObjectURL(this.receiptImageUrl());
+      this.receiptImageUrl.set('');
+    } catch { if (requestId === this.groupRequestId) this.receiptError.set('receiptRemoveFailed'); }
+    finally { if (requestId === this.groupRequestId) this.receiptBusy.set(false); }
+  }
+  private async loadReceipts(groupId: string, expenseId: string, requestId: number): Promise<void> {
+    if (!this.receiptService) return;
+    try {
+      const items = await this.receiptService.list(groupId, expenseId);
+      if (requestId !== this.groupRequestId) return;
+      this.receipts.set(items);
+      if (items[0] && this.user && this.mobileViewport()) await this.viewReceipt(items[0]);
+    }
+    catch { if (requestId === this.groupRequestId) this.receiptError.set('receiptsUnavailable'); }
+  }
   confirmSplit(): void { this.preview(); if (this.previewRows().length) { this.mobileStep.set('form'); this.markDraft(); } }
   private readRememberedSplit(ids: readonly string[]): SplitMode | undefined {
     try { return readExpenseSplit(localStorage, this.user?.uid ?? '', this.selectedGroupId, ids, new Set(this.members().map(member => member.userId))); }
@@ -154,7 +250,8 @@ export class ExpenseForm implements OnChanges {
     this.draftDirty.set(false);
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
-    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.splitEditorOpen.set(!!this.editing); this.mobileStep.set('form'); this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
+    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.mobileStep.set('form'); this.desktopStep.set('form'); this.desktopSplitBefore = undefined; this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
+    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
@@ -204,6 +301,7 @@ export class ExpenseForm implements OnChanges {
           }
         } catch { /* Fall back to the server preference. */ }
       }
+      if (this.editing?.groupId === groupId) void this.loadReceipts(groupId, this.editing.entry.id, requestId);
     } catch { if (requestId === this.groupRequestId) this.message.set('membersUnavailable'); }
     finally { if (requestId === this.groupRequestId) this.loadingGroup.set(false); }
   }
@@ -226,7 +324,7 @@ export class ExpenseForm implements OnChanges {
   summaryAmount(userId: string): string {
     const assigned = this.summaryAllocations().find(row => row.userId === userId);
     if (assigned) return formatMinor(assigned.amountMinor, this.draft.currency, locale());
-    return this.text('amountPending');
+    return '—';
   }
   summaryInput(userId: string): string {
     if (this.draft.kind === 'equal') return '';
@@ -248,6 +346,24 @@ export class ExpenseForm implements OnChanges {
       return (left < 0 ? order.length : left) - (right < 0 ? order.length : right);
     });
     this.draft.rows.forEach(row => { row.selected = values.has(row.userId); row.value = values.get(row.userId) ?? ''; });
+  }
+  async participantsChanged(): Promise<void> {
+    this.previewRows.set([]);
+    this.markDraft();
+    if (this.editing || !this.service || !this.user) return;
+    const groupId = this.selectedGroupId;
+    const groupRequestId = this.groupRequestId;
+    const requestId = ++this.participantRequestId;
+    const selected = this.draft.rows.filter(row => row.selected).map(row => row.userId);
+    try {
+      const mode = await this.service.preferenceForMembers(this.user, groupId, selected, new Set(this.members().map(member => member.userId)));
+      if (requestId !== this.participantRequestId || groupRequestId !== this.groupRequestId || groupId !== this.selectedGroupId ||
+          selected.length !== this.draft.rows.filter(row => row.selected).length || selected.some(id => !this.draft.rows.find(row => row.userId === id)?.selected)) return;
+      if (mode) this.applyPreference(mode);
+      else { this.draft.kind = 'equal'; this.draft.rows.forEach(row => { row.value = ''; }); }
+      this.previousSplitUsed.set(!!mode);
+      this.changeDetector.markForCheck();
+    } catch { /* Keep the current selection available when a saved split cannot be loaded. */ }
   }
   preview(): void {
     this.previewRows.set([]); this.message.set(''); this.paymentError.set(false); this.amountError.set('');
@@ -304,16 +420,33 @@ export class ExpenseForm implements OnChanges {
     try {
       const result = prepareExpense(this.draft, new Set(this.members().map(member => member.userId)));
       const content = { description: this.draft.description.trim(), currency: this.draft.currency, date: this.draft.date, categoryId: this.draft.categoryId, amountMinor: result.amountMinor, payments: result.payments, splitMode: result.splitMode };
-      if (this.editing) {
-        await this.service.mutate(this.user, this.selectedGroupId, this.editing.entry.id, 'PATCH', { expectedRevision: this.editing.entry.revision, ...content });
-      } else {
-        const serialized = JSON.stringify(content);
+      const serialized = JSON.stringify(content);
+      if (this.storedContent && serialized !== this.storedContent) { this.message.set('expenseStoredReceiptPending'); return; }
+      let expenseId = this.editing?.entry.id ?? this.createdExpenseId;
+      if (this.editing && !this.editedExpenseSaved) {
+        await this.service.mutate(this.user, this.selectedGroupId, expenseId, 'PATCH', { expectedRevision: this.editing.entry.revision, ...content });
+        this.editedExpenseSaved = true;
+        this.storedContent = serialized;
+      } else if (!expenseId) {
         if (this.pendingUncertain && serialized !== this.pendingBody) { this.message.set('creationPendingChanged'); return; }
         if (serialized !== this.pendingBody) this.pendingKey = undefined;
         const idempotencyKey = this.pendingKey ?? crypto.randomUUID();
         this.pendingKey = idempotencyKey; this.pendingBody = serialized;
-        await this.service.create(this.user, this.selectedGroupId, { idempotencyKey, ...content });
+        expenseId = await this.service.create(this.user, this.selectedGroupId, { idempotencyKey, ...content });
+        this.createdExpenseId = expenseId;
+        this.storedContent = serialized;
         this.rememberSplit(result.splitMode);
+      }
+      if (this.receiptFile() && this.receiptService) {
+        await this.receiptService.upload(this.user, this.selectedGroupId, expenseId, this.receiptFile()!);
+        this.discardPendingReceipt();
+        const oldReceipts = this.receipts();
+        for (const receipt of oldReceipts) {
+          if (receipt.ownerId === this.user.uid || this.groups.find(group => group.id === requestGroup)?.ownerId === this.user.uid) {
+            try { await this.receiptService.remove(this.user, requestGroup, expenseId, receipt.id); }
+            catch { this.receiptError.set('receiptRemoveFailed'); }
+          }
+        }
       }
       if (this.selectedGroupId !== requestGroup || this.user?.uid !== requestUser || this.groupRequestId !== requestGeneration) return;
       this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;

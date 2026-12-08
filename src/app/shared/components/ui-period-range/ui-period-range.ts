@@ -1,10 +1,10 @@
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, effect, inject, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, effect, inject } from '@angular/core';
 import { language, locale } from '../../utils/i18n';
 import { TranslatePipe, TranslateService, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import { GalleryTranslateLoader } from '../../../gallery/gallery/gallery-translations';
 import { BrowserDateTimePipe } from '../../pipes/browser-date-time.pipe';
 import { BrowserDateTimeFormat, formatBrowserDateTime } from '../../utils/browser-date-time';
-import { localDateIso, selectedRange, selectionFromRange, type SelectionUnit } from './ui-period-range-model';
+import { type SelectionUnit, localDateIso, selectedRange, selectionFromRange } from './ui-period-range-model';
 
 export interface UiAppliedRange { readonly start: string; readonly end: string; readonly unit?: SelectionUnit; }
 

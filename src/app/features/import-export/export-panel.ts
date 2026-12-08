@@ -13,10 +13,10 @@ import { buildBackupPackageV1 } from './backup-package';
 import { encodeBackupZipV1, encodeBackupZipV2 } from './backup-zip';
 import { buildBackupPackageV2FromServerSnapshot } from './backup-package-v2';
 import { encodePortfolioBundle } from './backup-bundle';
-import { collectGroupExportV1, FirebaseExportReader } from './export-collector';
+import { FirebaseExportReader, collectGroupExportV1 } from './export-collector';
 import { serializeGroupLedgerCsvV1 } from './group-csv';
 import type { GroupExportV1 } from './export-v1';
-import { t, type MessageKey } from '../../shared/utils/i18n';
+import { type MessageKey, t } from '../../shared/utils/i18n';
 
 type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
 
@@ -46,10 +46,10 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
         }
         @if (kind === 'zip' || (kind === 'zip-v2' && includeReceipts)) { <p class="rounded-xl bg-pop-peach p-3 text-sm text-pop-text">{{ t('exportPrivate') }}</p> }
         @if (kind === 'zip-v2' && formatScope !== 'backup') { <p class="text-sm text-pop-muted">{{ t('exportV2Owner') }}</p> }
-        <app-ui-button variant="primary" class="ui-form-action" type="button"
+        <div class="ui-form-action"><app-ui-button variant="primary" [block]="true" type="button"
           [disabled]="busy() || !user?.emailVerified || (formatScope === 'backup' ? !backupGroups().length : !groupId || (kind === 'zip-v2' && !isOwner()))" (click)="download()">
           {{ busy() ? t('exportPreparing') : actionLabel || t('exportDownload') }}
-        </app-ui-button>
+        </app-ui-button></div>
         @if (message(); as key) { <app-ui-alert [variant]="key === 'exportReady' || key === 'backupReady' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert> }
       </div>
     </section>
