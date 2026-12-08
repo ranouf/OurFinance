@@ -13,12 +13,13 @@ test('account activity pages are scoped to one group and keep their cursor and a
   const calls: string[] = [];
   const repository: ActivityRepository = { history: async (_app, groupId, after, pageSize) => {
     calls.push(`${groupId}:${after?.id ?? ''}:${pageSize}`);
-    return page([row('event-1', { actorId: 'alice', action: 'expense_created', at: '2026-11-18' }),
+    return page([row('event-1', { actorId: 'alice', action: 'expense_created', expenseId: 'repas', at: '2026-11-18' }),
       row('event-2', { actorId: 'bob', action: 'settlement_created', at: '2026-11-17' })]);
   } };
   const result = await new ActivityService(app, repository).history('group-a', row('cursor', {}), 2);
   deepStrictEqual(result.entries.map(item => [item.id, item.actorId, item.action]),
     [['event-1', 'alice', 'expense_created'], ['event-2', 'bob', 'settlement_created']]);
+  deepStrictEqual(result.entries.map(item => item.expenseId), ['repas', undefined]);
   strictEqual(result.last?.id, 'event-2');
   strictEqual(result.hasMore, true);
   deepStrictEqual(calls, ['group-a:cursor:2']);

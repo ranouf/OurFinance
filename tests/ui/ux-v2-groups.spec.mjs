@@ -289,11 +289,14 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
   expect(auth.ok).toBe(true);
   const { localId } = await auth.json();
   const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents`;
-  const activities = ['expense_created', 'settlement_recorded', 'category_created'].map((action, index) => ({ action, id: `overview-${crypto.randomUUID()}`, at: new Date(Date.now() - index * 3600000).toISOString() }));
+  const activities = ['expense_created', 'expense_updated', 'settlement_recorded', 'category_created', 'comment_created', 'import_created']
+    .map((action, index) => ({ action, id: `overview-${crypto.randomUUID()}`, at: new Date(Date.now() - index * 3600000).toISOString(),
+      expenseId: ['expense_created', 'expense_updated', 'comment_created'].includes(action) ? 'repas' : undefined }));
   for (const activity of activities) {
     const response = await fetch(`${root}/groups/famille/activity/${activity.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
-      body: JSON.stringify({ fields: { actorId: { stringValue: localId }, action: { stringValue: activity.action }, at: { timestampValue: activity.at } } }),
+      body: JSON.stringify({ fields: { actorId: { stringValue: localId }, action: { stringValue: activity.action }, at: { timestampValue: activity.at },
+        ...(activity.expenseId ? { expenseId: { stringValue: activity.expenseId } } : {}) } }),
     });
     expect(response.ok).toBe(true);
   }
@@ -313,14 +316,25 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       if (id === 'overview') {
         await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
         await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
-        await expect.poll(() => detail.locator('app-activity-history li').count()).toBeGreaterThanOrEqual(3);
+        await expect(detail.locator('app-activity-history li')).toHaveCount(5);
+        await expect(detail.locator('app-activity-history').getByRole('button', { name: 'Afficher plus' })).toBeVisible();
       }
-      if (id === 'members') await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+      if (id === 'members') {
+        await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+        await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toHaveCount(0);
+      }
+      if (id === 'settings') await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toBeVisible();
       if (process.env.PR_UI_CAPTURE_DIR) {
         await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
         await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });
       }
     }
+    await selectGroupSection(page, 'Aperçu');
+    await detail.locator('app-activity-history').getByRole('button', { name: 'Afficher plus' }).click();
+    await expect(detail.locator('app-activity-history li')).toHaveCount(6);
+    await detail.locator('app-activity-history').getByRole('link', { name: /Dépense créée/ }).first().click();
+    await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
+    await expect(page.locator('#expense-repas details')).toHaveAttribute('open', '');
   } finally {
     for (const activity of activities) await fetch(`${root}/groups/famille/activity/${activity.id}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
   }
