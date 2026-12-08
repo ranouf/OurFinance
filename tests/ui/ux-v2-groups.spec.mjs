@@ -381,7 +381,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
           ]) {
             await menu.getByRole('button', { name: new RegExp(name) }).click();
             const sectionContent = section === 'currency'
-              ? detail.locator(content).or(detail.getByRole('alert').filter({ hasText: /devise|currency/i }))
+              ? detail.locator(content).or(detail.getByRole('status').filter({ hasText: /devise|currency/i }))
               : detail.locator(content);
             await expect(sectionContent.first()).toBeVisible();
             if (section === 'archive' && page.viewportSize().width < 640) {
@@ -407,7 +407,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
             await settingsTabs.filter({ hasText: name }).click();
             if (process.env.PR_UI_CAPTURE_DIR) await page.waitForTimeout(350);
             const sectionContent = section === 'currency'
-              ? detail.locator(content).or(detail.getByRole('alert').filter({ hasText: /devise|currency/i }))
+              ? detail.locator(content).or(detail.getByRole('status').filter({ hasText: /devise|currency/i }))
               : detail.locator(content);
             await expect(sectionContent.first()).toBeVisible();
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-desktop.png`), fullPage: true });
