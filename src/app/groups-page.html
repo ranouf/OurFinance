@@ -177,10 +177,6 @@
                                                                                                                                                                                                         [firebaseApp]="app.firebaseApp"
                                                                                                                                                                                                         [user]="user"
                                                                                                                                                                                                         [workerUrl]="app.workerUrl" /> } }
-              @else { <div class="mt-4 flex flex-wrap gap-2"><a class="rounded-xl bg-pop-lavender px-4 py-3 text-sm font-bold text-pop-primary-dark"
-                                                                routerLink="/expenses"
-                                                                [queryParams]="{ group: group.id }">{{ t('navExpenses') }}</a><a class="rounded-xl bg-pop-lavender px-4 py-3 text-sm font-bold text-pop-primary-dark"
-                                                                                                                                 routerLink="/balances">{{ t('settleAction') }}</a></div> }
               @if (app.firebaseApp && app.auth?.user(); as user) { <app-activity-history [groups]="[group]"
                                                                                          [preferredGroupId]="group.id"
                                                                                          [showGroupSelector]="false"

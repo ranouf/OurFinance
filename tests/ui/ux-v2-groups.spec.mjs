@@ -294,6 +294,10 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
   ]) {
     await selectGroupSection(page, name);
     await expect(detail.locator(content)).toBeVisible();
+    if (id === 'overview') {
+      await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
+      await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
+    }
     if (id === 'members') await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR) {
       await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
