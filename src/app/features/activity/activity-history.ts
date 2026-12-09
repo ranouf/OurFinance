@@ -3,7 +3,8 @@ import { DropdownComponent } from '../../shared/components/dropdown/dropdown.com
 import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
+import { UiActivityItem } from '../../shared/components/ui-activity-item/ui-activity-item';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -15,43 +16,37 @@ import { type MessageKey, locale, t } from '../../shared/utils/i18n';
 import { activityGroupForChange } from './activity-group';
 import { formatActivityDate } from './activity-date';
 
-const labels: Record<string, MessageKey> = {
-  expense_created: 'expenseCreated',
-  expense_updated: 'expenseUpdated',
-  expense_deleted: 'expenseDeleted',
-  settlement_recorded: 'settlementRecorded',
-  import_created: 'importCreated',
-  import_undone: 'importUndone',
-  category_created: 'categoryCreated',
-  category_updated: 'categoryUpdated',
-  category_archived: 'categoryArchived',
-  category_reactivated: 'categoryReactivated',
-  comment_created: 'commentCreated',
-};
-
 @Component({
   selector: 'app-activity-history',
-  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule],
+  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, UiActivityItem, FormsModule],
   template: `
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('groupActivity')">
-      <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
+    <div class="mt-6" [attr.aria-label]="t('groupActivity')">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
+        @if (canShowMore()) {
+          <app-ui-button variant="ghost"
+                         size="sm"
+                         type="button"
+                         [disabled]="busy()"
+                         (click)="showAll()">{{ t('viewAllActivity') }} →</app-ui-button>
+        }
+      </div>
       @if (showGroupSelector) { <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field> }
       @if (selectedGroupId) {
         @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingActivity') }}</app-ui-alert> }
         @if (entries().length) {
-          <ol class="mt-4 divide-y divide-slate-200">
-            @for (entry of entries(); track entry.id) {
-              <li class="py-3 text-sm">
-                <p class="font-medium">{{ label(entry.action) }}</p>
-                <p class="mt-1 text-slate-600">{{ actorLabel(entry.actorId) }} · {{ date(entry) }}</p>
-              </li>
+          <ol class="mt-4 divide-y divide-pop-border">
+            @for (entry of visibleEntries(); track entry.id) {
+              <li><app-ui-activity-item [entry]="entry"
+                                        [groupId]="selectedGroupId"
+                                        [actor]="actorLabel(entry.actorId)"
+                                        [date]="date(entry)" /></li>
             }
           </ol>
         } @else if (!busy() && !message()) { <p class="mt-4 text-sm text-slate-600">{{ t('noActivity') }}</p> }
-        @if (hasMore()) { <app-ui-button variant="secondary" class="mt-3" type="button" [disabled]="busy()" (click)="loadMore()">{{ t('showMore') }}</app-ui-button> }
       }
       @if (message(); as key) { <app-ui-alert variant="error" class="mt-4">{{ t(key) }}</app-ui-alert> }
-    </section>
+    </div>
   `,
 })
 export class ActivityHistory implements OnChanges {
@@ -66,6 +61,9 @@ export class ActivityHistory implements OnChanges {
   @Input() revision = 0;
   @Input() timeZone = 'UTC';
   readonly entries = signal<ActivityEntry[]>([]);
+  readonly visibleCount = signal(5);
+  readonly visibleEntries = computed(() => this.entries().slice(0, this.visibleCount()));
+  readonly canShowMore = computed(() => this.entries().length > this.visibleCount() || this.hasMore());
   readonly memberNames = signal<Record<string, string>>({});
   readonly t = t;
   readonly hasMore = signal(false);
@@ -85,18 +83,23 @@ export class ActivityHistory implements OnChanges {
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
   }
-  label(action: string): string { return t(labels[action] ?? 'activityRecorded'); }
   onGroupChange(): void { this.groupChange.emit(this.selectedGroupId); void this.refresh(); }
   actorLabel(userId: string): string { return userId === this.user?.uid ? t('me') : this.memberNames()[userId] || t('otherMember'); }
   date(entry: ActivityEntry): string { return formatActivityDate(entry.at.toDate(), locale(), this.timeZone); }
   async refresh(): Promise<void> {
     this.entries.set([]);
+    this.visibleCount.set(5);
     this.memberNames.set({});
     this.last = undefined;
     this.hasMore.set(false);
     await this.load();
   }
   async loadMore(): Promise<void> { await this.load(); }
+  async showAll(): Promise<void> {
+    const groupId = this.selectedGroupId;
+    this.visibleCount.set(Number.MAX_SAFE_INTEGER);
+    while (this.hasMore() && !this.message() && groupId === this.selectedGroupId) await this.loadMore();
+  }
   private async load(): Promise<void> {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;

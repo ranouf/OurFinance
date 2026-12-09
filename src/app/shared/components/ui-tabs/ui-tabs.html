@@ -1,15 +1,27 @@
-<div class="flex flex-wrap gap-1 rounded-xl bg-pop-lavender/70 p-1"
-     role="tablist">
+<div class="relative flex flex-nowrap overflow-x-auto border-b border-pop-border"
+     role="tablist"
+     [attr.aria-label]="ariaLabel || null">
   @for (tab of tabs; track tab.value; let index = $index) {
     <button type="button"
             role="tab"
-            class="min-h-11 whitespace-nowrap rounded-lg px-2 text-[10px] font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary-dark"
-            [class.bg-pop-primary]="active === tab.value"
-            [class.text-white]="active === tab.value"
-            [class.bg-white]="active !== tab.value"
+            class="min-h-11 whitespace-nowrap border-b-[3px] px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-pop-primary-dark sm:text-sm"
+            [class.flex-1]="tabs.length <= 4"
+            [class.shrink-0]="tabs.length > 4"
+            [id]="idPrefix ? idPrefix + tab.value : null"
+            [attr.aria-controls]="panelId || null"
+            [class.border-pop-primary]="tabs.length > 4 && active === tab.value"
+            [class.text-pop-primary-dark]="active === tab.value"
+            [class.border-transparent]="tabs.length <= 4 || active !== tab.value"
+            [class.text-pop-text]="active !== tab.value"
             [attr.aria-selected]="active === tab.value"
             [tabIndex]="active === tab.value ? 0 : -1"
             (click)="select(tab.value)"
             (keydown)="onKeydown($event, index)">{{ tab.label }}</button>
+  }
+  @if (tabs.length && tabs.length <= 4) {
+    <span class="pointer-events-none absolute bottom-0 left-0 h-[3px] bg-pop-primary motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out"
+          [style.width.%]="100 / tabs.length"
+          [style.transform]="'translateX(' + activeIndex() * 100 + '%)'"
+          aria-hidden="true"></span>
   }
 </div>

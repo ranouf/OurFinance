@@ -329,11 +329,37 @@
                            icon="plane"
                            iconTone="sky" /></div>
     </section>
+    <section class="gallery-panel"><h3 class="text-sm">{{ t('recentActivity') }}</h3>
+      <div class="mt-2 divide-y divide-pop-border">
+        @for (entry of activityExamples; track entry.id) {
+          <app-ui-activity-item [entry]="entry"
+                                groupId="famille"
+                                [actor]="t('me')"
+                                [date]="demoDate(0)" />
+        }
+      </div>
+    </section>
     <section class="gallery-panel"><h3 class="text-sm">{{ ('gallery.pattern.expenseList' | translate) }}</h3>
-      <div class="mt-2 divide-y divide-pop-border text-xs"><div class="flex items-center gap-2 py-1.5"><app-ui-icon-badge name="utensils"
-                                                                                                                          tone="coral" /><span class="min-w-0 flex-1"><strong class="block truncate">{{ ('gallery.kit.restaurant' | translate) }}</strong><small>{{ demoDate(12) }}</small></span><strong>{{ demoAmount(4800) }}</strong></div><div class="flex items-center gap-2 py-1.5"><app-ui-icon-badge name="shopping-cart"
-                                                                                                                                                                                                                                                                                                                                                                                                              tone="mint" /><span class="min-w-0 flex-1"><strong class="block truncate">{{ ('gallery.kit.groceries' | translate) }}</strong><small>{{ demoDate(10) }}</small></span><strong>{{ demoAmount(12675) }}</strong></div><div class="flex items-center gap-2 py-1.5"><app-ui-icon-badge name="tram-front"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 tone="sky" /><span class="min-w-0 flex-1"><strong class="block truncate">{{ ('gallery.kit.transport' | translate) }}</strong><small>{{ demoDate(8) }}</small></span><strong>{{ demoAmount(1250) }}</strong></div></div>
+      <div class="mt-2 divide-y divide-pop-border">
+        <app-ui-list-item [title]="('gallery.kit.restaurant' | translate)"
+                          [detail]="demoDate(12)"
+                          [amount]="demoAmount(4800)"
+                          badgeName="utensils"
+                          badgeTone="coral"
+                          variant="expense" />
+        <app-ui-list-item [title]="('gallery.kit.groceries' | translate)"
+                          [detail]="demoDate(10)"
+                          [amount]="demoAmount(12675)"
+                          badgeName="shopping-cart"
+                          badgeTone="mint"
+                          variant="expense" />
+        <app-ui-list-item [title]="('gallery.kit.transport' | translate)"
+                          [detail]="demoDate(8)"
+                          [amount]="demoAmount(1250)"
+                          badgeName="tram-front"
+                          badgeTone="sky"
+                          variant="expense" />
+      </div>
     </section>
     <section class="gallery-panel"><h3 class="text-sm">{{ ('gallery.pattern.table' | translate) }}</h3><div class="mt-2"><app-ui-table [caption]="('gallery.pattern.table' | translate)"
                                                                                                                                        [columns]="[{ key: 'date', label: ('gallery.pattern.date' | translate), width: '19%' }, { key: 'label', label: ('gallery.pattern.label' | translate), width: '31%' }, { key: 'category', label: ('gallery.pattern.category' | translate), width: '24%' }, { key: 'amount', label: ('gallery.pattern.amount' | translate), numeric: true, width: '26%' }]"

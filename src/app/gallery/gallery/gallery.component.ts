@@ -2,6 +2,8 @@ import { Component, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Timestamp } from 'firebase/firestore';
+import type { ActivityEntry } from '../../core/firebase/activity-service';
 import { CalendarComponent } from '../../shared/components/calendar/calendar.component';
 import { CheckboxComponent } from '../../shared/components/checkbox/checkbox.component';
 import { ControlErrorsComponent } from '../../shared/components/control-errors/control-errors.component';
@@ -16,6 +18,7 @@ import { RadioGroupComponent } from '../../shared/components/radio-group/radio-g
 import { TextareaComponent } from '../../shared/components/textarea/textarea.component';
 import { ToggleComponent } from '../../shared/components/toggle/toggle.component';
 import { UiAccordion } from '../../shared/components/ui-accordion/ui-accordion';
+import { UiActivityItem } from '../../shared/components/ui-activity-item/ui-activity-item';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import {
   UiAutocomplete,
@@ -31,7 +34,7 @@ import { UiDialog } from '../../shared/components/ui-dialog/ui-dialog';
 import { UiDonutChart } from '../../shared/components/ui-donut-chart/ui-donut-chart';
 import { UiEmptyState } from '../../shared/components/ui-empty-state/ui-empty-state';
 import { UiGroupCard } from '../../shared/components/ui-group-card/ui-group-card';
-import { UiIconBadge } from '../../shared/components/ui-icon-badge/ui-icon-badge';
+import { UiListItem } from '../../shared/components/ui-list-item/ui-list-item';
 import { UiPagination } from '../../shared/components/ui-pagination/ui-pagination';
 import {
   type UiAppliedRange,
@@ -67,6 +70,7 @@ import { galleryAmount, galleryDate } from './gallery-format';
     TextareaComponent,
     ToggleComponent,
     UiAccordion,
+    UiActivityItem,
     UiAlert,
     UiAutocomplete,
     UiAvatarStack,
@@ -79,7 +83,7 @@ import { galleryAmount, galleryDate } from './gallery-format';
     UiDonutChart,
     UiEmptyState,
     UiGroupCard,
-    UiIconBadge,
+    UiListItem,
     UiPagination,
     UiProgressBar,
     UiQuickAction,
@@ -96,6 +100,16 @@ import { galleryAmount, galleryDate } from './gallery-format';
 })
 export class GalleryComponent {
   readonly t = t;
+  readonly activityExamples: readonly ActivityEntry[] = [
+    {
+      id: 'example-expense',
+      actorId: 'me',
+      action: 'expense_created',
+      expenseId: 'repas',
+      at: Timestamp.now(),
+    },
+    { id: 'example-settlement', actorId: 'me', action: 'settlement_recorded', at: Timestamp.now() },
+  ];
   @ViewChild('searchDemo') searchDemo?: UiAutocomplete;
   readonly searchDemoStates = ['closed', 'focused', 'typing', 'empty', 'partial', 'all'] as const;
   searchDemoState: (typeof this.searchDemoStates)[number] | 'custom' = 'closed';

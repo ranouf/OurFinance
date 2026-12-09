@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { UiIconBadge, type UiIconTone } from '../ui-icon-badge/ui-icon-badge';
 
 export interface UiListItemPart {
@@ -10,7 +11,7 @@ export interface UiListItemPart {
 @Component({
   selector: 'app-ui-list-item',
   host: { class: 'block min-w-0 w-full' },
-  imports: [UiIconBadge],
+  imports: [LucideDynamicIcon, UiIconBadge],
   templateUrl: './ui-list-item.html',
 })
 export class UiListItem {

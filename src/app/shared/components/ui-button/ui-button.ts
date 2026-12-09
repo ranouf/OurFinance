@@ -14,7 +14,11 @@ export type UiButtonVariant = (typeof uiButtonVariants)[number];
 @Component({
   imports: [LucideDynamicIcon],
   selector: 'app-ui-button',
-  host: { class: 'inline-flex align-middle', '[class.w-full]': 'block' },
+  host: {
+    class: 'inline-flex align-middle',
+    '[class.w-full]': 'block',
+    '[class.max-sm:w-full]': 'mobileBlock',
+  },
   templateUrl: './ui-button.html',
 })
 export class UiButton {
@@ -24,5 +28,7 @@ export class UiButton {
   @Input() disabled = false;
   @Input() loading = false;
   @Input() block = false;
-  @Input() icon: 'plus' | undefined;
+  @Input() mobileBlock = false;
+  @Input() icon: 'plus' | 'qr-code' | 'user-round-plus' | 'archive' | undefined;
+  @Input() ariaLabel = '';
 }

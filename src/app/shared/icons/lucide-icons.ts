@@ -1,4 +1,6 @@
 import {
+  LucideArchive,
+  LucideArrowLeft,
   LucideBookOpen,
   LucideBriefcaseBusiness,
   LucideCalendarDays,
@@ -8,6 +10,7 @@ import {
   LucideChevronRight,
   LucideClipboardList,
   LucideClock3,
+  LucideCoins,
   LucideEye,
   LucideEyeOff,
   LucideGift,
@@ -45,6 +48,8 @@ import {
 
 export const provideOurFinanceIcons = () =>
   provideLucideIcons(
+    LucideArchive,
+    LucideArrowLeft,
     LucideBookOpen,
     LucideBriefcaseBusiness,
     LucideCalendarDays,
@@ -54,6 +59,7 @@ export const provideOurFinanceIcons = () =>
     LucideChevronRight,
     LucideClipboardList,
     LucideClock3,
+    LucideCoins,
     LucideEye,
     LucideEyeOff,
     LucideGift,

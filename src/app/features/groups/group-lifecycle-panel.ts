@@ -1,6 +1,7 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiListItem } from '../../shared/components/ui-list-item/ui-list-item';
+import { UiSection } from '../../shared/components/ui-section/ui-section';
 import { Component, EventEmitter, Input, OnChanges, Output, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { FirebaseApp } from 'firebase/app';
@@ -13,7 +14,7 @@ import { groupLifecycleText } from './group-lifecycle-text';
 
 @Component({
   selector: 'app-group-lifecycle-panel',
-  imports: [UiAlert, UiButton, UiListItem, RouterLink],
+  imports: [UiAlert, UiButton, UiListItem, UiSection, RouterLink],
   templateUrl: './group-lifecycle-panel.html',
 })
 export class GroupLifecyclePanel implements OnChanges {
@@ -21,7 +22,10 @@ export class GroupLifecyclePanel implements OnChanges {
   @Input({ required: true }) user!: User;
   @Input({ required: true }) firebaseApp!: FirebaseApp;
   @Input({ required: true }) workerUrl = '';
+  @Input() inviteLabel = '';
+  @Input() mode: 'members' | 'archive' = 'members';
   @Output() readonly changed = new EventEmitter<void>();
+  @Output() readonly invite = new EventEmitter<void>();
   readonly text = computed(() => groupLifecycleText[language()]);
   readonly members = signal<GroupMember[]>([]);
   readonly names = signal<Record<string, string>>({});
@@ -32,8 +36,11 @@ export class GroupLifecyclePanel implements OnChanges {
   readonly pending = signal<{ kind: 'archive' } | { kind: 'revoke'; memberId: string } | null>(null);
   private requestId = 0;
 
-  ngOnChanges(): void { this.pending.set(null); this.message.set(''); void this.load(); }
-  activeMembers(): GroupMember[] { return this.members().filter(member => member.status === 'active'); }
+  ngOnChanges(): void { this.pending.set(null); this.message.set(''); if (this.mode === 'members') void this.load(); }
+  activeMembers(): GroupMember[] {
+    const active = this.members().filter(member => member.status === 'active');
+    return [...active.filter(member => member.role === 'owner'), ...active.filter(member => member.role !== 'owner')];
+  }
   canManage(): boolean { return this.group.status === 'active' && this.group.ownerId === this.user.uid; }
   label(member: GroupMember): string { return member.userId === this.user.uid ? this.text().you : this.names()[member.userId] || `${this.text().member} ${member.userId.slice(0, 8)}`; }
   initial(member: GroupMember): string {

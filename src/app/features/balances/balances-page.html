@@ -22,6 +22,7 @@
                                (repayRequested)="selectDebt($event)">
             @if (app.workerUrl) { <div class="balance-history"><app-settlement-history [groups]="app.groups()"
                                                                                        [preferredGroupId]="app.selectedGroupId()"
+                                                                                       [targetSettlementId]="targetSettlementId()"
                                                                                        [memberNames]="app.dashboardMemberNames()"
                                                                                        [user]="user"
                                                                                        [firebaseApp]="app.firebaseApp"

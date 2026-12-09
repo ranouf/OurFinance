@@ -17,14 +17,14 @@ import { qrInvitationText } from './qr-invitation-text';
   selector: 'app-qr-invitation-panel',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, InviteQrCode],
   template: `
-    <section [class]="dialogContent ? 'mt-3' : 'mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7'" [attr.aria-label]="text().heading">
-      @if (!dialogContent) { <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2> }
+    <section [class]="dialogContent || autoCreate ? 'mt-3' : 'mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7'" [attr.aria-label]="text().heading">
+      @if (!dialogContent && !autoCreate) { <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2> }
       <p class="mt-2 text-sm text-pop-muted">{{ dialogContent ? text().compactIntro : text().intro }}</p>
       @if (ownedGroups().length) {
-        <form class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" (ngSubmit)="!dialogContent && create()">
-          <app-field class="block" controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
+        <form [class]="dialogContent || autoCreate ? 'mt-5 grid grid-cols-1 gap-3' : 'mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2'" (ngSubmit)="!dialogContent && !autoCreate && create()">
+          <app-field controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
           @if (!dialogContent) { <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p> }
-          @if (!dialogContent) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
+          @if (!dialogContent && !autoCreate) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
           @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert> }
         </form>
         @if (created(); as invite) {
@@ -43,10 +43,10 @@ import { qrInvitationText } from './qr-invitation-text';
               <div class="mt-4 text-center"><p class="text-sm font-bold">{{ text().shortCode }}</p><div class="mt-2 flex items-center justify-center gap-2"><strong class="rounded-xl bg-white px-3 py-2 font-mono text-lg tracking-[0.12em]" data-testid="invitation-short-code">{{ invite.code }}</strong><button class="min-h-11 rounded-xl bg-pop-primary px-3 py-2 font-bold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button></div></div>
             }
             @if (shareMessage()) { <p class="mt-2 text-center text-sm" role="status">{{ shareMessage() }}</p> }
-            @if (!dialogContent) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="created.set(null)">{{ text().close }}</app-ui-button> }
+            @if (!dialogContent && !autoCreate) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="created.set(null)">{{ text().close }}</app-ui-button> }
           </div>
         }
-        @if (selectedGroupId && !dialogContent) {
+        @if (selectedGroupId && !dialogContent && !autoCreate) {
           <div class="mt-6 border-t border-pop-border pt-4">
             <h3 class="font-extrabold">{{ text().current }}</h3>
             @if (loading()) { <app-ui-alert variant="info" class="mt-2">{{ text().loading }}</app-ui-alert> }
@@ -74,6 +74,7 @@ export class QrInvitationPanel implements OnChanges {
   @Input({ required: true }) workerUrl = '';
   @Input() preferredGroupId = '';
   @Input() dialogContent = false;
+  @Input() autoCreate = false;
   readonly text = computed(() => qrInvitationText[language()]);
   readonly busy = signal(false);
   readonly loading = signal(false);
@@ -98,7 +99,7 @@ export class QrInvitationPanel implements OnChanges {
   ownedGroups(): Group[] { return this.groups.filter(group => group.ownerId === this.user?.uid && group.status === 'active'); }
   formatDate(value: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
   status(value: string): string { return value === 'active' ? this.text().pending : this.text()[value as 'accepted' | 'revoked' | 'expired'] ?? value; }
-  onGroupChanged(): void { this.messageKey.set(null); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); if (this.dialogContent) void this.create(); else void this.loadMore(); }
+  onGroupChanged(): void { this.messageKey.set(null); this.shareMessage.set(''); this.created.set(null); this.entries.set([]); this.nextPageToken.set(null); if (this.dialogContent || this.autoCreate) void this.create(); else void this.loadMore(); }
 
   async create(): Promise<void> {
     if (!this.user || !this.selectedGroupId) return;
@@ -109,12 +110,12 @@ export class QrInvitationPanel implements OnChanges {
       const invite = await this.service().create(this.user, groupId);
       if (this.selectedGroupId === groupId) {
         this.created.set(invite);
-        if (!this.dialogContent) await this.loadMore(true);
+        if (!this.dialogContent && !this.autoCreate) await this.loadMore(true);
       }
     } catch { if (this.selectedGroupId === groupId) this.messageKey.set('createFailed'); }
     finally {
       this.busy.set(false);
-      if (this.pendingGroupCreate || (this.dialogContent && this.selectedGroupId !== groupId)) {
+      if (this.pendingGroupCreate || ((this.dialogContent || this.autoCreate) && this.selectedGroupId !== groupId)) {
         this.pendingGroupCreate = false;
         void this.create();
       }
@@ -124,11 +125,19 @@ export class QrInvitationPanel implements OnChanges {
   async shareCode(code: string): Promise<void> {
     const url = codeInviteUrl(window.location.origin, code);
     const message = this.text().shareMessage.replace('{url}', url);
+    this.shareMessage.set('');
     try {
-      if (navigator.share) await navigator.share({ text: message, url });
-      else await navigator.clipboard.writeText(message);
-      this.shareMessage.set(this.text().copied);
-    } catch { this.shareMessage.set(this.text().copyFailed); }
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ text: message, url });
+        this.shareMessage.set(this.text().shared);
+      } else {
+        await navigator.clipboard.writeText(message);
+        this.shareMessage.set(this.text().copied);
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.shareMessage.set(this.text().copyFailed);
+    }
   }
 
   async loadMore(reset = false): Promise<void> {

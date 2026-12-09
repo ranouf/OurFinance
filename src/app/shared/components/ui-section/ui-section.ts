@@ -7,7 +7,7 @@ import { Component, Input } from '@angular/core';
 export class UiSection {
   @Input({ required: true }) title = '';
   @Input() description = '';
-  @Input() variant: 'surface' | 'subtle' = 'surface';
+  @Input() variant: 'surface' | 'subtle' | 'embedded' = 'surface';
   @Input() accent: 'none' | 'violet' | 'yellow' = 'none';
   @Input() size: 'regular' | 'large' = 'regular';
   @Input() contentGap: 'standard' | 'none' = 'standard';

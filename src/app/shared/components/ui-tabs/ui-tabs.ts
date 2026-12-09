@@ -6,7 +6,12 @@ export interface UiTab { readonly value: string; readonly label: string; }
 export class UiTabs {
   @Input() tabs: readonly UiTab[] = [];
   @Input() active = '';
+  @Input() ariaLabel = '';
+  @Input() idPrefix = '';
+  @Input() panelId = '';
   @Output() activeChange = new EventEmitter<string>();
+
+  activeIndex(): number { return Math.max(0, this.tabs.findIndex(tab => tab.value === this.active)); }
 
   select(value: string): void { this.active = value; this.activeChange.emit(value); }
 

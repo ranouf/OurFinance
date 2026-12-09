@@ -6,6 +6,9 @@ export interface ActivityEntry {
   readonly actorId: string;
   readonly action: string;
   readonly at: Timestamp;
+  readonly expenseId?: string;
+  readonly settlementId?: string;
+  readonly categoryId?: string;
 }
 
 export interface ActivityRepository {
@@ -26,7 +29,10 @@ export class ActivityService {
       throw new Error('Page d’activité invalide');
     const snapshot = await this.repository.history(this.app, groupId, after, pageSize);
     return {
-      entries: snapshot.docs.map(item => ({ id: item.id, actorId: String(item.data()['actorId']), action: String(item.data()['action']), at: item.data()['at'] as Timestamp })),
+      entries: snapshot.docs.map(item => ({ id: item.id, actorId: String(item.data()['actorId']), action: String(item.data()['action']), at: item.data()['at'] as Timestamp,
+        expenseId: typeof item.data()['expenseId'] === 'string' ? item.data()['expenseId'] as string : undefined,
+        settlementId: typeof item.data()['settlementId'] === 'string' ? item.data()['settlementId'] as string : undefined,
+        categoryId: typeof item.data()['categoryId'] === 'string' ? item.data()['categoryId'] as string : undefined })),
       last: snapshot.docs.at(-1),
       hasMore: snapshot.size === pageSize,
     };

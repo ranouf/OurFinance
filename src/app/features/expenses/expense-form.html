@@ -61,7 +61,17 @@
                                                                                                                                                                                     aria-hidden="true"
                                                                                                                                                                                     stroke-linecap="round"
                                                                                                                                                                                     stroke-linejoin="round"></svg></button></div>
-              <ul class="divide-y divide-pop-border">@for (row of draft.rows; track row.userId) { @if (row.selected) { <li class="flex min-h-14 items-center gap-2 py-2 text-sm"><span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-pop-lavender font-extrabold text-pop-primary-dark">{{ memberInitials(row.userId) }}</span><strong class="min-w-0 flex-1 truncate">{{ memberLabel(row.userId) }}</strong><span class="font-bold">{{ summaryInput(row.userId) || (draft.kind === 'equal' ? text('equal') : '—') }}</span>@if (summaryAmount(row.userId) === '—') { <strong class="min-w-20 text-right text-pop-muted">—</strong> } @else { <strong class="min-w-20 text-right text-emerald-700">{{ summaryAmount(row.userId) }}</strong> }</li> } }</ul>
+<ul class="divide-y divide-pop-border">
+                  @for (row of draft.rows; track row.userId) {
+                    @if (row.selected) {
+                      <li appUiAllocationRow
+                          [initials]="memberInitials(row.userId)"
+                          [name]="memberLabel(row.userId)"
+                          [share]="summaryInput(row.userId) || (draft.kind === 'equal' ? text('equal') : '—')"
+                          [amount]="summaryAmount(row.userId)"></li>
+                    }
+                  }
+                </ul>
               @if (!draft.rows.some(row => row.selected)) { <p class="py-3 text-sm text-pop-muted">{{ text('chooseActiveMembers') }}</p> }
             } @else if (mobileStep() === 'participants') {
               <p class="mb-4 text-sm text-pop-muted">{{ text('participantsHelp') }}</p>
@@ -247,9 +257,17 @@
                                                                                                                                             class="flex size-10 items-center justify-center rounded-xl bg-pop-lavender text-pop-primary-dark"
                                                                                                                                             [attr.aria-label]="text('editParticipants')"
                                                                                                                                             (click)="openDesktopParticipants()">✎</button></div>
-                <ul class="divide-y divide-pop-border text-sm">@for (row of draft.rows; track row.userId) { @if (row.selected) { <li class="flex min-h-11 items-center gap-2 py-2"><span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-pop-lavender font-bold text-pop-primary-dark">{{ memberInitials(row.userId) }}</span><strong class="min-w-0 flex-1 truncate">{{ memberLabel(row.userId) }}</strong><span class="font-bold">{{ summaryInput(row.userId) || (draft.kind === 'equal' ? text('equal') : '—') }}</span><strong class="min-w-20 text-right"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           [class.text-pop-muted]="summaryAmount(row.userId) === '—'"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           [class.text-emerald-700]="summaryAmount(row.userId) !== '—'">{{ summaryAmount(row.userId) === '—' ? '—' : summaryAmount(row.userId) }}</strong></li> } }</ul>
+<ul class="divide-y divide-pop-border">
+                  @for (row of draft.rows; track row.userId) {
+                    @if (row.selected) {
+                      <li appUiAllocationRow
+                          [initials]="memberInitials(row.userId)"
+                          [name]="memberLabel(row.userId)"
+                          [share]="summaryInput(row.userId) || (draft.kind === 'equal' ? text('equal') : '—')"
+                          [amount]="summaryAmount(row.userId)"></li>
+                    }
+                  }
+                </ul>
                 <button type="button"
                         class="mt-3 flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-bold text-pop-primary-dark"
                         (click)="openDesktopSplit()"><span class="flex items-center gap-2"><span aria-hidden="true">⇄</span>{{ text('changeSplit') }}</span><span aria-hidden="true">›</span></button>

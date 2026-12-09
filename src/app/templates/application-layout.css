@@ -80,7 +80,7 @@
 .pop-group-picker {
   min-width: 0;
   width: 100%;
-  max-width: 13rem;
+  max-width: 16rem;
 }
 @media (min-width: 1280px) {
   .dashboard-shell-header {
