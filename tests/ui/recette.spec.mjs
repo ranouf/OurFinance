@@ -247,7 +247,6 @@ test('S2 · refuser le remboursement de zéro et identifier le champ en erreur',
 test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  if (page.viewportSize().width < 1024) await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette', visible: true }).first().click();
   if (page.viewportSize().width < 1024) await page.getByRole('tab', { name: 'Catégories' }).click();
   else await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Catégories' }).click();
   const panel = page.locator('app-category-manager');

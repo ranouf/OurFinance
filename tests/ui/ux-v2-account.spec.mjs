@@ -202,7 +202,6 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
   await login(page);
   await page.goto('/account#activity');
   await expect(page).toHaveURL(/\/groups$/);
-  if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[id^="group-card-"]').first().click();
   await expect(page.locator('app-activity-history')).toBeVisible();
   await page.goto('/account#import-expenses');
   await expect(page).toHaveURL(/\/account\/data\?view=import$/);

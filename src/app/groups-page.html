@@ -4,10 +4,12 @@
                         [desktopWidth]="2172"
                         [desktopHeight]="724"
                         [mobileOnlyCopy]="true"
-                        [hideBannerOnMobile]="showDetail()">
-  <header pageHeading class="hidden items-start justify-between gap-4 lg:flex">
+                        [hideBannerOnMobile]="showDetail()"
+                        [headingPlacement]="showDetail() ? 'large' : 'both'">
+  <header pageHeading
+          class="flex items-start justify-between gap-4">
     <div><h1 class="text-3xl font-black text-pop-text">{{ t('myGroups') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
-    <div class="flex shrink-0 items-center gap-3">
+    <div class="hidden shrink-0 items-center gap-3 lg:flex">
       <app-ui-button variant="outline"
                      icon="qr-code"
                      type="button"
@@ -18,7 +20,8 @@
                      (click)="openCreate()">{{ ux().create }}</app-ui-button>
     </div>
   </header>
-  <div bannerCopy class="lg:hidden">
+  <div bannerCopy
+       class="lg:hidden">
       <h2 class="text-lg font-black leading-tight max-[359px]:text-[15px] max-[359px]:leading-[1.05] sm:text-3xl">{{ ux().hero }}</h2><p class="mt-2 text-[11px] leading-tight max-[359px]:mt-1 max-[359px]:text-[10px] max-[359px]:leading-[1.15] sm:text-base">{{ ux().heroHelp }}</p>
   </div>
   <div class="space-y-5 pb-20 lg:pb-0">
@@ -51,7 +54,7 @@
     }
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
       <section class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm"
-               [class.max-lg:hidden]="showDetail()"
+               [class.max-lg:hidden]="!!activeGroups().length && (detailOpen() || (!groupSearch() && !memberSearchMode()))"
                [class.lg:hidden]="!groupSearch()"
                [attr.aria-label]="t('myGroups')">
         <h2 class="mb-4 text-xl font-black">{{ ux().list }}</h2>
@@ -118,9 +121,9 @@
                  class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm sm:p-6"
                  [class.max-lg:hidden]="!detailOpen()"
                  [attr.aria-label]="group.name">
-          <div class="mb-4 lg:hidden"><app-ui-button variant="ghost"
-                                                     type="button"
-                                                     (click)="closeDetail()">← {{ ux().back }}</app-ui-button></div>
+          @if (groupSearch() || memberSearchMode()) { <div class="mb-4 lg:hidden"><app-ui-button variant="ghost"
+                                                                                                 type="button"
+                                                                                                 (click)="closeDetail()">← {{ ux().back }}</app-ui-button></div> }
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-2xl font-black sm:text-3xl">{{ group.name }}</h2>@if (group.description) { <p class="mt-1 text-sm text-pop-muted">{{ group.description }}</p> }</div>
             <span class="shrink-0 whitespace-nowrap rounded-full bg-pop-lavender px-2 py-2 text-xs font-black text-pop-primary-dark sm:px-3 sm:text-sm">{{ group.currency }} · {{ group.status === 'archived' ? ux().archived : ux().active }}</span>
