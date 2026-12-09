@@ -1,12 +1,18 @@
 import { test, expect, login } from './fixtures.mjs';
+import { join } from 'node:path';
 
-test('la carte Mes groupes ouvre le détail du groupe', async ({ page }) => {
+test('les lignes de groupe sont dans le sélecteur, pas dans Accueil', async ({ page }) => {
   await login(page);
-  await expect(page.locator('app-ui-group-card:visible app-ui-list-item').first()).toBeVisible();
-  await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
-  await expect(page).toHaveURL(/\/groups\?group=famille&view=detail/);
+  await expect(page.locator('main app-ui-group-card')).toHaveCount(0);
+  await page.locator('#header-group').click();
+  const options = page.locator('#header-group-listbox');
+  await expect(options.locator('app-ui-group-card')).toHaveCount(2);
+  if (process.env.BANNER_AUDIT_DIR) await page.screenshot({ path: join(process.env.BANNER_AUDIT_DIR, `group-selector-${page.viewportSize()?.width < 640 ? 'mobile' : 'desktop'}.png`) });
+  await options.getByRole('option', { name: /Voyage recette/ }).click();
+  await expect(page.locator('#header-group')).toContainText('Voyage recette · EUR');
+  await page.goto('/groups');
   await expect(page.locator('#group-detail')).toBeVisible();
-  await expect(page.locator('#group-detail')).toContainText('Famille recette');
+  await expect(page.locator('#group-detail')).toContainText('Voyage recette');
 });
 
 test('le sélecteur générique change de groupe dans l’en-tête', async ({ page }) => {

@@ -69,15 +69,17 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   await page.screenshot({ path: testInfo.outputPath('dashboard-search.png'), fullPage: true });
 });
 
-test('D1 mobile · bannière compacte et accès au détail du groupe par carte', async ({ page }) => {
+test('D1 mobile · bannière compacte et accès au détail du groupe par le sélecteur', async ({ page }) => {
   test.skip(page.viewportSize()?.width >= 640, 'Composition mobile uniquement');
   await login(page);
   const hero = page.locator('.dashboard-mobile-hero');
   await expect(hero).toBeVisible();
   const box = await hero.boundingBox();
   expect(box.width / box.height).toBeGreaterThan(2);
-  await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).click();
-  await expect(page).toHaveURL(/\/groups\?group=voyage&view=detail/);
+  await expect(page.locator('main app-ui-group-card')).toHaveCount(0);
+  await page.locator('#header-group').click();
+  await page.locator('#header-group-listbox').getByRole('option', { name: /Voyage recette/ }).click();
+  await page.goto('/groups');
   await expect(page.locator('#group-detail')).toContainText('Voyage recette');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });

@@ -53,8 +53,18 @@
                 [attr.aria-selected]="option.value === value"
                 [disabled]="option.disabled"
                 class="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary disabled:opacity-45"
+                [class.p-0]="!!option.detail"
                 [class.bg-pop-lavender]="option.value === value || index === activeIndex()"
                 (click)="choose(option)">
+          @if (option.detail) {
+            <app-ui-group-card [name]="option.cardTitle || option.label"
+                               [detail]="option.detail"
+                               [amount]="option.amount || ''"
+                               [amountTone]="option.amountTone || 'neutral'"
+                               [icon]="option.iconName || 'house'"
+                               [iconTone]="option.tone || 'violet'"
+                               [selected]="option.value === value" />
+          } @else {
           @if (option.iconName) { <app-ui-icon-badge [name]="option.iconName"
                                                      [tone]="option.tone || 'violet'" /> }
           @else if (option.swatch; as swatch) { <span aria-hidden="true"
@@ -67,6 +77,7 @@
                                            alt="" /> }
           <span class="min-w-0 flex-1 font-semibold">{{ option.label }}</span>@if (option.value === value) { <span class="text-pop-primary"
                                                                                                                    aria-hidden="true">✓</span> }
+          }
         </button>
       }
       </div>

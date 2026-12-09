@@ -2,6 +2,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, booleanAttribute, forwardRef, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UiIconBadge, type UiIconTone } from '../ui-icon-badge/ui-icon-badge';
+import { UiGroupCard } from '../ui-group-card/ui-group-card';
 
 export interface DropdownOption {
   readonly value: string;
@@ -12,12 +13,16 @@ export interface DropdownOption {
   readonly tone?: UiIconTone;
   readonly flag?: string;
   readonly disabled?: boolean;
+  readonly detail?: string;
+  readonly cardTitle?: string;
+  readonly amount?: string;
+  readonly amountTone?: 'positive' | 'negative' | 'neutral';
 }
 
 @Component({
   selector: 'app-dropdown',
   host: { class: 'block' },
-  imports: [LucideDynamicIcon, UiIconBadge],
+  imports: [LucideDynamicIcon, UiIconBadge, UiGroupCard],
   templateUrl: './dropdown.component.html',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DropdownComponent), multi: true }],
 })

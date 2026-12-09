@@ -36,7 +36,7 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
 import { AuthPageTemplate } from './templates/auth-page-template';
 
 @Component({
-  imports: [LucideDynamicIcon, UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate],
+  imports: [LucideDynamicIcon, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate],
   template: `
     <app-auth-page-template [showBanner]="false">
     <div class="dashboard-page relative">
@@ -79,9 +79,6 @@ import { AuthPageTemplate } from './templates/auth-page-template';
           <a class="dashboard-action dashboard-action-lavender hidden sm:flex" routerLink="/balances"><span class="dashboard-action-icon" aria-hidden="true"><svg lucideIcon="shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span><strong>{{ t('settleAction') }}</strong></a>
           <img class="hidden h-24 w-full object-contain 2xl:block" src="/illustrations/dashboard-calendar.svg" alt="" aria-hidden="true" />
         </nav>
-        <section class="order-1 mt-5 sm:order-3 lg:mt-8" [attr.aria-label]="t('myGroups')"><h2 class="mb-2 text-lg font-black">{{ t('myGroups') }}</h2><div class="flex max-w-full min-w-0 snap-x gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
-          @for (item of app.groups(); track item.id) { <app-ui-group-card class="shrink-0 snap-start sm:w-full" [class.w-full]="app.groups().length === 1" [class.w-[80%]]="app.groups().length > 1" [name]="item.name" [detail]="groupMemberCountLabel(item.memberCount ?? 1) + ' · ' + item.currency" [amount]="app.formatGroupBalance(item)" [amountTone]="app.groupBalanceTone(item)" [icon]="categoryDropdownIcon(item.iconId || 'home') || 'house'" [selected]="app.selectedGroupId() === item.id" [interactive]="true" (activated)="openGroup(item.id)" /> }
-        </div></section>
         <div class="dashboard-summary-grid contents sm:order-2 sm:mt-5 sm:grid sm:gap-4 lg:mt-6 lg:grid-cols-[.95fr_1.08fr_1.08fr] lg:gap-5">
           <section class="order-4 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
             <h2 class="flex items-center gap-2 text-lg font-black"><svg lucideIcon="scale" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('whoOwes') }}</h2>
@@ -152,14 +149,10 @@ import { AuthPageTemplate } from './templates/auth-page-template';
   `,
 })
 export class DashboardPage {
-  readonly groupMemberCountLabel = groupMemberCountLabel;
   balanceTone(amount: bigint): 'positive' | 'negative' | 'neutral' { return amount > 0n ? 'positive' : amount < 0n ? 'negative' : 'neutral'; }
   readonly app = inject(App);
   private readonly router = inject(Router);
   readonly t = t;
-  openGroup(groupId: string): void {
-    void this.router.navigate(['/groups'], { queryParams: { group: groupId, view: 'detail' } });
-  }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
   joinFromLink(event: Event): void {

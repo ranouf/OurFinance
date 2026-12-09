@@ -52,18 +52,18 @@
                                                 alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
               @if (!dashboardLayout && !app.isExpensesRoute() && !app.isGroupsRoute()) { <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span> }
               @if (groups.length) {
-                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1"
-                     [class.max-sm:hidden]="dashboardLayout">
-                  @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
-                                                                                         [placeholder]="t('searchNoun')"
-                                                                                         [loadingLabel]="t('loadingExpenseHistory')"
-                                                                                         [moreLabel]="t('viewMore')"
-                                                                                         [sections]="searchSections()"
-                                                                                         [loading]="searchBusy()"
-                                                                                         (queryChange)="suggestExpenses($event)"
-                                                                                         (submitted)="app.searchExpenses($event)"
-                                                                                         (selected)="selectSearchResult($event)"
-                                                                                         (moreRequested)="showMoreSearch($event)" /> } }
+                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1">
+                  <div class="w-full lg:w-auto"
+                       [class.lg:hidden]="!showExpenseSearch">@defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                                                                                                           [placeholder]="t('searchNoun')"
+                                                                                                           [loadingLabel]="t('loadingExpenseHistory')"
+                                                                                                           [moreLabel]="t('viewMore')"
+                                                                                                           [sections]="searchSections()"
+                                                                                                           [loading]="searchBusy()"
+                                                                                                           (queryChange)="suggestExpenses($event)"
+                                                                                                           (submitted)="app.searchExpenses($event)"
+                                                                                                           (selected)="selectSearchResult($event)"
+                                                                                                           (moreRequested)="showMoreSearch($event)" /> }</div>
                   <div class="pop-group-picker">@defer (on immediate) { <app-dropdown #groupPicker
                                                                                       controlId="header-group"
                                                                                       [label]="t('chooseGroup')"
