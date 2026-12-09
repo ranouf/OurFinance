@@ -179,8 +179,13 @@
   :host(.banner-xl) .overlay-right .banner-copy {
     top: auto;
     left: auto;
+    right: auto;
     transform: none;
     width: 42%;
     padding: 0.7rem 0.2rem 0.7rem 0.9rem;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: white;
   }
 }

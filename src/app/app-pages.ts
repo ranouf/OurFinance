@@ -48,7 +48,7 @@ import { AuthPageTemplate } from './templates/auth-page-template';
         <app-ui-alert variant="error" class="mt-6">{{ t('groupsUnavailable') }}</app-ui-alert>
         <app-ui-button variant="outline" type="button" class="mt-3" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button>
       } @else if (app.selectedGroup(); as group) {
-        <section class="dashboard-mobile-hero relative mt-2 overflow-hidden rounded-[1.6rem] sm:hidden" [attr.aria-label]="t('dashboardHello')">
+        <section class="dashboard-mobile-hero relative overflow-hidden rounded-[1.6rem] sm:hidden" [attr.aria-label]="t('dashboardHello')">
           <img class="block h-auto w-full" src="/illustrations/dashboard-welcome-mobile-landscape.webp" alt="" />
           <div class="absolute inset-y-0 left-0 flex w-[43%] flex-col justify-center pl-[6%] text-white"><h1 class="text-[clamp(1.3rem,6vw,1.9rem)] font-black leading-[1.02]">{{ t('dashboardHello') }} !</h1><p class="mt-2 text-[clamp(.6rem,2.5vw,.9rem)] font-semibold leading-snug">{{ t('dashboardIntro') }}</p></div>
         </section>

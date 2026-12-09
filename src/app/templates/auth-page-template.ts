@@ -29,6 +29,7 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
       }
       <div [class.mt-2]="compactBodyGap"
            [class.mt-5]="!compactBodyGap"
+           [class.max-sm:mt-0]="!showBanner"
            [class.max-lg:mt-0]="hideBannerOnMobile"><ng-content /></div>
     </div>
   `,
