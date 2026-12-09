@@ -28,7 +28,7 @@ import { formatActivityDate } from './activity-date';
                          size="sm"
                          type="button"
                          [disabled]="busy()"
-                         (click)="showAll()">{{ t('viewAllActivity') }} →</app-ui-button>
+                         (click)="showAll()">{{ t('viewAll') }} →</app-ui-button>
         }
       </div>
       @if (showGroupSelector) { <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field> }

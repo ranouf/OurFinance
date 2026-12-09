@@ -49,7 +49,7 @@ test('la recherche suggère les dépenses et explique les résultats vides', asy
   await expect(page.locator('#global-expense-results')).toContainText('Aucune dépense trouvée.', { timeout: 15000 });
 });
 
-test('la recherche regroupe les résultats et Voir plus conserve le filtre sur la page des groupes', async ({ page }) => {
+test('la recherche regroupe les résultats et Tout voir conserve le filtre sur la page des groupes', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
   await login(page);
   await page.locator('#global-expense-search').fill('recette');
@@ -59,32 +59,32 @@ test('la recherche regroupe les résultats et Voir plus conserve le filtre sur l
   await expect(results.locator('summary').nth(1)).toContainText('Groupes (2)');
   await expect(results.locator('summary').nth(2)).toContainText(/Participants \(\d+\)/);
   await expect(results.getByRole('button', { name: /Famille recette/ })).toBeVisible();
-  await results.locator('details').nth(1).getByRole('button', { name: /Voir plus/ }).click();
+  await results.locator('details').nth(1).getByRole('button', { name: /Tout voir/ }).click();
   await expect(page).toHaveURL(/\/groups\?search=recette/);
   await expect(page.locator('#groups-search')).toHaveValue('recette');
   await expect(page.locator('#group-card-famille')).toBeVisible();
   await expect(page.locator('#group-card-voyage')).toBeVisible();
 });
 
-test('Voir plus des participants ouvre leur recherche avec le terme conservé', async ({ page }) => {
+test('Tout voir des participants ouvre leur recherche avec le terme conservé', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
   await login(page);
   await page.locator('#global-expense-search').fill('Camille');
   const participants = page.locator('#global-expense-results details').nth(2);
   await expect(participants.locator('summary')).toContainText(/Participants \([1-9]\d*\)/);
-  await participants.getByRole('button', { name: /Voir plus/ }).click();
+  await participants.getByRole('button', { name: /Tout voir/ }).click();
   await expect(page).toHaveURL(/\/groups\?search=Camille&view=members/);
   await expect(page.locator('#groups-search')).toHaveValue('Camille');
   await expect(page.getByRole('heading', { name: /Participants \([1-9]\d*\)/ })).toBeVisible();
 });
 
-test('Voir plus des dépenses ouvre leur historique avec la recherche préremplie', async ({ page }) => {
+test('Tout voir des dépenses ouvre leur historique avec la recherche préremplie', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
   await login(page);
   await page.locator('#global-expense-search').fill('Repas');
   const expenses = page.locator('#global-expense-results details').first();
   await expect(expenses.locator('summary')).toContainText('Dépenses (1)');
-  await expenses.getByRole('button', { name: /Voir plus/ }).click();
+  await expenses.getByRole('button', { name: /Tout voir/ }).click();
   await expect(page).toHaveURL(/\/expenses\?group=famille&search=Repas/);
   await expect(page.getByPlaceholder('Rechercher une dépense')).toHaveValue('Repas');
 });

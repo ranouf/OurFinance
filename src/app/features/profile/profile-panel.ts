@@ -44,11 +44,11 @@ import { accountText } from '../account/account-text';
           }
           @if (mode === 'security') {
           <div class="rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7">
-            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-pop-lavender text-2xl" aria-hidden="true">🔐</div>
             <h3 class="text-lg font-black">{{ t('signInMethods') }}</h3>
+            <p class="mt-2 text-sm text-pop-muted">{{ accountText('securityIntro') }}</p>
             @if (googleLinked()) { <p class="mt-2 text-sm text-pop-muted">{{ t('googleLinked') }}</p> }
             @else {
-              <div class="mt-4"><app-ui-button variant="outline" type="button"
+              <div class="mt-4"><app-ui-button variant="outline" icon="link-2" type="button"
                 [disabled]="busy() || !user?.emailVerified" (click)="linkGoogle()">{{ t('linkGoogle') }}</app-ui-button></div>
             }
           </div>

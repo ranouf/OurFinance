@@ -50,21 +50,18 @@
                                                 width="34"
                                                 height="34"
                                                 alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
-                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1"
-                     [class.lg:justify-between]="app.isExpensesRoute()">
-                  <div class="w-full lg:w-auto"
-                       [class.lg:flex-1]="app.isExpensesRoute()"
-                       [class.lg:hidden]="!showExpenseSearch">@defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
-                                                                                                           [expanded]="app.isExpensesRoute()"
-                                                                                                           [placeholder]="t('searchNoun')"
-                                                                                                           [loadingLabel]="t('loadingExpenseHistory')"
-                                                                                                           [moreLabel]="t('viewMore')"
-                                                                                                           [sections]="searchSections()"
-                                                                                                           [loading]="searchBusy()"
-                                                                                                           (queryChange)="suggestExpenses($event)"
-                                                                                                           (submitted)="app.searchExpenses($event)"
-                                                                                                           (selected)="selectSearchResult($event)"
-                                                                                                           (moreRequested)="showMoreSearch($event)" /> }</div>
+                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center lg:order-none lg:flex-1">
+                  <div class="w-full min-w-0 lg:flex-1">@defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                                                                                                     [expanded]="true"
+                                                                                                     [placeholder]="t('searchNoun')"
+                                                                                                     [loadingLabel]="t('loadingExpenseHistory')"
+                                                                                                     [moreLabel]="t('viewAll')"
+                                                                                                     [sections]="searchSections()"
+                                                                                                     [loading]="searchBusy()"
+                                                                                                     (queryChange)="suggestExpenses($event)"
+                                                                                                     (submitted)="app.searchExpenses($event)"
+                                                                                                     (selected)="selectSearchResult($event)"
+                                                                                                     (moreRequested)="showMoreSearch($event)" /> }</div>
                   <div class="pop-group-picker">@defer (on immediate) { <app-dropdown #groupPicker
                                                                                       controlId="header-group"
                                                                                       [label]="t('chooseGroup')"
@@ -88,10 +85,24 @@
                      routerLink="/account/preferences">{{ t('preferences') }}</a>
                   <button class="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                           type="button"
-                          (click)="app.logout()">{{ t('logout') }}</button>
+                          (click)="logoutDialog.open()">{{ t('logout') }}</button>
                 </div>
               </details>
             </div>
+            <app-ui-dialog #logoutDialog
+                           [title]="accountText('logoutConfirmTitle')"
+                           [closeLabel]="t('closeDialog')">
+              <p class="text-sm">{{ accountText('logoutConfirmText') }}</p>
+              <div class="mt-4 flex justify-end gap-2">
+                <app-ui-button variant="secondary"
+                               type="button"
+                               (click)="logoutDialog.close()">{{ accountText('cancelLogout') }}</app-ui-button>
+                <app-ui-button variant="danger"
+                               icon="log-out"
+                               type="button"
+                               (click)="app.logout()">{{ accountText('logoutTitle') }}</app-ui-button>
+              </div>
+            </app-ui-dialog>
           </header>
         }
         <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] pt-0 pb-2 sm:px-7 sm:pt-2 sm:pb-8"

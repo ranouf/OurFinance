@@ -26,13 +26,31 @@
                                                      [firebaseApp]="app.firebaseApp"
                                                      (preferencesSaved)="app.profileTimeZone.set($event.timeZone)" /> }
           @case ('security') {
-            <p class="mb-4 text-pop-muted">{{ text('securityIntro') }}</p>
             <app-profile-panel mode="security"
                                [user]="user"
                                [firebaseApp]="app.firebaseApp" />
-            <div class="mt-5"><app-ui-button variant="secondary"
-                                             type="button"
-                                             (click)="app.logout()">{{ t('logout') }}</app-ui-button></div>
+            <section class="mt-5 rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7">
+              <h3 class="text-lg font-black">{{ text('logoutTitle') }}</h3>
+              <p class="mt-2 text-sm text-pop-muted">{{ text('logoutDescription') }}</p>
+              <div class="mt-4"><app-ui-button variant="danger"
+                                               icon="log-out"
+                                               type="button"
+                                               (click)="logoutDialog.open()">{{ text('logoutTitle') }}</app-ui-button></div>
+            </section>
+            <app-ui-dialog #logoutDialog
+                           [title]="text('logoutConfirmTitle')"
+                           [closeLabel]="t('closeDialog')">
+              <p class="text-sm">{{ text('logoutConfirmText') }}</p>
+              <div class="mt-4 flex justify-end gap-2">
+                <app-ui-button variant="secondary"
+                               type="button"
+                               (click)="logoutDialog.close()">{{ text('cancelLogout') }}</app-ui-button>
+                <app-ui-button variant="danger"
+                               icon="log-out"
+                               type="button"
+                               (click)="app.logout()">{{ text('logoutTitle') }}</app-ui-button>
+              </div>
+            </app-ui-dialog>
           }
           @case ('data') {
             <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>

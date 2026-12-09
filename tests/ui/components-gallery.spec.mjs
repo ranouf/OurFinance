@@ -53,7 +53,7 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
     await expect(section.locator('summary')).toContainText('(4)');
     await expect(section.getByRole('listitem')).toHaveCount(3);
     await expect(section.locator('app-ui-list-item')).toHaveCount(3);
-    await expect(section.getByRole('button', { name: /Voir plus/ })).toBeVisible();
+    await expect(section.getByRole('button', { name: /Tout voir/ })).toBeVisible();
   }
   const groupSummary = sections.nth(1).locator('summary');
   const chevron = groupSummary.locator('svg');
