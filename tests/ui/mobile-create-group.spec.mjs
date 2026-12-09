@@ -81,5 +81,7 @@ test('créer un groupe depuis le panneau mobile enregistre le groupe et son prop
   expect((await document(`groups/${createdGroupId}/members/${ownerId}`)).fields.role.stringValue).toBe('owner');
   expect((await document(`users/${ownerId}/groupMemberships/${createdGroupId}`)).fields.status.stringValue).toBe('active');
   await page.reload();
-  await expect(page.locator('app-ui-group-card').filter({ hasText: name })).toBeVisible();
+  await expect(page.locator('#header-group')).toContainText(name);
+  await page.locator('#header-group').click();
+  await expect(page.locator('#header-group-listbox app-ui-group-card').filter({ hasText: name })).toBeVisible();
 });

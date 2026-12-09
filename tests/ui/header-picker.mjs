@@ -5,7 +5,7 @@ const labels = { famille: 'Famille recette · CAD', voyage: 'Voyage recette · E
 export async function selectHeaderGroup(page, groupId, label = labels[groupId]) {
   const picker = page.locator('#header-group');
   await picker.click();
-  await page.locator('#header-group-listbox').getByRole('option', { name: label }).click();
+  await page.locator('#header-group-listbox').getByRole('option', { name: label.split(' · ')[0] }).click();
 }
 
 export async function expectHeaderGroup(page, groupId, label = labels[groupId]) {

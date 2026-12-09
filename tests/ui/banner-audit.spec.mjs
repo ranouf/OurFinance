@@ -40,7 +40,13 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
         expect(search?.width).toBeGreaterThan((picker?.width ?? 0) - 2);
       }
     }
-    await page.locator('main img').first().waitFor({ state: 'visible' }).catch(() => {});
+    await page.locator('main app-ui-banner img').first().waitFor({ state: 'visible' }).catch(() => {});
+    await page.locator('main app-ui-banner img').first().evaluate(async image => {
+      if (!image.complete) await new Promise(resolve => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+      });
+    }).catch(() => {});
     if (destination) await page.screenshot({ path: join(destination, `${route.replaceAll('/', '-')}-${testInfo.project.name}.png`), fullPage: true });
     const geometry = await page.locator('main').first().evaluate(main => {
       const image = [...main.querySelectorAll('img')].find(element => {
