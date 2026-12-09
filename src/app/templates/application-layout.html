@@ -50,9 +50,12 @@
                                                 width="34"
                                                 height="34"
                                                 alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
-                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1">
+                <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1"
+                     [class.lg:justify-between]="app.isExpensesRoute()">
                   <div class="w-full lg:w-auto"
+                       [class.lg:flex-1]="app.isExpensesRoute()"
                        [class.lg:hidden]="!showExpenseSearch">@defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
+                                                                                                           [expanded]="app.isExpensesRoute()"
                                                                                                            [placeholder]="t('searchNoun')"
                                                                                                            [loadingLabel]="t('loadingExpenseHistory')"
                                                                                                            [moreLabel]="t('viewMore')"

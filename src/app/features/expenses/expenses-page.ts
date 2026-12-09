@@ -3,13 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
 import { AuthPageTemplate } from '../../templates/auth-page-template';
+import { UiMetricCard } from '../../shared/components/ui-metric-card/ui-metric-card';
 import { t } from '../../shared/utils/i18n';
 import { ExpenseForm } from './expense-form';
 import { ExpenseHistory } from './expense-history';
 import { expenseText } from './expense-text';
 
 @Component({
-  imports: [ExpenseForm, ExpenseHistory, AuthPageTemplate],
+  imports: [ExpenseForm, ExpenseHistory, AuthPageTemplate, UiMetricCard],
   templateUrl: './expenses-page.html',
 })
 export class ExpensesPage implements OnDestroy {
@@ -21,6 +22,10 @@ export class ExpensesPage implements OnDestroy {
   readonly showEditor = signal(this.route.snapshot.queryParamMap.get('action') === 'add');
   readonly isDesktop = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
   readonly detailOpen = signal(false);
+  monthlyShare(): string {
+    const group = this.app.selectedGroup();
+    return group ? this.app.formatDashboardMinor(this.app.monthlyOwedMinor()) : '';
+  }
   private lastAction = this.route.snapshot.queryParamMap.get('action');
   private editorTrigger?: HTMLElement;
   private readonly onWidthChange = (event: MediaQueryListEvent) => { this.isDesktop.set(event.matches); };
