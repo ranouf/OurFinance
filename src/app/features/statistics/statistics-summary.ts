@@ -13,6 +13,7 @@ import { type UiAppliedRange, UiPeriodRange } from '../../shared/components/ui-p
 import { localDateIso } from '../../shared/components/ui-period-range/ui-period-range-model';
 import { selectedRange } from './period-range';
 import { StatisticsCharts } from './statistics-charts';
+import { AuthPageTemplate } from '../../templates/auth-page-template';
 import { statisticsText } from './statistics-text';
 import { StatisticsService, type StatisticsTotals } from './statistics-service';
 import { readStatisticsPeriod, saveStatisticsPeriod } from './statistics-period-preference';
@@ -20,7 +21,7 @@ import { readStatisticsPeriod, saveStatisticsPeriod } from './statistics-period-
 
 @Component({
   selector: 'app-statistics-summary',
-  imports: [UiAlert, UiPeriodRange, StatisticsCharts, RouterLink],
+  imports: [UiAlert, UiPeriodRange, StatisticsCharts, RouterLink, AuthPageTemplate],
   templateUrl: './statistics-summary.html',
 })
 export class StatisticsSummary implements OnChanges {

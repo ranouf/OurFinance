@@ -33,11 +33,13 @@ import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
 import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
+import { AuthPageTemplate } from './templates/auth-page-template';
 
 @Component({
-  imports: [LucideDynamicIcon, UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel],
+  imports: [LucideDynamicIcon, UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate],
   template: `
-    <div class="dashboard-page relative mx-auto max-w-[78rem]">
+    <app-auth-page-template [showBanner]="false">
+    <div class="dashboard-page relative">
       <img class="pointer-events-none absolute right-0 top-2 hidden w-24 md:block xl:left-[33%] xl:right-auto xl:w-32" src="/illustrations/dashboard-greeting-cloud.svg" alt="" aria-hidden="true" />
       <header class="dashboard-greeting mb-[1.1rem] max-sm:mb-[.9rem]" [class.max-sm:hidden]="!!app.selectedGroup()"><h1 class="text-[clamp(2rem,4vw,3rem)] font-[1000] leading-[1.05] text-[#2d1d67]">{{ t('dashboardHello') }} !</h1><p class="mt-[.35rem] text-[clamp(.95rem,1.35vw,1.15rem)] font-extrabold text-[#38277a]">{{ t('dashboardIntro') }}</p></header>
       @if (app.groupsBusy()) {
@@ -146,6 +148,7 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
         </section>
       }
     </div>
+    </app-auth-page-template>
   `,
 })
 export class DashboardPage {
@@ -194,7 +197,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory, AuthPageTemplate],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage implements OnDestroy {

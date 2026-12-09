@@ -1,13 +1,10 @@
-<main class="mx-auto max-w-6xl text-pop-text">
-  <header class="mb-5">
-    <a class="mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
+<app-auth-page-template desktopSrc="/illustrations/account-park-desktop.webp"
+                        mobileSrc="/illustrations/account-park-mobile-landscape.png">
+    <a pageHeading class="inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
        [class.max-md:hidden]="!explicitSection()"
        routerLink="/account">← {{ text('back') }}</a>
-    <app-ui-banner desktopSrc="/illustrations/account-park-desktop.webp"
-                   mobileSrc="/illustrations/account-park-mobile-landscape.png">
-      <div class="min-w-0"><h1 class="text-3xl font-black">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted">{{ text('intro') }}</p></div>
-    </app-ui-banner>
-  </header>
+    <div bannerCopy class="min-w-0"><h1 class="text-[clamp(1rem,5vw,1.4rem)] font-black leading-tight md:text-3xl">{{ explicitSection() ? text(section()) : text('title') }}</h1><p class="mt-1 text-pop-muted max-md:hidden">{{ text('intro') }}</p></div>
+  <main class="text-pop-text">
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
     <div class="account-navigation"
          [class.max-md:hidden]="explicitSection()">
@@ -97,4 +94,5 @@
       }
     </div>
   </div>
-</main>
+  </main>
+</app-auth-page-template>

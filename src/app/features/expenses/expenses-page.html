@@ -1,14 +1,10 @@
-    <div class="mx-auto max-w-6xl pb-44 xl:pb-0">
-      <div class="mb-5"
-           [class.max-xl:hidden]="detailOpen()">
-        <p class="mb-2 text-xs font-bold text-pop-muted xl:hidden">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p>
-        <app-ui-banner desktopSrc="/illustrations/expenses-checkout-desktop.webp"
-                       mobileSrc="/illustrations/expenses-checkout-mobile-landscape.png"
-                       mobileBreakpoint="xl">
-          <div class="hidden xl:block"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
-          <div class="xl:hidden"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div>
-        </app-ui-banner>
-      </div>
+    <app-auth-page-template desktopSrc="/illustrations/expenses-checkout-desktop.webp"
+                            mobileSrc="/illustrations/expenses-checkout-mobile-landscape.png"
+                            mobileBreakpoint="xl"
+                            [showBanner]="!detailOpen()">
+      <div bannerCopy><div class="hidden xl:block"><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
+        <div class="xl:hidden"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div></div>
+      <div class="pb-44 xl:pb-0">
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
           <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start"
@@ -39,7 +35,8 @@
 
         } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
       }
-    </div>
+      </div>
+    </app-auth-page-template>
     @if (showEditor() && !isDesktop() && app.groups().length && app.selectedGroupId()) { <div class="fixed inset-x-0 top-0 bottom-[4.3rem] z-40 bg-pop-text/40 lg:bottom-0 xl:hidden"
                                                                                               aria-hidden="true"
                                                                                               (click)="requestCloseEditor()"></div> }
