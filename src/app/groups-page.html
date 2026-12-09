@@ -6,26 +6,26 @@
                         [desktopHeight]="724"
                         [mobileOnlyCopy]="true"
                         [hideBannerOnMobile]="showDetail()"
-                        [headingPlacement]="showDetail() ? 'large' : 'both'">
+                        headingPlacement="mobile">
   <header pageHeading
           class="flex items-start justify-between gap-4 xl:justify-end">
     <div class="xl:hidden"><h1 class="text-3xl font-black text-pop-text">{{ t('myGroups') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
-    <div class="hidden shrink-0 items-center gap-3 lg:flex">
-      <app-ui-button variant="outline"
-                     icon="qr-code"
-                     type="button"
-                     (click)="openJoin()">{{ ux().join }}</app-ui-button>
-      <app-ui-button variant="coral"
-                     icon="user-round-plus"
-                     type="button"
-                     (click)="openCreate()">{{ ux().create }}</app-ui-button>
-    </div>
   </header>
   <div bannerCopy
        class="lg:hidden xl:block">
       <h2 class="text-lg font-black leading-tight max-[359px]:text-[15px] max-[359px]:leading-[1.05] sm:text-3xl">{{ ux().hero }}</h2><p class="mt-2 text-[11px] leading-tight max-[359px]:mt-1 max-[359px]:text-[10px] max-[359px]:leading-[1.15] sm:text-base">{{ ux().heroHelp }}</p>
   </div>
   <div class="space-y-5 pb-20 lg:pb-0">
+  <div class="hidden items-center justify-end gap-3 lg:flex">
+    <app-ui-button variant="outline"
+                   icon="qr-code"
+                   type="button"
+                   (click)="openJoin()">{{ ux().join }}</app-ui-button>
+    <app-ui-button variant="coral"
+                   icon="user-round-plus"
+                   type="button"
+                   (click)="openCreate()">{{ ux().create }}</app-ui-button>
+  </div>
   @if (app.groupsBusy()) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
   @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline"
                                                                                                                          type="button"
