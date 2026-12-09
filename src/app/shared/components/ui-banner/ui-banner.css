@@ -83,6 +83,15 @@
     width: 110%;
     max-width: none;
   }
+  :host(.hat-overflow) .banner-art {
+    overflow: visible;
+  }
+  :host(.hat-overflow) .banner-art img {
+    top: -25.8%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+  }
   :host(.mobile-only-copy) .banner-copy,
   .banner-copy {
     position: absolute;

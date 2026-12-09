@@ -9,6 +9,7 @@ import { Component, Input } from '@angular/core';
     '[class.mobile-only-copy]': 'mobileOnlyCopy',
     '[class.hide-on-mobile]': 'hideOnMobile',
     '[class.desktop-art-left]': "desktopArtShift === 'left'",
+    '[class.hat-overflow]': 'hatOverflow',
   },
 })
 export class UiBanner {
@@ -22,5 +23,6 @@ export class UiBanner {
   @Input() variant: 'stacked' | 'overlay-left' | 'overlay-right' = 'stacked';
   @Input() mobileOnlyCopy = false;
   @Input() desktopArtShift: 'none' | 'left' = 'none';
+  @Input() hatOverflow = false;
   @Input() hideOnMobile = false;
 }

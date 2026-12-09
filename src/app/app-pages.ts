@@ -34,6 +34,8 @@ import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
 import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
 import { AuthPageTemplate } from './templates/auth-page-template';
+import { UiMetricCard } from './shared/components/ui-metric-card/ui-metric-card';
+import { compactCurrencyIdentity } from './shared/utils/currency';
 
 @Component({
   imports: [LucideDynamicIcon, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate],
@@ -190,10 +192,11 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory, AuthPageTemplate],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, UiMetricCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory, AuthPageTemplate],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage implements OnDestroy {
+  readonly compactCurrencyIdentity = compactCurrencyIdentity;
   @ViewChild('createDialog') createDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('groupInviteDialog') groupInviteDialog?: ElementRef<HTMLDialogElement>;
