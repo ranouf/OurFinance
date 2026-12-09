@@ -55,8 +55,7 @@ export class ApplicationLayout implements OnDestroy {
   get memberNames() { return this.app.dashboardMemberNames(); }
   get userId(): string { return this.app.auth?.user()?.uid || ''; }
   get selectedGroupId(): string { return this.app.selectedGroupId(); }
-  get showExpenseSearch(): boolean { return !this.app.isExpensesRoute() && !this.app.isGroupsRoute() && !this.app.isBalancesRoute(); }
-  get compactGroupsHeader(): boolean { return this.app.isGroupsRoute(); }
+  get showExpenseSearch(): boolean { return !this.app.isExpensesRoute() && !this.app.isBalancesRoute(); }
   @ViewChild('profileMenu') profileMenu?: ElementRef<HTMLDetailsElement>;
   @ViewChild('quickMenu') quickMenu?: ElementRef<HTMLDetailsElement>;
   @ViewChild('groupPicker') groupPicker?: DropdownComponent;

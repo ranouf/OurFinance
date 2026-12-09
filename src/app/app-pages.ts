@@ -219,7 +219,7 @@ export class GroupsPage implements OnDestroy {
   readonly visibleArchivedGroups = computed(() => this.archivedGroups().filter(group => group.name.toLocaleLowerCase().includes(this.groupSearch().toLocaleLowerCase())));
   readonly memberSearchMode = computed(() => this.actionParams().get('view') === 'members');
   readonly memberSearchResults = signal<readonly { userId: string; name: string; groupId: string; groupName: string }[]>([]);
-  readonly detailOpen = signal(false);
+  readonly detailOpen = signal(true);
   private readonly pendingDetailGroupId = signal('');
   readonly showCreate = signal(false);
   private readonly createDialogEffect = effect(() => {
@@ -259,6 +259,7 @@ export class GroupsPage implements OnDestroy {
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
+    if (params.get('search') || params.get('view') === 'members') this.detailOpen.set(false);
     const action = params.get('action');
     if (action === 'create') { this.openCreate(); this.showJoin.set(false); return; }
     if (action === 'join') { this.closeCreate(); this.detailOpen.set(false); this.openJoin(); return; }

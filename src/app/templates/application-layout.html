@@ -5,7 +5,6 @@
              alt=""
              aria-hidden="true" />
         <aside class="pop-sidebar fixed inset-y-0 left-0 z-20 hidden w-56 overflow-hidden border-r border-pop-border px-4 py-7 lg:flex lg:flex-col"
-               [class.lg:w-64]="dashboardLayout"
                [attr.aria-label]="t('navLabel')">
           <a class="mb-10 flex items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-pop-primary"
              routerLink="/dashboard">
@@ -36,32 +35,24 @@
           <div class="mt-auto h-36"
                aria-hidden="true"></div>
           <img class="pointer-events-none absolute bottom-0 left-0 w-56"
-               [class.w-64]="dashboardLayout"
                src="/illustrations/sidebar-paris-cafe.webp"
                alt="" />
         </aside>
       }
-      <div [class.lg:pl-56]="signedIn && !dashboardLayout"
-           [class.lg:pl-64]="signedIn && dashboardLayout">
+      <div [class.lg:pl-56]="signedIn">
         @if (signedIn) {
           <header class="relative z-40"
                   [class.dashboard-shell-header]="dashboardLayout">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7 lg:flex-nowrap lg:px-8"
-                 [class.lg:max-w-none]="dashboardLayout"
-                 [class.max-lg:flex-nowrap]="compactGroupsHeader">
-              @if (compactGroupsHeader) {
-                <div class="min-w-0 flex-1 lg:hidden"><h1 class="text-2xl font-black">{{ t('myGroups') }}</h1><p class="text-xs text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
-              } @else {
+                 [class.lg:max-w-none]="dashboardLayout">
                 <a class="flex min-h-11 items-center gap-1.5 lg:hidden"
                    routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg"
                                                 width="34"
                                                 height="34"
                                                 alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
-              }
               @if (!dashboardLayout && !app.isExpensesRoute() && !app.isGroupsRoute()) { <span class="hidden font-black text-pop-primary-dark lg:block">{{ pageTitle }}</span> }
               @if (groups.length) {
                 <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1"
-                     [class.max-lg:hidden]="compactGroupsHeader"
                      [class.max-sm:hidden]="dashboardLayout">
                   @if (showExpenseSearch) { @defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
                                                                                          [placeholder]="t('searchNoun')"
@@ -101,7 +92,7 @@
             </div>
           </header>
         }
-        <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-5 sm:px-7 sm:py-8"
+        <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] py-2 sm:px-7 sm:py-8"
               [class.lg:max-w-none]="dashboardLayout"
               [class.pb-28]="signedIn"
               [class.sm:pb-28]="signedIn"

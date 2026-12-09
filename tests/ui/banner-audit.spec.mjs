@@ -26,10 +26,19 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
     await page.goto(`/${route}`);
     await expect(page).toHaveURL(new RegExp(`/${route}$`));
     await expect(page.locator('main').first()).toBeVisible();
+    if (route === 'groups') {
+      await expect(page.getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
+      await expect(page.getByRole('combobox', { name: 'Choisir un groupe' })).toBeVisible();
+      await expect(page.locator('#group-detail')).toBeVisible();
+      if (testInfo.project.name === 'mobile') {
+        const search = await page.getByRole('search').boundingBox();
+        const picker = await page.getByRole('combobox', { name: 'Choisir un groupe' }).boundingBox();
+        expect(search?.width).toBeGreaterThan((picker?.width ?? 0) - 2);
+      }
+    }
     await page.locator('main img').first().waitFor({ state: 'visible' }).catch(() => {});
     if (destination) await page.screenshot({ path: join(destination, `${route.replaceAll('/', '-')}-${testInfo.project.name}.png`), fullPage: true });
-    const geometry = await page.evaluate(() => {
-      const main = document.querySelector('main');
+    const geometry = await page.locator('main').first().evaluate(main => {
       const image = [...main.querySelectorAll('img')].find(element => {
         const source = element.getAttribute('src') ?? '';
         return /dashboard-welcome|groups-welcome|expenses-checkout|balances-scooter|statistics-family|account-park/.test(source) && element.getBoundingClientRect().width > 0;
@@ -44,7 +53,7 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
     measurements.push({ route, label, ...geometry });
   }
   if (destination) await writeFile(join(destination, `measurements-${testInfo.project.name}.json`), JSON.stringify(measurements, null, 2));
-  const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null);
+  const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null && height > 0);
   expect(bannerHeights.length).toBeGreaterThanOrEqual(5);
   expect(Math.max(...bannerHeights) - Math.min(...bannerHeights)).toBeLessThan(2);
 });

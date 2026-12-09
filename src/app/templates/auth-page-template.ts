@@ -6,7 +6,12 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
   imports: [UiBanner],
   template: `
     <div class="mx-auto w-full max-w-6xl">
-      <div class="mb-4 empty:hidden"><ng-content select="[pageHeading]" /></div>
+      @if (headingPlacement !== 'none') {
+        <div class="mb-4"
+             [class.max-md:hidden]="headingPlacement === 'desktop'"
+             [class.max-lg:hidden]="headingPlacement === 'large'"
+             [class.md:hidden]="headingPlacement === 'mobile'"><ng-content select="[pageHeading]" /></div>
+      }
       @if (showBanner) {
         <app-ui-banner [desktopSrc]="desktopSrc"
                        [mobileSrc]="mobileSrc"
@@ -21,7 +26,9 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
           <ng-content select="[bannerCopy]" />
         </app-ui-banner>
       }
-      <div class="mt-5"><ng-content /></div>
+      <div [class.mt-2]="compactBodyGap"
+           [class.mt-5]="!compactBodyGap"
+           [class.max-lg:mt-0]="hideBannerOnMobile"><ng-content /></div>
     </div>
   `,
 })
@@ -37,4 +44,6 @@ export class AuthPageTemplate {
   @Input() showBanner = true;
   @Input() mobileOnlyCopy = false;
   @Input() hideBannerOnMobile = false;
+  @Input() headingPlacement: 'none' | 'desktop' | 'large' | 'mobile' | 'both' = 'none';
+  @Input() compactBodyGap = false;
 }

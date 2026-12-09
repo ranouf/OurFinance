@@ -3,9 +3,13 @@
                         mobileSrc="/illustrations/statistics-family-mobile-wide.webp"
                         [mobileWidth]="2022"
                         [mobileHeight]="778"
-                        [mobileOnlyCopy]="true">
-  <div pageHeading class="hidden md:block"><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ t('navStatistics') }}</h1></div>
-  <div bannerCopy class="md:hidden"><p class="break-words text-[.65rem] font-bold leading-tight text-white/90">{{ groupLabel }}</p><h2 class="mt-1 whitespace-nowrap text-[clamp(1rem,5vw,1.35rem)] font-black leading-tight">{{ t('navStatistics') }}</h2></div>
+                        [mobileOnlyCopy]="true"
+                        [compactBodyGap]="true"
+                        headingPlacement="desktop">
+  <div pageHeading
+       class="hidden md:block"><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ t('navStatistics') }}</h1></div>
+  <div bannerCopy
+       class="md:hidden"><p class="break-words text-[.65rem] font-bold leading-tight text-white/90">{{ groupLabel }}</p><h2 class="mt-1 whitespace-nowrap text-[clamp(1rem,5vw,1.35rem)] font-black leading-tight">{{ t('navStatistics') }}</h2></div>
   <section class="min-w-0 text-pop-text"
            [attr.aria-label]="text('title')">
     @if (selectedGroupId) { <app-ui-period-range [compact]="true"
