@@ -341,7 +341,7 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
         await expect(activity.locator('app-ui-activity-item a svg[lucideIcon="chevron-right"]')).toHaveCount(5);
         await expect(activity.locator('app-ui-activity-item:not(:has(a)) svg[lucideIcon="chevron-right"]')).toHaveCount(0);
         const title = activity.getByRole('heading', { name: 'Activité du groupe' });
-        const viewAll = activity.getByRole('button', { name: /Voir tout/ });
+        const viewAll = activity.getByRole('button', { name: /Tout voir/ });
         await expect(viewAll).toBeVisible();
         const titleBox = await title.boundingBox();
         const viewAllBox = await viewAll.boundingBox();
@@ -411,15 +411,15 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
     }
     await selectGroupSection(page, 'Aperçu');
     if (!(await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).count())) {
-      await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
+      await detail.locator('app-activity-history').getByRole('button', { name: /Tout voir/ }).click();
     }
     await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).first().click();
     await expect(page).toHaveURL(/\/groups\?.*tab=categories.*category=custom_fixture/);
     await expect(detail.locator('app-category-manager #managed-category')).toContainText('Catégorie vérifiée');
     await expect(detail.locator('app-category-manager input[name="categoryName"]')).toHaveValue('Catégorie vérifiée');
     await selectGroupSection(page, 'Aperçu');
-    if (await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).count()) {
-      await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
+    if (await detail.locator('app-activity-history').getByRole('button', { name: /Tout voir/ }).count()) {
+      await detail.locator('app-activity-history').getByRole('button', { name: /Tout voir/ }).click();
     }
     await expect.poll(() => detail.locator('app-activity-history li').count()).toBeGreaterThanOrEqual(5);
     await detail.locator('app-activity-history').getByRole('link', { name: /Dépense créée/ }).first().click();

@@ -241,9 +241,12 @@
                                                                       (changed)="commented.emit()" /> }
                   </div>
                 </details>
-                @if (!opened().size) { <button type="button"
-                                               class="mb-2 min-h-9 text-xs font-bold text-pop-primary-dark underline focus-visible:outline-2 focus-visible:outline-pop-primary"
-                                               (click)="openDetail(entry.id)">{{ text('showDetails') }}</button> }
+                @if (!opened().size) { <app-ui-button variant="ghost"
+                                                      size="sm"
+                                                      icon="eye"
+                                                      [ariaLabel]="text('showDetails')"
+                                                      type="button"
+                                                      (click)="openDetail(entry.id)" /> }
               </li>
             }
           </ul>

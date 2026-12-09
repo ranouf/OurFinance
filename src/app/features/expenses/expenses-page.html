@@ -29,27 +29,27 @@
           <div class="grid gap-5 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.6fr)] xl:items-start"
                [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
             <div class="min-w-0 xl:order-2"><app-expense-history [groups]="app.groups()"
-                                                      [preferredGroupId]="app.selectedGroupId()"
-                                                      [firebaseApp]="app.firebaseApp"
-                                                      [user]="user"
-                                                      [workerUrl]="app.workerUrl"
-                                                      [revision]="app.expenseRevision()"
-                                                      [categoryRevision]="app.categoryRevision()"
-                                                      (detailChange)="detailOpen.set($event)"
-                                                      (commented)="app.onCommentAdded()"
-                                                      (editRequested)="app.onExpenseEdit($event); openEditor()"
-                                                      (deleted)="app.onExpenseSaved()" /></div>
+                                                                 [preferredGroupId]="app.selectedGroupId()"
+                                                                 [firebaseApp]="app.firebaseApp"
+                                                                 [user]="user"
+                                                                 [workerUrl]="app.workerUrl"
+                                                                 [revision]="app.expenseRevision()"
+                                                                 [categoryRevision]="app.categoryRevision()"
+                                                                 (detailChange)="detailOpen.set($event)"
+                                                                 (commented)="app.onCommentAdded()"
+                                                                 (editRequested)="app.onExpenseEdit($event); openEditor()"
+                                                                 (deleted)="app.onExpenseSaved()" /></div>
             @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0 xl:order-1"><app-expense-form id="expense-editor"
-                                                                                                          [groups]="app.groups()"
-                                                                                                          [preferredGroupId]="app.selectedGroupId()"
-                                                                                                          [user]="user"
-                                                                                                          [firebaseApp]="app.firebaseApp"
-                                                                                                          [workerUrl]="app.workerUrl"
-                                                                                                          [categoryRevision]="app.categoryRevision()"
-                                                                                                          [editing]="app.editingExpense()"
-                                                                                                          (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                                          (saved)="app.onExpenseSaved(); closeEditor()"
-                                                                                                          (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
+                                                                                                                     [groups]="app.groups()"
+                                                                                                                     [preferredGroupId]="app.selectedGroupId()"
+                                                                                                                     [user]="user"
+                                                                                                                     [firebaseApp]="app.firebaseApp"
+                                                                                                                     [workerUrl]="app.workerUrl"
+                                                                                                                     [categoryRevision]="app.categoryRevision()"
+                                                                                                                     [editing]="app.editingExpense()"
+                                                                                                                     (draftChanged)="app.expenseDraftActive.set($event)"
+                                                                                                                     (saved)="app.onExpenseSaved(); closeEditor()"
+                                                                                                                     (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
           </div>
 
         } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }

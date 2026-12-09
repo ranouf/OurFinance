@@ -10,6 +10,9 @@ import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection }
 import { groupMemberCountLabel, t } from '../shared/utils/i18n';
 import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
 import { compactCurrencyIdentity } from '../shared/utils/currency';
+import { UiDialog } from '../shared/components/ui-dialog/ui-dialog';
+import { UiButton } from '../shared/components/ui-button/ui-button';
+import { accountText } from '../features/account/account-text';
 
 @Component({
   selector: 'app-nav-icon',
@@ -37,7 +40,7 @@ class NavIcon {
 
 @Component({
   selector: 'app-application-layout',
-  imports: [DropdownComponent, RouterLink, RouterLinkActive, RouterOutlet, UiAutocomplete, NavIcon],
+  imports: [DropdownComponent, RouterLink, RouterLinkActive, RouterOutlet, UiAutocomplete, UiButton, UiDialog, NavIcon],
   providers: [provideOurFinanceIcons()],
   templateUrl: './application-layout.html',
   styleUrl: './application-layout.css',
@@ -57,11 +60,11 @@ export class ApplicationLayout implements OnDestroy {
   get memberNames() { return this.app.dashboardMemberNames(); }
   get userId(): string { return this.app.auth?.user()?.uid || ''; }
   get selectedGroupId(): string { return this.app.selectedGroupId(); }
-  get showExpenseSearch(): boolean { return !this.app.isBalancesRoute(); }
   @ViewChild('profileMenu') profileMenu?: ElementRef<HTMLDetailsElement>;
   @ViewChild('quickMenu') quickMenu?: ElementRef<HTMLDetailsElement>;
   @ViewChild('groupPicker') groupPicker?: DropdownComponent;
   readonly t = t;
+  readonly accountText = accountText;
   readonly searchOptions = signal<readonly UiAutocompleteOption[]>([]);
   readonly participantOptions = signal<readonly UiAutocompleteOption[]>([]);
   readonly searchBusy = signal(false);

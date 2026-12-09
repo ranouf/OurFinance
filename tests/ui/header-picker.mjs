@@ -9,5 +9,9 @@ export async function selectHeaderGroup(page, groupId, label = labels[groupId]) 
 }
 
 export async function expectHeaderGroup(page, groupId, label = labels[groupId]) {
-  await expect(page.locator('#header-group')).toContainText(label);
+  const picker = page.locator('#header-group');
+  await expect(picker).toContainText(label.split(' · ')[0]);
+  const currency = label.split(' · ')[1];
+  if (currency === 'CAD') await expect(picker.locator('img[src="/flags/ca.svg"]')).toBeVisible();
+  if (currency === 'EUR') await expect(picker.locator('img[src="/flags/eu.svg"]')).toBeVisible();
 }

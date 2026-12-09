@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { App } from '../../app';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiDialog } from '../../shared/components/ui-dialog/ui-dialog';
 import { AuthPageTemplate } from '../../templates/auth-page-template';
 import { UiSectionNavigation } from '../../shared/components/ui-section-navigation/ui-section-navigation';
 import { t } from '../../shared/utils/i18n';
@@ -20,7 +21,7 @@ const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore']
 const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 
 @Component({
-  imports: [RouterLink, UiAlert, UiButton, AuthPageTemplate, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
+  imports: [RouterLink, UiAlert, UiButton, UiDialog, AuthPageTemplate, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
   templateUrl: './account-page.html',
 })
 export class AccountPage {
