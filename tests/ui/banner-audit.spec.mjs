@@ -58,8 +58,12 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
       const mainBox = main.getBoundingClientRect();
       return { mainX: mainBox.x, mainY: mainBox.y, mainWidth: mainBox.width,
         zoneHeight: zone?.height ?? null,
+        zoneRight: zone?.right ?? null,
         banner: box ? { x: box.x, y: box.y, width: box.width, height: box.height, source: image.getAttribute('src') } : null };
     });
+    if (testInfo.project.name === 'desktop' && geometry.zoneRight !== null && geometry.banner) {
+      expect(geometry.banner.x + geometry.banner.width).toBeGreaterThanOrEqual(geometry.zoneRight - 2);
+    }
     measurements.push({ route, label, ...geometry });
   }
   if (destination) await writeFile(join(destination, `measurements-${testInfo.project.name}.json`), JSON.stringify(measurements, null, 2));

@@ -65,7 +65,9 @@
   .banner-art {
     position: absolute;
     inset: 0;
+    width: 100%;
     height: 100%;
+    aspect-ratio: auto;
     overflow: hidden;
     border-radius: 1.5rem;
   }
@@ -79,6 +81,7 @@
   :host(.desktop-art-left) .banner-art img {
     left: -10%;
     width: 110%;
+    max-width: none;
   }
   :host(.mobile-only-copy) .banner-copy,
   .banner-copy {
@@ -102,8 +105,8 @@
     right: 1.5%;
   }
   :host(.desktop-art-left) .overlay-right .banner-copy {
-    right: 11%;
-    width: 32%;
+    right: 1.5%;
+    width: 36%;
   }
 }
 @media (max-width: 767px) {

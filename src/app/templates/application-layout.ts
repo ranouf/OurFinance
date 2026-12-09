@@ -135,8 +135,7 @@ export class ApplicationLayout implements OnDestroy {
         ...option,
         cardTitle: group.name,
         detail: `${groupMemberCountLabel(group.memberCount ?? 1)} · ${group.currency}`,
-        amount: this.app.formatGroupBalance(group),
-        amountTone: this.app.groupBalanceTone(group),
+        amount: undefined,
         iconName: categoryDropdownIcon(group.iconId || 'home') || 'house',
       };
     });
