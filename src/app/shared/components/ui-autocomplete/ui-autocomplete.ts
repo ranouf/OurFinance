@@ -29,6 +29,7 @@ export interface UiAutocompleteSection {
 export class UiAutocomplete {
   @Input() sections: readonly UiAutocompleteSection[] = [];
   @Input() loading = false;
+  @Input() expanded = false;
   @Input() label = '';
   @Input() placeholder = '';
   @Input() loadingLabel = '';

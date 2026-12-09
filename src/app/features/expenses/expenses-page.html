@@ -1,15 +1,34 @@
     <app-auth-page-template desktopSrc="/illustrations/expenses-checkout-desktop.webp"
                             mobileSrc="/illustrations/expenses-checkout-mobile-landscape.png"
                             mobileBreakpoint="xl"
+                            textPosition="overlay-left"
+                            [compactBodyGap]="true"
                             [showBanner]="!detailOpen()">
       <div bannerCopy><div class="hidden xl:block"><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
         <div class="xl:hidden"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div></div>
       <div class="pb-44 xl:pb-0">
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
-          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start"
+          @if (!detailOpen()) {
+            <div class="mb-5 hidden gap-3 xl:grid xl:grid-cols-3"
+                 [attr.aria-label]="expenseText('expenseSummary')">
+              <app-ui-metric-card [label]="expenseText('monthlyExpenses')"
+                                  [value]="app.monthlySpent()"
+                                  icon="receipt-text"
+                                  variant="lavender" />
+              <app-ui-metric-card [label]="expenseText('monthlyShare')"
+                                  [value]="monthlyShare()"
+                                  icon="users-round"
+                                  variant="mint" />
+              <app-ui-metric-card [label]="expenseText('groupBalance')"
+                                  [value]="app.selectedBalance()"
+                                  icon="shuffle"
+                                  variant="peach" />
+            </div>
+          }
+          <div class="grid gap-5 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.6fr)] xl:items-start"
                [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
-            <div class="min-w-0"><app-expense-history [groups]="app.groups()"
+            <div class="min-w-0 xl:order-2"><app-expense-history [groups]="app.groups()"
                                                       [preferredGroupId]="app.selectedGroupId()"
                                                       [firebaseApp]="app.firebaseApp"
                                                       [user]="user"
@@ -20,7 +39,7 @@
                                                       (commented)="app.onCommentAdded()"
                                                       (editRequested)="app.onExpenseEdit($event); openEditor()"
                                                       (deleted)="app.onExpenseSaved()" /></div>
-            @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0"><app-expense-form id="expense-editor"
+            @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0 xl:order-1"><app-expense-form id="expense-editor"
                                                                                                           [groups]="app.groups()"
                                                                                                           [preferredGroupId]="app.selectedGroupId()"
                                                                                                           [user]="user"
