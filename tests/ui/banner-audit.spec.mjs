@@ -40,6 +40,10 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
         expect(search?.width).toBeGreaterThan((picker?.width ?? 0) - 2);
       }
     }
+    if (route === 'account/data') {
+      await expect(page.locator('app-ui-tabs').getByRole('tab', { name: 'Importer' })).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByText('Choisis une opération pour tes données.')).toHaveCount(0);
+    }
     await page.locator('main app-ui-banner img').first().waitFor({ state: 'visible' }).catch(() => {});
     await page.locator('main app-ui-banner img').first().evaluate(async image => {
       if (!image.complete) await new Promise(resolve => {

@@ -53,18 +53,12 @@
             </app-ui-dialog>
           }
           @case ('data') {
-            <p class="mb-4 text-pop-muted">{{ text('dataIntro') }}</p>
-            <nav class="mb-5 flex snap-x snap-proximity gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]"
-                 [attr.aria-label]="text('data')">
-              @for (key of dataViewKeys; track key) {
-                <a class="inline-flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-pop-border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-pop-primary"
-                   [class.bg-pop-primary]="view() === key"
-                   [class.text-white]="view() === key"
-                   routerLink="/account/data"
-                   [queryParams]="{ view: key }"
-                   [attr.aria-current]="view() === key ? 'page' : null">{{ text(key) }}</a>
-              }
-            </nav>
+            <div class="mb-5 rounded-3xl border border-pop-border bg-white px-5 pt-3 shadow-sm sm:px-7">
+              <app-ui-tabs [tabs]="dataTabs()"
+                           [active]="view()"
+                           [ariaLabel]="text('data')"
+                           (activeChange)="selectDataView($event)" />
+            </div>
             @if (!app.groups().length) { <app-ui-alert variant="info">{{ text('noGroup') }}</app-ui-alert> }
             @else {
               @switch (view()) {
