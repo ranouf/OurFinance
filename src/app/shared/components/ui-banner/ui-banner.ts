@@ -8,6 +8,7 @@ import { Component, Input } from '@angular/core';
     '[class.banner-xl]': "mobileBreakpoint === 'xl'",
     '[class.mobile-only-copy]': 'mobileOnlyCopy',
     '[class.hide-on-mobile]': 'hideOnMobile',
+    '[class.desktop-art-left]': "desktopArtShift === 'left'",
   },
 })
 export class UiBanner {
@@ -20,5 +21,6 @@ export class UiBanner {
   @Input() mobileBreakpoint: 'md' | 'xl' = 'md';
   @Input() variant: 'stacked' | 'overlay-left' | 'overlay-right' = 'stacked';
   @Input() mobileOnlyCopy = false;
+  @Input() desktopArtShift: 'none' | 'left' = 'none';
   @Input() hideOnMobile = false;
 }

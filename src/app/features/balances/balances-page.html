@@ -4,7 +4,6 @@
                         [desktopWidth]="2159"
                         [desktopHeight]="728">
   <div bannerCopy>
-    @if (app.selectedGroup(); as group) { <p class="mb-1 text-[.8rem] font-extrabold text-pop-primary-dark max-md:hidden">{{ group.name }} · {{ group.currency }}</p> }
     <h1 class="text-3xl font-black max-md:max-w-[7.5rem] max-md:text-[clamp(.95rem,4.4vw,1.2rem)] max-md:leading-[1.08]">{{ text('title') }}</h1>
     <p class="mt-1 text-[.9rem] leading-[1.4] [overflow-wrap:anywhere] max-md:hidden">{{ text('intro') }}</p>
   </div>

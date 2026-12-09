@@ -1,14 +1,15 @@
 <app-auth-page-template desktopSrc="/illustrations/groups-welcome-desktop-v2.webp"
                         mobileSrc="/illustrations/groups-welcome-mobile-landscape.webp"
                         mobileBreakpoint="xl"
+                        textPosition="overlay-right"
                         [desktopWidth]="2172"
                         [desktopHeight]="724"
                         [mobileOnlyCopy]="true"
                         [hideBannerOnMobile]="showDetail()"
                         [headingPlacement]="showDetail() ? 'large' : 'both'">
   <header pageHeading
-          class="flex items-start justify-between gap-4">
-    <div><h1 class="text-3xl font-black text-pop-text">{{ t('myGroups') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
+          class="flex items-start justify-between gap-4 xl:justify-end">
+    <div class="xl:hidden"><h1 class="text-3xl font-black text-pop-text">{{ t('myGroups') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ t('groupsPageIntro') }}</p></div>
     <div class="hidden shrink-0 items-center gap-3 lg:flex">
       <app-ui-button variant="outline"
                      icon="qr-code"
@@ -21,7 +22,7 @@
     </div>
   </header>
   <div bannerCopy
-       class="lg:hidden">
+       class="lg:hidden xl:block">
       <h2 class="text-lg font-black leading-tight max-[359px]:text-[15px] max-[359px]:leading-[1.05] sm:text-3xl">{{ ux().hero }}</h2><p class="mt-2 text-[11px] leading-tight max-[359px]:mt-1 max-[359px]:text-[10px] max-[359px]:leading-[1.15] sm:text-base">{{ ux().heroHelp }}</p>
   </div>
   <div class="space-y-5 pb-20 lg:pb-0">

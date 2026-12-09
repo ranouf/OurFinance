@@ -22,6 +22,7 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
                        [mobileWidth]="mobileWidth"
                        [mobileHeight]="mobileHeight"
                        [mobileOnlyCopy]="mobileOnlyCopy"
+                       [desktopArtShift]="desktopArtShift"
                        [hideOnMobile]="hideBannerOnMobile">
           <ng-content select="[bannerCopy]" />
         </app-ui-banner>
@@ -43,6 +44,7 @@ export class AuthPageTemplate {
   @Input() mobileHeight = 809;
   @Input() showBanner = true;
   @Input() mobileOnlyCopy = false;
+  @Input() desktopArtShift: 'none' | 'left' = 'none';
   @Input() hideBannerOnMobile = false;
   @Input() headingPlacement: 'none' | 'desktop' | 'large' | 'mobile' | 'both' = 'none';
   @Input() compactBodyGap = false;
