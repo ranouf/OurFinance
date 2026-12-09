@@ -272,6 +272,8 @@ test('D4 · sans groupe, les trois parcours de démarrage restent accessibles', 
   await page.locator('#login-password').fill(password);
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator('header').getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
+  await expect(page.locator('header').getByRole('combobox', { name: 'Choisir un groupe' })).toBeDisabled();
   await expect(page.getByRole('link', { name: /Créer mon premier groupe/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rejoindre un groupe' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Importer mes dépenses' })).toBeVisible();

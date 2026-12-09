@@ -50,7 +50,6 @@
                                                 width="34"
                                                 height="34"
                                                 alt="" /><strong class="max-[180px]:sr-only text-base font-black text-pop-primary-dark">ourfinance.</strong></a>
-              @if (groups.length) {
                 <div class="order-3 flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:order-none lg:w-auto lg:flex-1">
                   <div class="w-full lg:w-auto"
                        [class.lg:hidden]="!showExpenseSearch">@defer (on immediate) { <app-ui-autocomplete [label]="t('searchAll')"
@@ -66,11 +65,12 @@
                   <div class="pop-group-picker">@defer (on immediate) { <app-dropdown #groupPicker
                                                                                       controlId="header-group"
                                                                                       [label]="t('chooseGroup')"
+                                                                                      [placeholder]="t('noGroups')"
+                                                                                      [disabled]="!groups.length"
                                                                                       [options]="groupOptions()"
                                                                                       [value]="selectedGroupId"
                                                                                       (selectionChange)="onGroupChange($event)" /> }</div>
                 </div>
-              }
               <details #profileMenu
                        class="relative order-2 group lg:order-none">
                 <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-1 focus-visible:outline-2 focus-visible:outline-pop-primary [&::-webkit-details-marker]:hidden">

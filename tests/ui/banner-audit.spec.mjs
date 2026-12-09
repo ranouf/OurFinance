@@ -70,4 +70,10 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
   const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null && height > 0);
   expect(bannerHeights.length).toBeGreaterThanOrEqual(5);
   expect(Math.max(...bannerHeights) - Math.min(...bannerHeights)).toBeLessThan(2);
+  if (testInfo.project.name === 'mobile') {
+    const banners = measurements.map(page => page.banner);
+    expect(banners.every(Boolean)).toBeTruthy();
+    expect(Math.max(...banners.map(banner => banner.y)) - Math.min(...banners.map(banner => banner.y))).toBeLessThan(2);
+    expect(Math.max(...banners.map(banner => banner.height)) - Math.min(...banners.map(banner => banner.height))).toBeLessThan(2);
+  }
 });
