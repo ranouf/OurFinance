@@ -57,6 +57,7 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
       const zone = main.querySelector('app-ui-banner .banner-art')?.getBoundingClientRect();
       const mainBox = main.getBoundingClientRect();
       return { mainX: mainBox.x, mainY: mainBox.y, mainWidth: mainBox.width,
+        zoneY: zone?.y ?? null,
         zoneHeight: zone?.height ?? null,
         zoneRight: zone?.right ?? null,
         banner: box ? { x: box.x, y: box.y, width: box.width, height: box.height, source: image.getAttribute('src') } : null };
@@ -70,6 +71,13 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
   const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null && height > 0);
   expect(bannerHeights.length).toBeGreaterThanOrEqual(5);
   expect(Math.max(...bannerHeights) - Math.min(...bannerHeights)).toBeLessThan(2);
+  if (testInfo.project.name === 'desktop') {
+    const dashboard = measurements.find(page => page.route === 'dashboard');
+    const zonePositions = measurements.map(page => page.zoneY).filter(y => y !== null);
+    expect(dashboard?.banner).toBeTruthy();
+    expect(Math.max(...zonePositions, dashboard.banner.y) - Math.min(...zonePositions, dashboard.banner.y)).toBeLessThan(2);
+    expect(Math.abs(dashboard.banner.height - bannerHeights[0])).toBeLessThan(2);
+  }
   if (testInfo.project.name === 'mobile') {
     const banners = measurements.map(page => page.banner);
     expect(banners.every(Boolean)).toBeTruthy();
