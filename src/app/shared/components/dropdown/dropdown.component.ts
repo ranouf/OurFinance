@@ -12,6 +12,7 @@ export interface DropdownOption {
   readonly iconName?: 'house' | 'plane' | 'utensils' | 'shopping-cart' | 'tram-front' | 'graduation-cap' | 'heart-pulse' | 'ticket' | 'gift' | 'wrench' | 'map-pin';
   readonly tone?: UiIconTone;
   readonly flag?: string;
+  readonly suffixIconSrc?: string;
   readonly disabled?: boolean;
   readonly detail?: string;
   readonly cardTitle?: string;

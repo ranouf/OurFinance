@@ -226,14 +226,29 @@ test('G1 · la fiche du groupe actif s’ouvre directement et conserve la sélec
   else await expect(page.locator('#group-detail')).toContainText('Famille recette');
   const art = page.locator('picture img[src*="groups-welcome"]');
   if (page.viewportSize().width >= 1024) await expect(art).toBeVisible();
-  else await expect(art).toBeHidden();
+  else await expect(art).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(page.locator('#header-group')).toContainText('Famille recette');
+  await expect(page.locator('#header-group')).toContainText('($');
+  await expect(page.locator('#header-group img[src="/flags/ca.svg"]')).toBeVisible();
   await expect(page.locator('#group-detail')).toBeVisible();
+  await expect(page.locator('#group-detail h2').first()).toContainText('Famille recette');
+  await expect(page.locator('#group-detail h2 img[src="/flags/ca.svg"]')).toBeVisible();
+  if (page.viewportSize().width >= 1280) {
+    await expect(page.locator('app-ui-metric-card')).toHaveCount(3);
+    const banner = await page.locator('app-ui-banner').boundingBox();
+    const metrics = await page.locator('app-ui-metric-card').first().boundingBox();
+    expect(metrics.y - (banner.y + banner.height)).toBeGreaterThanOrEqual(16);
+    await expect(page.locator('app-ui-section-navigation').getByRole('button', { name: 'Créer un groupe' })).toHaveCount(0);
+    const title = await page.locator('#group-detail h2').first().boundingBox();
+    const activity = await page.getByRole('heading', { name: 'Activité du groupe' }).boundingBox();
+    expect(activity.y - (title.y + title.height)).toBeGreaterThanOrEqual(35);
+  }
   if (page.viewportSize().width >= 1024) await expect(page.locator('app-ui-section-navigation')).toBeVisible();
   else await expect(page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first()).toBeHidden();
   if (process.env.GROUPS_BANNER_CAPTURE_DIR) {
     await expect(page.locator('#group-detail')).not.toContainText('…', { timeout: 15000 });
+    await page.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode().catch(() => undefined))));
     await mkdir(process.env.GROUPS_BANNER_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.GROUPS_BANNER_CAPTURE_DIR, `groups-${testInfo.project.name}.png`) });
   }
@@ -254,7 +269,7 @@ test('G1 · la fiche du groupe actif s’ouvre directement et conserve la sélec
   if (page.viewportSize().width < 1024) {
     await expect(page.locator('header .pop-group-picker')).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Les dépenses ensemble' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Les dépenses ensemble' })).toBeVisible();
   }
   await page.reload();
   if (page.viewportSize().width >= 1024) await expect(page.locator('app-ui-section-navigation')).toBeVisible();
@@ -432,8 +447,8 @@ test('G1 · créer un groupe reste un parcours distinct de la consultation', asy
   await page.goto('/groups');
   await expect(page.locator('#group-name')).toBeHidden();
   if (page.viewportSize().width >= 1024) {
-    await expect(page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
-    await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator('app-ui-banner').getByRole('button')).toHaveCount(0);
   }
   if (page.viewportSize().width < 1024) {
     await page.getByRole('button', { name: 'Actions rapides' }).click();
@@ -455,7 +470,7 @@ test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ pa
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-desktop.png') });
   }
-  const createButton = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' });
+  const createButton = page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first();
   await createButton.click();
   const createDialog = page.getByRole('dialog', { name: 'Créer un groupe' });
   await expect(createDialog).toBeVisible();

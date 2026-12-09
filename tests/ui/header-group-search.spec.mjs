@@ -9,7 +9,8 @@ test('les lignes de groupe sont dans le sélecteur, pas dans Accueil', async ({ 
   await expect(options.locator('app-ui-group-card')).toHaveCount(2);
   if (process.env.BANNER_AUDIT_DIR) await page.screenshot({ path: join(process.env.BANNER_AUDIT_DIR, `group-selector-${page.viewportSize()?.width < 640 ? 'mobile' : 'desktop'}.png`) });
   await options.getByRole('option', { name: /Voyage recette/ }).click();
-  await expect(page.locator('#header-group')).toContainText('Voyage recette · EUR');
+  await expect(page.locator('#header-group')).toContainText('Voyage recette (€');
+  await expect(page.locator('#header-group img[src="/flags/eu.svg"]')).toBeVisible();
   await page.goto('/groups');
   await expect(page.locator('#group-detail')).toBeVisible();
   await expect(page.locator('#group-detail')).toContainText('Voyage recette');
@@ -19,10 +20,12 @@ test('le sélecteur générique change de groupe dans l’en-tête', async ({ pa
   test.skip((page.viewportSize()?.width ?? 0) < 640);
   await login(page);
   const picker = page.locator('#header-group');
-  await expect(picker).toContainText('Famille recette · CAD');
+  await expect(picker).toContainText('Famille recette ($');
+  await expect(picker.locator('img[src="/flags/ca.svg"]')).toBeVisible();
   await picker.click();
   await page.locator('#header-group-listbox').getByRole('option', { name: /Voyage recette/ }).click();
-  await expect(picker).toContainText('Voyage recette · EUR');
+  await expect(picker).toContainText('Voyage recette (€');
+  await expect(picker.locator('img[src="/flags/eu.svg"]')).toBeVisible();
 });
 
 test('la recherche suggère les dépenses et explique les résultats vides', async ({ page }) => {

@@ -11,7 +11,12 @@ export interface SectionNavigationItem {
   selector: 'app-ui-section-navigation',
   imports: [RouterLink],
   template: `
-    <nav class="rounded-3xl border border-pop-border bg-white p-3 shadow-sm"
+    <nav class="p-3"
+         [class.rounded-3xl]="!embedded"
+         [class.border]="!embedded"
+         [class.border-pop-border]="!embedded"
+         [class.bg-white]="!embedded"
+         [class.shadow-sm]="!embedded"
          [attr.aria-label]="ariaLabel">
       @for (item of items; track item.id) {
         @if (item.href) {
@@ -33,6 +38,7 @@ export interface SectionNavigationItem {
   `,
 })
 export class UiSectionNavigation {
+  @Input() embedded = false;
   @Input({ required: true }) items: readonly SectionNavigationItem[] = [];
   @Input({ required: true }) activeId = '';
   @Input({ required: true }) ariaLabel = '';

@@ -9,6 +9,7 @@ import { categoryDropdownIcon } from '../shared/utils/category-dropdown-options'
 import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection } from '../shared/components/ui-autocomplete/ui-autocomplete';
 import { groupMemberCountLabel, t } from '../shared/utils/i18n';
 import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
+import { compactCurrencyIdentity } from '../shared/utils/currency';
 
 @Component({
   selector: 'app-nav-icon',
@@ -131,8 +132,11 @@ export class ApplicationLayout implements OnDestroy {
   groupOptions(): readonly DropdownOption[] {
     return groupDropdownOptions(this.groups, undefined, true).map((option, index) => {
       const group = this.groups[index];
+      const currency = compactCurrencyIdentity(group.currency);
       return {
         ...option,
+        label: currency.flagSrc ? `${group.name} (${currency.symbol}` : `${group.name} (${currency.symbol})`,
+        suffixIconSrc: currency.flagSrc || undefined,
         cardTitle: group.name,
         detail: `${groupMemberCountLabel(group.memberCount ?? 1)} · ${group.currency}`,
         amount: undefined,
