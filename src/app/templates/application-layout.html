@@ -43,8 +43,7 @@
         @if (signedIn) {
           <header class="relative z-40"
                   [class.dashboard-shell-header]="dashboardLayout">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-1 sm:px-7 sm:pt-3 sm:pb-1 lg:flex-nowrap lg:px-8"
-                 [class.lg:max-w-none]="dashboardLayout">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-1 sm:px-7 sm:pt-3 sm:pb-1 lg:flex-nowrap lg:px-8">
                 <a class="flex min-h-11 items-center gap-1.5 lg:hidden"
                    routerLink="/dashboard"><img src="/illustrations/ourfinance-mark.svg"
                                                 width="34"
@@ -106,7 +105,6 @@
           </header>
         }
         <main class="relative mx-auto max-w-6xl px-4 max-[180px]:px-1 max-[180px]:[overflow-wrap:anywhere] pt-0 pb-2 sm:px-7 sm:pt-2 sm:pb-8"
-              [class.lg:max-w-none]="dashboardLayout"
               [class.pb-28]="signedIn"
               [class.sm:pb-28]="signedIn"
               [class.lg:px-8]="signedIn"><router-outlet /></main>

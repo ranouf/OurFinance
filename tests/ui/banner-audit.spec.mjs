@@ -66,16 +66,20 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
         zoneRight: zone?.right ?? null,
         banner: box ? { x: box.x, y: box.y, width: box.width, height: box.height, source: image.getAttribute('src') } : null };
     });
+    const searchBox = await page.locator('header app-ui-autocomplete').boundingBox();
     if (testInfo.project.name === 'desktop' && geometry.zoneRight !== null && geometry.banner) {
       expect(geometry.banner.x + geometry.banner.width).toBeGreaterThanOrEqual(geometry.zoneRight - 2);
     }
-    measurements.push({ route, label, ...geometry });
+    measurements.push({ route, label, ...geometry, search: searchBox ? { x: searchBox.x, width: searchBox.width } : null });
   }
   if (destination) await writeFile(join(destination, `measurements-${testInfo.project.name}.json`), JSON.stringify(measurements, null, 2));
   const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null && height > 0);
   expect(bannerHeights.length).toBeGreaterThanOrEqual(5);
   expect(Math.max(...bannerHeights) - Math.min(...bannerHeights)).toBeLessThan(2);
   if (testInfo.project.name === 'desktop') {
+    const searches = measurements.map(page => page.search).filter(Boolean);
+    expect(Math.max(...searches.map(search => search.x)) - Math.min(...searches.map(search => search.x))).toBeLessThan(2);
+    expect(Math.max(...searches.map(search => search.width)) - Math.min(...searches.map(search => search.width))).toBeLessThan(2);
     const dashboard = measurements.find(page => page.route === 'dashboard');
     const zonePositions = measurements.map(page => page.zoneY).filter(y => y !== null);
     expect(dashboard?.banner).toBeTruthy();
