@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
-import { UiBanner } from '../../shared/components/ui-banner/ui-banner';
+import { AuthPageTemplate } from '../../templates/auth-page-template';
 import { BalanceSummary } from './balance-summary';
 import { SettlementForm } from '../settlements/settlement-form';
 import { settlementText } from '../settlements/settlement-text';
@@ -13,7 +13,7 @@ import type { SuggestedTransfer } from '../../shared/utils/suggested-transfers';
 import { type RepaymentPrefill, repaymentPrefillFor } from './repayment-prefill';
 
 @Component({
-  imports: [UiAlert, UiBanner, BalanceSummary, SettlementForm, SettlementHistory],
+  imports: [UiAlert, AuthPageTemplate, BalanceSummary, SettlementForm, SettlementHistory],
   templateUrl: './balances-page.html',
 })
 export class BalancesPage implements OnDestroy {

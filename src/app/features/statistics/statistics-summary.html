@@ -1,31 +1,16 @@
-<section class="min-w-0 text-pop-text"
-         [attr.aria-label]="text('title')">
-      <header class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between">
-        <div class="hidden min-w-0 md:block md:flex-1"><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ t('navStatistics') }}</h1></div>
-        <div class="relative block w-full md:hidden">
-          <picture aria-hidden="true"><img class="block h-auto w-full"
-                                           src="/illustrations/statistics-family-mobile-wide.webp"
-                                           width="2022"
-                                           height="778"
-                                           alt=""
-                                           fetchpriority="high" /></picture>
-          <div class="absolute left-[5%] top-1/2 z-10 w-[40%] -translate-y-1/2 text-white"><p class="break-words text-[.65rem] font-bold leading-tight text-white/90">{{ groupLabel }}</p><h1 class="mt-1 whitespace-nowrap text-[clamp(1rem,5vw,1.35rem)] font-black leading-tight">{{ t('navStatistics') }}</h1></div>
-        </div>
-        <div class="flex flex-wrap items-end gap-3 md:order-2">
-        @if (selectedGroupId) { <app-ui-period-range [compact]="true"
-                                                     [range]="range"
-                                                     (rangeChange)="setRange($event)" /> }
-        </div>
-        <picture class="hidden w-full md:order-3 md:block"
-                 aria-hidden="true">
-          <img class="block h-auto w-full"
-               src="/illustrations/statistics-family-desktop.webp"
-               width="1205"
-               height="247"
-               alt=""
-               fetchpriority="high" />
-        </picture>
-      </header>
+<app-auth-page-template textPosition="overlay-left"
+                        desktopSrc="/illustrations/statistics-family-desktop.webp"
+                        mobileSrc="/illustrations/statistics-family-mobile-wide.webp"
+                        [mobileWidth]="2022"
+                        [mobileHeight]="778"
+                        [mobileOnlyCopy]="true">
+  <div pageHeading class="hidden md:block"><p class="text-sm font-bold text-pop-muted">{{ groupLabel }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ t('navStatistics') }}</h1></div>
+  <div bannerCopy class="md:hidden"><p class="break-words text-[.65rem] font-bold leading-tight text-white/90">{{ groupLabel }}</p><h2 class="mt-1 whitespace-nowrap text-[clamp(1rem,5vw,1.35rem)] font-black leading-tight">{{ t('navStatistics') }}</h2></div>
+  <section class="min-w-0 text-pop-text"
+           [attr.aria-label]="text('title')">
+    @if (selectedGroupId) { <app-ui-period-range [compact]="true"
+                                                 [range]="range"
+                                                 (rangeChange)="setRange($event)" /> }
       @if (selectedGroupId) {
         @for (row of statistics(); track row.currency) {
           <div class="mt-4 text-sm">
@@ -59,4 +44,5 @@
         @if (incompleteCount()) { <p class="mt-3 text-sm text-amber-800">{{ incompleteCount() }} {{ text('incomplete') }}</p> }
       }
       @if (message()) { <div class="mt-4"><app-ui-alert variant="error" >{{ text('unavailable') }}</app-ui-alert></div> }
-    </section>
+  </section>
+</app-auth-page-template>

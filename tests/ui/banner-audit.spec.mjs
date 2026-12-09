@@ -1,0 +1,50 @@
+import { test, expect, login } from './fixtures.mjs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const pages = [
+  ['dashboard', 'Accueil'],
+  ['groups', 'Groupes'],
+  ['expenses', 'Dépenses'],
+  ['balances', 'Soldes'],
+  ['statistics', 'Statistiques'],
+  ['account', 'Compte'],
+  ['account/profile', 'Profil'],
+  ['account/preferences', 'Préférences'],
+  ['account/security', 'Sécurité'],
+  ['account/data', 'Données'],
+];
+
+test('captures et dimensions des pages authentifiées', async ({ page }, testInfo) => {
+  test.setTimeout(90000);
+  test.skip(!['mobile', 'desktop'].includes(testInfo.project.name));
+  const destination = process.env.BANNER_AUDIT_DIR;
+  if (destination) await mkdir(destination, { recursive: true });
+  await login(page);
+  const measurements = [];
+  for (const [route, label] of pages) {
+    await page.goto(`/${route}`);
+    await expect(page).toHaveURL(new RegExp(`/${route}$`));
+    await expect(page.locator('main').first()).toBeVisible();
+    await page.locator('main img').first().waitFor({ state: 'visible' }).catch(() => {});
+    if (destination) await page.screenshot({ path: join(destination, `${route.replaceAll('/', '-')}-${testInfo.project.name}.png`), fullPage: true });
+    const geometry = await page.evaluate(() => {
+      const main = document.querySelector('main');
+      const image = [...main.querySelectorAll('img')].find(element => {
+        const source = element.getAttribute('src') ?? '';
+        return /dashboard-welcome|groups-welcome|expenses-checkout|balances-scooter|statistics-family|account-park/.test(source) && element.getBoundingClientRect().width > 0;
+      });
+      const box = image?.getBoundingClientRect();
+      const zone = main.querySelector('app-ui-banner .banner-art')?.getBoundingClientRect();
+      const mainBox = main.getBoundingClientRect();
+      return { mainX: mainBox.x, mainY: mainBox.y, mainWidth: mainBox.width,
+        zoneHeight: zone?.height ?? null,
+        banner: box ? { x: box.x, y: box.y, width: box.width, height: box.height, source: image.getAttribute('src') } : null };
+    });
+    measurements.push({ route, label, ...geometry });
+  }
+  if (destination) await writeFile(join(destination, `measurements-${testInfo.project.name}.json`), JSON.stringify(measurements, null, 2));
+  const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null);
+  expect(bannerHeights.length).toBeGreaterThanOrEqual(5);
+  expect(Math.max(...bannerHeights) - Math.min(...bannerHeights)).toBeLessThan(2);
+});
