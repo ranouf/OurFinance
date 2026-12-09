@@ -4,9 +4,8 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   test.skip(testInfo.project.name !== 'desktop', 'Comparaison de la maquette à 1536 px uniquement');
   await page.setViewportSize({ width: 1536, height: 1024 });
   await login(page);
-  await expect(page.getByRole('heading', { name: 'Bonjour !' })).toBeVisible();
-  const cloud = page.locator('img[src="/illustrations/dashboard-greeting-cloud.svg"]');
-  await expect(cloud).toBeVisible();
+  await expect(page.locator('.dashboard-greeting')).toBeHidden();
+  await expect(page.locator('img[src="/illustrations/dashboard-greeting-cloud.svg"]')).toHaveCount(0);
   const frieze = page.locator('img[src="/illustrations/footer-paris-houses.png"]');
   await expect(frieze).toBeVisible();
   expect(await frieze.evaluate(element => getComputedStyle(element).position)).toBe('fixed');
@@ -29,10 +28,7 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   await page.screenshot({ path: testInfo.outputPath('dashboard-1536.png'), fullPage: false });
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-mobile.webp');
-  await expect(cloud).toBeVisible();
-  const shellHeader = await page.locator('.dashboard-shell-header').boundingBox();
-  const greeting = await page.locator('.dashboard-greeting').boundingBox();
-  expect(shellHeader.y + shellHeader.height).toBeLessThanOrEqual(greeting.y);
+  await expect(page.locator('.dashboard-greeting')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.screenshot({ path: testInfo.outputPath('dashboard-1024.png'), fullPage: false });
 });
