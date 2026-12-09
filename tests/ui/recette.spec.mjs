@@ -32,11 +32,11 @@ test('H1/G1/D3/S1/P1 · session persistante et pages du groupe', async ({ page }
   await login(page);
   await expect(page.locator('app-application-layout')).toBeVisible();
   for (const [route, selector] of [
-    ['groups', 'app-ui-group-card'], ['expenses', 'app-expense-history'],
+    ['groups', 'main'], ['expenses', 'app-expense-history'],
     ['statistics', 'app-statistics-summary'], ['account/profile', 'app-profile-panel'],
   ]) {
     await page.goto('/' + route);
-    await expect(page.locator(selector).first()).toBeVisible();
+    await expect(page.locator(selector).filter({ visible: true }).first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp('/' + route + '$'));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
@@ -137,7 +137,7 @@ test('G1 · le formulaire de groupe ne déborde pas sur un petit mobile', async 
   await page.goto('/groups');
   await page.getByRole('button', { name: 'Actions rapides' }).click();
   await page.getByRole('link', { name: 'Créer un groupe' }).click();
-  await expect(page.locator('input[name=groupName]')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Créer un groupe' }).locator('#group-name')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -220,7 +220,8 @@ for (const locale of ['en', 'ja']) {
       await login(page);
       for (const path of ['dashboard', 'groups', 'expenses', 'statistics', 'account/profile']) {
         await page.goto('/' + path);
-        await expect(page.locator(({ dashboard: 'app-ui-group-card', groups: 'app-ui-group-card', expenses: 'app-expense-history', statistics: 'app-statistics-summary', 'account/profile': 'app-profile-panel' })[path]).filter({ visible: true }).first()).toBeVisible();
+        const selector = ({ dashboard: 'main', groups: 'main', expenses: 'app-expense-history', statistics: 'app-statistics-summary', 'account/profile': 'app-profile-panel' })[path];
+        await expect(page.locator(selector).filter({ visible: true }).first()).toBeVisible();
         await expect(page).toHaveURL(new RegExp('/' + path + '$'));
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
       }
@@ -246,11 +247,10 @@ test('S2 · refuser le remboursement de zéro et identifier le champ en erreur',
 test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
-  await page.getByRole('tab', { name: 'Catégories' }).click();
+  if (page.viewportSize().width < 1024) await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette', visible: true }).first().click();
+  if (page.viewportSize().width < 1024) await page.getByRole('tab', { name: 'Catégories' }).click();
+  else await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Catégories' }).click();
   const panel = page.locator('app-category-manager');
-  await panel.locator('#categoryGroup').click();
-  await panel.getByRole('option', { name: /Famille recette/ }).click();
   const create = panel.getByRole('button', { name: /Créer la catégorie|Créer une catégorie/ });
   await expect(create).toBeDisabled();
   await panel.locator('[name=categoryName]').fill('Sortie vélo');

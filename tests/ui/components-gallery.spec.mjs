@@ -27,6 +27,9 @@ test('La galerie montre chaque variante du bouton sur mobile et desktop', async 
   await expect(page.locator('img[src="/illustrations/cafe-terrace-desktop.svg"]')).toHaveCount(0);
   await expect(page.locator('#alerts app-ui-toast')).toHaveCount(0);
   await expect(page.locator('#badges app-ui-chip')).toHaveCount(1);
+  const activityItems = page.locator('app-ui-activity-item');
+  await expect(activityItems).toHaveCount(2);
+  await expect(activityItems.locator('svg[lucideIcon="chevron-right"]')).toHaveCount(1);
   const slider = page.locator('#split-slider input[type="range"]');
   await expect(slider).toHaveValue('60');
   await slider.focus();

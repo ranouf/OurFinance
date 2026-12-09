@@ -238,6 +238,7 @@ test('D6 · fermer l’invitation par Échap rend le focus au raccourci', async 
   const trigger = page.getByRole('button', { name: 'Inviter des membres' });
   await trigger.click();
   await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Inviter des membres' }).getByRole('button', { name: 'Créer une invitation' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeHidden();
   await expect(trigger).toBeFocused();

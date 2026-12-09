@@ -58,7 +58,8 @@
                                                                                                                                                  [iconClass]="option.iconClass || ''"
                                                                                                                                                  [query]="query"
                                                                                                                                                  [compact]="true"
-                                                                                                                                                 [variant]="section.kind === 'expenses' ? 'expense' : section.kind === 'groups' ? 'group' : 'participant'" /></button></li> }
+                                                                                                                                                 [variant]="section.kind === 'expenses' ? 'expense' : section.kind === 'groups' ? 'group' : 'participant'"
+                                                                                                                                                 [chevron]="true" /></button></li> }
           </ul><button class="mb-1 min-h-10 w-full rounded-xl px-3 text-right text-xs font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                        type="button"
                        (click)="moreRequested.emit(section.kind); open.set(false)">{{ moreLabel }} →</button> }

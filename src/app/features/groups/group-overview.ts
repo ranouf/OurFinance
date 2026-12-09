@@ -1,30 +1,17 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import { UiActivityItem } from '../../shared/components/ui-activity-item/ui-activity-item';
 import { Component, Input, OnChanges, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import { type ActivityEntry, ActivityService } from '../../core/firebase/activity-service';
 import type { Group } from '../../core/firebase/group-model';
-import { type MessageKey, locale, t } from '../../shared/utils/i18n';
+import { locale, t } from '../../shared/utils/i18n';
 import { formatActivityDate } from '../activity/activity-date';
-
-const actions: Record<string, MessageKey> = {
-  expense_created: 'expenseCreated',
-  expense_updated: 'expenseUpdated',
-  expense_deleted: 'expenseDeleted',
-  settlement_recorded: 'settlementRecorded',
-  import_created: 'importCreated',
-  import_undone: 'importUndone',
-  category_created: 'categoryCreated',
-  category_updated: 'categoryUpdated',
-  category_archived: 'categoryArchived',
-  category_reactivated: 'categoryReactivated',
-  comment_created: 'commentCreated',
-};
 
 @Component({
   selector: 'app-group-overview',
-  imports: [UiAlert, RouterLink],
+  imports: [UiAlert, UiActivityItem, RouterLink],
   template: `
     <section class="mt-6 rounded-2xl border border-pop-border bg-white p-5 sm:p-6" [attr.aria-label]="t('recentActivity')">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -39,13 +26,10 @@ const actions: Record<string, MessageKey> = {
       } @else if (entries().length) {
         <ol class="mt-4 divide-y divide-pop-border">
           @for (entry of entries(); track entry.id) {
-            <li class="flex items-start gap-3 py-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pop-peach text-pop-primary-dark" aria-hidden="true">✦</span>
-              <span class="min-w-0">
-                <strong class="block text-sm">{{ label(entry.action) }}</strong>
-                <span class="block break-words text-xs text-pop-muted">{{ entry.actorId === user.uid ? t('me') : t('otherMember') }} · {{ date(entry) }}</span>
-              </span>
-            </li>
+            <li><app-ui-activity-item [entry]="entry"
+                                      [groupId]="group.id"
+                                      [actor]="entry.actorId === user.uid ? t('me') : t('otherMember')"
+                                      [date]="date(entry)" /></li>
           }
         </ol>
       } @else {
@@ -67,7 +51,6 @@ export class GroupOverview implements OnChanges {
   private requestId = 0;
 
   ngOnChanges(): void { void this.load(); }
-  label(action: string): string { return t(actions[action] ?? 'activityRecorded'); }
   date(entry: ActivityEntry): string {
     return entry.at?.toDate ? formatActivityDate(entry.at.toDate(), locale(), this.timeZone, false) : '';
   }

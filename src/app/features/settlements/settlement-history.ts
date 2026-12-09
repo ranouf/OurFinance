@@ -19,6 +19,7 @@ export class SettlementHistory implements OnChanges {
   @Input({ required: true }) groups: Group[] = [];
   @Input() memberNames: Record<string, string> = {};
   @Input() preferredGroupId = '';
+  @Input() targetSettlementId = '';
   @Input({ required: true }) firebaseApp?: FirebaseApp;
   @Input({ required: true }) user?: User;
   @Input({ required: true }) workerUrl?: string;
@@ -60,6 +61,9 @@ export class SettlementHistory implements OnChanges {
       const page = await this.service.history(groupId, this.last);
       if (requestId !== this.requestId) return;
       this.entries.update(entries => [...entries, ...page.entries]);
+      if (this.targetSettlementId && page.entries.some(entry => entry.id === this.targetSettlementId)) {
+        setTimeout(() => document.getElementById(`settlement-${this.targetSettlementId}`)?.scrollIntoView({ block: 'center' }), 0);
+      }
       this.last = page.last;
       this.hasMore.set(page.hasMore);
     } catch { if (requestId === this.requestId) this.message.set(t('historyUnavailable')); }

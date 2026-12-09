@@ -3,18 +3,19 @@ import { FieldComponent } from './shared/components/field/field.component';
 import { DropdownComponent, type DropdownOption } from './shared/components/dropdown/dropdown.component';
 import { currencyDropdownOptions } from './shared/components/dropdown/dropdown-options';
 import { UiGroupCard } from './shared/components/ui-group-card/ui-group-card';
-import { UiControlDirective } from './shared/components/ui-field/ui-control.directive';
+import { TextInputComponent } from './shared/components/input/text-input.component';
 import { TextareaComponent } from './shared/components/textarea/textarea.component';
 import { InputComponent } from './shared/components/input/input.component';
 import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
-import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { UiSectionNavigation } from './shared/components/ui-section-navigation/ui-section-navigation';
+import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { App } from './app';
 import { LoginPage } from './login-page';
-import { groupMemberCountLabel, language, t } from './shared/utils/i18n';
+import { groupMemberCountLabel, language, locale, t } from './shared/utils/i18n';
 import { categoryById, categoryColorClass, categoryColors, categoryIcons } from './shared/utils/categories';
 import { categoryDropdownIcon } from './shared/utils/category-dropdown-options';
 import { GroupOverview } from './features/groups/group-overview';
@@ -23,6 +24,7 @@ import { GroupCurrencyPanel } from './features/groups/group-currency-panel';
 import { GroupLifecyclePanel } from './features/groups/group-lifecycle-panel';
 import { GroupMetadataPanel } from './features/groups/group-metadata-panel';
 import { groupMetadataText } from './features/groups/group-metadata-text';
+import { UiTabs } from './shared/components/ui-tabs/ui-tabs';
 import { groupsPageText } from './features/groups/groups-page-text';
 import { QrInvitationPanel } from './features/groups/qr-invitation-panel';
 import { QrJoinScanner } from './features/groups/qr-join-scanner';
@@ -112,7 +114,7 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
           </section>
         </div>
         </div>
-        @if (app.auth?.user(); as user) { <dialog #inviteDialog class="max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-3xl border border-pop-border bg-pop-background p-4 text-pop-text shadow-2xl backdrop:bg-pop-text/60 sm:p-6" [attr.aria-label]="t('inviteQrAction')" (close)="onInviteClosed()"><div class="flex items-center justify-between gap-3"><h2 class="text-xl font-black">{{ t('inviteQrAction') }}</h2><button class="flex size-11 items-center justify-center rounded-full bg-white text-xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeInvite()">×</button></div><app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl || ''" /></dialog> }
+        @if (app.auth?.user(); as user) { <dialog #inviteDialog class="max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-3xl border border-pop-border bg-pop-background p-4 text-pop-text shadow-2xl backdrop:bg-pop-text/60 sm:p-6" [attr.aria-label]="t('inviteQrAction')" (close)="onInviteClosed()"><div class="flex items-center justify-between gap-3"><h2 class="text-xl font-black">{{ t('inviteQrAction') }}</h2><button class="flex size-11 items-center justify-center rounded-full bg-white text-xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeInvite()">×</button></div>@if (invitePanelOpen()) { <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl || ''" [autoCreate]="true" /> }</dialog> }
         @if (app.firebaseApp && app.auth?.user(); as user) { <app-group-overview [group]="group" [firebaseApp]="app.firebaseApp" [user]="user" [timeZone]="app.profileTimeZone()" [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" /> }
       } @else {
         <section class="relative mt-6 overflow-hidden rounded-[1.8rem] bg-pop-primary px-6 pt-8 text-white shadow-[0_15px_35px_#6455ec33] sm:px-10 sm:pt-12 lg:min-h-[330px]">
@@ -168,9 +170,10 @@ export class DashboardPage {
   }
   @ViewChild('inviteDialog') inviteDialog?: ElementRef<HTMLDialogElement>;
   private inviteTrigger?: HTMLElement;
-  openInvite(): void { this.inviteTrigger = document.activeElement as HTMLElement; this.inviteDialog?.nativeElement.showModal(); }
+  readonly invitePanelOpen = signal(false);
+  openInvite(): void { this.inviteTrigger = document.activeElement as HTMLElement; this.invitePanelOpen.set(true); this.inviteDialog?.nativeElement.showModal(); }
   closeInvite(): void { this.inviteDialog?.nativeElement.close(); }
-  onInviteClosed(): void { this.inviteTrigger?.focus(); }
+  onInviteClosed(): void { this.invitePanelOpen.set(false); this.inviteTrigger?.focus(); }
   balancePhrase(): string { return this.app.selectedBalanceMinor() > 0n ? t('dashboardReceivable') : this.app.selectedBalanceMinor() < 0n ? t('dashboardPayable') : t('dashboardBalanced'); }
   balanceMagnitude(): string { return this.app.formatDashboardMinor(this.app.selectedBalanceMinor() < 0n ? -this.app.selectedBalanceMinor() : this.app.selectedBalanceMinor()); }
   search = '';
@@ -191,13 +194,15 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, UiGroupCard, UiControlDirective, TextareaComponent, UiButton, UiAlert, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
   templateUrl: './groups-page.html',
 })
-export class GroupsPage {
+export class GroupsPage implements OnDestroy {
+  @ViewChild('createDialog') createDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('groupInviteDialog') groupInviteDialog?: ElementRef<HTMLDialogElement>;
   private joinTrigger?: HTMLElement;
+  private createTrigger?: HTMLElement;
   private groupInviteTrigger?: HTMLElement;
   readonly groupMemberCountLabel = groupMemberCountLabel;
   balanceTone(amount: bigint): 'positive' | 'negative' | 'neutral' { return amount > 0n ? 'positive' : amount < 0n ? 'negative' : 'neutral'; }
@@ -214,11 +219,32 @@ export class GroupsPage {
   readonly detailOpen = signal(false);
   private readonly pendingDetailGroupId = signal('');
   readonly showCreate = signal(false);
+  private readonly createDialogEffect = effect(() => {
+    if (!this.showCreate() || !this.app.groupServiceReady()) return;
+    setTimeout(() => { if (this.showCreate() && this.createDialog && !this.createDialog.nativeElement.open) this.createDialog.nativeElement.showModal(); }, 0);
+  });
   readonly showArchived = signal(false);
   readonly showJoin = signal(false);
   readonly showGroupInvite = signal(false);
   readonly showScanner = signal(false);
   readonly tab = signal<'overview' | 'members' | 'categories' | 'settings'>('overview');
+  readonly settingsTab = signal('customize');
+  readonly mobileSettingsView = signal<'menu' | 'customize' | 'currency' | 'archive'>('menu');
+  private readonly desktopQuery = window.matchMedia('(min-width: 1024px)');
+  readonly desktopSettings = signal(this.desktopQuery.matches);
+  private readonly onDesktopChange = (event: MediaQueryListEvent) => this.desktopSettings.set(event.matches);
+  readonly activeSettingsView = computed(() => this.desktopSettings() ? this.settingsTab() : this.mobileSettingsView());
+  readonly settingsTabs = computed(() => {
+    const labels = { fr: ['Personnaliser', 'Devise', 'Archivage'], en: ['Customize', 'Currency', 'Archive'], ja: ['カスタマイズ', '通貨', 'アーカイブ'] }[language()];
+    return [
+      { value: 'customize', label: labels[0] },
+      { value: 'currency', label: labels[1] },
+      { value: 'archive', label: labels[2] },
+    ];
+  });
+  currencyName(code: string): string { return new Intl.DisplayNames([locale()], { type: 'currency' }).of(code) ?? code; }
+  constructor() { this.desktopQuery.addEventListener('change', this.onDesktopChange); }
+  ngOnDestroy(): void { this.desktopQuery.removeEventListener('change', this.onDesktopChange); }
   readonly detailGroupId = signal('');
   readonly detailGroup = computed(() => this.app.groups().find(group => group.id === (this.detailGroupId() || this.app.selectedGroupId())));
   readonly inviteGroup = computed(() => this.app.groups().find(group => group.id === this.detailGroupId() && group.status === 'active' && group.ownerId === this.app.auth?.user()?.uid));
@@ -226,18 +252,19 @@ export class GroupsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  readonly targetCategoryId = computed(() => this.actionParams().get('category') ?? '');
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
     const action = params.get('action');
-    if (action === 'create') { this.showCreate.set(true); this.detailOpen.set(false); this.showJoin.set(false); return; }
-    if (action === 'join') { this.showCreate.set(false); this.detailOpen.set(false); this.openJoin(); return; }
+    if (action === 'create') { this.openCreate(); this.showJoin.set(false); return; }
+    if (action === 'join') { this.closeCreate(); this.detailOpen.set(false); this.openJoin(); return; }
     if (action === 'invite') {
       const groupId = params.get('group') || this.app.selectedGroupId();
       if (!this.app.groups().some(group => group.id === groupId)) return;
       this.detailGroupId.set(groupId);
       this.detailOpen.set(false);
-      this.showCreate.set(false);
+      this.closeCreate();
       this.showJoin.set(false);
       this.openGroupInvite();
       return;
@@ -249,9 +276,13 @@ export class GroupsPage {
         if (group.status === 'archived') this.openArchived(group.id);
         else this.openGroup(group.id);
         if (params.get('tab') === 'members') this.tab.set('members');
+        if (params.get('tab') === 'categories') this.tab.set('categories');
       }
     }
   });
+  openInvite(groupId: string): void {
+    void this.router.navigate(['/groups'], { queryParams: { action: 'invite', group: groupId } });
+  }
   private readonly memberSearchEffect = effect(() => {
     const query = this.actionParams().get('search')?.trim() ?? '';
     if (this.actionParams().get('view') !== 'members' || !query || !this.app.auth?.user()) { this.memberSearchResults.set([]); return; }
@@ -294,8 +325,21 @@ export class GroupsPage {
     { id: 'categories' as const, label: this.ux().categories },
     { id: 'settings' as const, label: this.ux().settings },
   ]);
+  readonly mobileTabs = computed(() => this.tabs().map(item => ({ value: item.id, label: item.label })));
+  selectSection(id: string): void {
+    if (id === 'overview' || id === 'members' || id === 'categories' || id === 'settings') {
+      if (id === 'settings') this.mobileSettingsView.set('menu');
+      this.tab.set(id);
+    }
+  }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
+  openCreate(): void {
+    if (this.createDialog?.nativeElement.open) return;
+    this.createTrigger = document.activeElement as HTMLElement;
+    this.showCreate.set(true);
+    if (this.createDialog) this.createDialog.nativeElement.showModal();
+  }
   openJoin(): void {
     if (this.joinDialog?.nativeElement.open) return;
     this.joinTrigger = document.activeElement as HTMLElement;
@@ -324,9 +368,13 @@ export class GroupsPage {
     this.joinTrigger?.focus();
   }
   closeCreate(): void {
+    if (this.createDialog?.nativeElement.open) this.createDialog.nativeElement.close();
+    else this.onCreateClosed();
+  }
+  onCreateClosed(): void {
     this.showCreate.set(false);
-    this.detailOpen.set(false);
     if (this.route.snapshot.queryParamMap.get('action') === 'create') void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.createTrigger?.focus();
   }
   joinFromLink(event: Event): void {
     event.preventDefault();
@@ -338,7 +386,7 @@ export class GroupsPage {
     catch { this.inviteLinkError.set(true); }
   }
   openGroup(groupId: string): void {
-    this.detailGroupId.set(''); this.tab.set('overview');
+    this.detailGroupId.set(''); this.tab.set('overview'); this.settingsTab.set('customize'); this.mobileSettingsView.set('menu');
     if (this.app.expenseDraftActive() && groupId !== this.app.selectedGroupId()) {
       this.app.requestGroupSelection(groupId);
       if (this.app.pendingGroupId() === groupId) this.pendingDetailGroupId.set(groupId);
@@ -355,17 +403,6 @@ export class GroupsPage {
     if (groupId) setTimeout(() => document.getElementById(`group-card-${groupId}`)?.querySelector('button')?.focus(), 0);
   }
   private focusDetail(): void { setTimeout(() => document.getElementById('group-detail')?.focus(), 0); }
-  onTabKeydown(event: KeyboardEvent): void {
-    const ids = this.tabs().map(item => item.id);
-    const current = ids.indexOf(this.tab());
-    const next = event.key === 'ArrowRight' ? (current + 1) % ids.length : event.key === 'ArrowLeft' ? (current + ids.length - 1) % ids.length : event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1 : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    this.tab.set(ids[next]);
-    const target = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
-    target?.focus();
-    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
   async createGroup(): Promise<void> {
     const createdGroupId = await this.app.createGroup();
     if (!createdGroupId) return;

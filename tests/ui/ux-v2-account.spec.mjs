@@ -354,7 +354,7 @@ test('A1 · la sauvegarde inclut aussi un groupe archivé appartenant au compte'
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto('/groups');
     await page.getByRole('button', { name: /Groupes archivés/ }).click();
-    await page.locator(`#group-card-${id}`).click();
+    await page.locator(`#group-card-${page.viewportSize().width >= 1024 ? 'archive-desktop-' : ''}${id}`).click();
     await page.getByRole('link', { name: 'Sauvegarder' }).click();
     await expect(page).toHaveURL(/\/account\/data\?view=backup/);
     await expect(page.locator('app-export-panel')).toContainText('Archives recette · CAD');

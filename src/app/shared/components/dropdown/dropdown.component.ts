@@ -36,7 +36,6 @@ export class DropdownComponent implements ControlValueAccessor {
   @Input({ transform: booleanAttribute }) required = false;
   @Input() searchable = false;
   @Input() searchLabel = 'Search options';
-  @Input() variant: 'default' | 'pill' = 'default';
   readonly searchTerm = signal('');
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};

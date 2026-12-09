@@ -5,6 +5,21 @@ import { join } from 'node:path';
 
 test.use({ video: 'on' });
 
+async function selectGroup(page, name) {
+  if (page.viewportSize().width >= 1024) {
+    await page.locator('#header-group').click();
+    await page.locator('#header-group-listbox').getByRole('option', { name: new RegExp(name) }).click();
+  } else {
+    await page.locator('app-ui-group-card').filter({ hasText: name }).first().click();
+  }
+  await expect(page.locator('#group-detail')).toContainText(name);
+}
+
+async function selectGroupSection(page, name) {
+  if (page.viewportSize().width >= 1024) await page.locator('app-ui-section-navigation').getByRole('button', { name }).click();
+  else await page.getByRole('tab', { name }).click();
+}
+
 test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, testInfo) => {
   test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name));
   const address = `group-width-${crypto.randomUUID()}@example.invalid`;
@@ -35,9 +50,12 @@ test('G1-QA04 · la liste des groupes reste dans la fenêtre', async ({ page }, 
   await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { get: () => ['ja-JP'] }));
   await login(page, address, groupName);
   await page.goto('/groups');
-  const card = page.locator('app-ui-group-card').filter({ hasText: groupName });
-  await expect(card).toBeVisible();
-  await expect(card.locator('strong').nth(1)).toContainText('$');
+  if (page.viewportSize().width >= 1024) await expect(page.locator('#group-detail')).toContainText(groupName);
+  else {
+    const card = page.locator('app-ui-group-card').filter({ hasText: groupName });
+    await expect(card).toBeVisible();
+    await expect(card.locator('strong').nth(1)).toContainText('$');
+  }
   await page.screenshot({ path: testInfo.outputPath('groups-viewport-width.png'), fullPage: true });
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
@@ -84,8 +102,9 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   });
   await login(page, address, groupName);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
-  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await selectGroup(page, groupName);
+  await selectGroupSection(page, 'Paramètres');
+  if (page.viewportSize().width < 1024) await page.getByRole('button', { name: 'Personnaliser le groupe' }).click();
   await page.locator('#metadata-icon').evaluate(element => element.scrollIntoView({ block: 'center' }));
   await page.locator('#metadata-icon').click();
   const clearIcon = page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' });
@@ -122,8 +141,12 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   expect(document.fields.iconId).toBeUndefined();
   expect(document.fields.color).toBeUndefined();
   await page.reload();
-  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
-  await page.getByRole('tab', { name: 'Paramètres' }).click();
+  await selectGroup(page, groupName);
+  await selectGroupSection(page, 'Paramètres');
+  if (page.viewportSize().width < 1024) {
+    await page.getByRole('navigation', { name: 'Paramètres' }).getByRole('button', { name: 'Personnaliser le groupe' }).click();
+  }
+  await expect(page.locator('app-group-metadata-panel')).toBeVisible();
   await expect(page.locator('#metadata-icon')).toContainText('Aucun');
   await expect(page.locator('#metadata-color')).toContainText('Aucun');
 });
@@ -147,12 +170,12 @@ test('G1-ACTIVITY · l’activité suit le groupe choisi sans bouton Actualiser'
   }));
   await login(page);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first().click();
+  await selectGroup(page, 'Famille recette');
   const activity = page.locator('app-activity-history');
   await expect(activity).toContainText('Dépense créée');
   await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   if (page.viewportSize().width < 1024) await page.getByRole('button', { name: /Retour aux groupes/ }).filter({ visible: true }).click();
-  await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).first().click();
+  await selectGroup(page, 'Voyage recette');
   await expect(activity).toContainText('Remboursement déclaré');
   await expect(activity.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   if (process.env.PR_UI_CAPTURE_DIR) {
@@ -195,7 +218,7 @@ test('P1 · activité au fuseau du profil même si le navigateur est en UTC', as
     action: { stringValue: 'expense_created' }, at: { timestampValue: '2026-12-04T16:04:00.000Z' } });
   await login(page, address, groupName);
   await page.goto('/groups');
-  await page.locator('app-ui-group-card').filter({ hasText: groupName }).first().click();
+  await selectGroup(page, groupName);
   const activity = page.locator('app-activity-history');
   await expect(activity).toContainText('Dépense créée');
   await expect(activity).toContainText('11 h 04');
@@ -206,22 +229,51 @@ test('P1 · activité au fuseau du profil même si le navigateur est en UTC', as
   }
 });
 
-test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }) => {
+test('G1 · la liste ouvre le détail et conserve la sélection globale', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/groups');
   await expect(page.getByRole('heading', { name: 'Mes groupes', exact: true })).toBeVisible();
+  const art = page.locator('picture img[src*="groups-welcome"]');
+  await expect(art).toBeVisible();
+  await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const expectedArt = testInfo.project.name === 'desktop' ? 'groups-welcome-desktop-v2.webp' : 'groups-welcome-mobile-landscape.webp';
+  expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
+  if (testInfo.project.name === 'mobile' || testInfo.project.name === 'petit-mobile') {
+    const bounds = await art.boundingBox();
+    expect(bounds.width).toBeGreaterThan(page.viewportSize().width * .8);
+    const banner = await art.locator('xpath=../..').boundingBox();
+    const help = await page.getByText('Retrouve tes proches et tes comptes au même endroit.').boundingBox();
+    expect(help.y + help.height).toBeLessThanOrEqual(banner.y + banner.height + 1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const card = page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first();
-  await expect(card).toBeVisible();
-  await card.click();
-  await expect(page.locator('#group-detail')).toBeFocused();
-  await expect(card.locator('button')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#group-detail [role="group"]').filter({ has: page.getByRole('button', { name: 'Membres' }) })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Aperçu' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Aperçu' }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Membres' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'Membres' })).toBeFocused();
-  await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'group-tab-members');
+  if (page.viewportSize().width >= 1024) {
+    await expect(card).toBeHidden();
+    await expect(page.locator('#header-group')).toContainText('Famille recette');
+    await expect(page.locator('app-ui-section-navigation')).toBeVisible();
+  } else await expect(card).toBeVisible();
+  if (process.env.GROUPS_BANNER_CAPTURE_DIR) {
+    await expect(page.locator('#group-detail')).not.toContainText('…', { timeout: 15000 });
+    await mkdir(process.env.GROUPS_BANNER_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.GROUPS_BANNER_CAPTURE_DIR, `groups-${testInfo.project.name}.png`) });
+  }
+  if (page.viewportSize().width >= 1024) {
+    const nav = page.locator('app-ui-section-navigation');
+    await nav.getByRole('button', { name: 'Membres' }).click();
+    await expect(nav.getByRole('button', { name: 'Membres' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('region', { name: 'Membres et accès' })).toBeVisible();
+  } else {
+    await card.click();
+    await expect(page.locator('#group-detail')).toBeFocused();
+    await expect(card.locator('button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#group-detail [role="group"]').filter({ has: page.getByRole('button', { name: 'Membres' }) })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Aperçu' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Aperçu' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Membres' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Membres' })).toBeFocused();
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'group-tab-members');
+  }
   if (page.viewportSize().width < 1024) {
     await expect(page.locator('header .pop-group-picker')).toBeHidden();
     await expect(page.locator('header .pop-header-search')).toHaveCount(0);
@@ -230,20 +282,302 @@ test('G1 · la liste ouvre le détail et conserve la sélection globale', async 
     await expect(card.locator('button')).toBeFocused();
   }
   await page.reload();
-  await expect(page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first()).toBeVisible();
+  if (page.viewportSize().width >= 1024) await expect(page.locator('app-ui-section-navigation')).toBeVisible();
+  else await expect(page.locator('app-ui-group-card').filter({ hasText: 'Famille recette' }).first()).toBeVisible();
+});
+
+test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées', async ({ page }, testInfo) => {
+  const auth = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  expect(auth.ok).toBe(true);
+  const { localId } = await auth.json();
+  const root = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${projectId}/databases/(default)/documents`;
+  const activities = ['expense_created', 'expense_updated', 'settlement_recorded', 'category_created', 'comment_created', 'import_created']
+    .map((action, index) => ({ action, id: `overview-${crypto.randomUUID()}`, at: new Date(Date.now() + 60000 - index * 1000).toISOString(),
+      expenseId: ['expense_created', 'expense_updated', 'comment_created'].includes(action) ? 'repas' : undefined,
+      settlementId: action === 'settlement_recorded' ? 'fixture-settlement' : undefined,
+      categoryId: action === 'category_created' ? 'custom_fixture' : undefined }));
+  const category = await fetch(`${root}/groups/famille/categories/custom_fixture`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { name: { stringValue: 'Catégorie vérifiée' }, iconId: { stringValue: 'pin' },
+      color: { stringValue: 'teal' }, status: { stringValue: 'active' } } }),
+  });
+  expect(category.ok).toBe(true);
+  for (const activity of activities) {
+    const response = await fetch(`${root}/groups/famille/activity/${activity.id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { actorId: { stringValue: localId }, action: { stringValue: activity.action }, at: { timestampValue: activity.at },
+        ...(activity.expenseId ? { expenseId: { stringValue: activity.expenseId } } : {}),
+        ...(activity.settlementId ? { settlementId: { stringValue: activity.settlementId } } : {}),
+        ...(activity.categoryId ? { categoryId: { stringValue: activity.categoryId } } : {}) } }),
+    });
+    expect(response.ok).toBe(true);
+  }
+  try {
+    await login(page);
+    await page.goto('/groups');
+    if (page.viewportSize().width < 1024) await selectGroup(page, 'Famille recette');
+    const detail = page.locator('#group-detail');
+    if (page.viewportSize().width < 1024) {
+      const tabLocator = detail.locator('app-ui-tabs').first().getByRole('tab');
+      await expect(tabLocator).toHaveCount(4);
+      const groupTabs = await tabLocator.all();
+      expect(groupTabs).toHaveLength(4);
+      const positions = await tabLocator.evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().top));
+      expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
+      const underline = detail.locator('app-ui-tabs').first().locator('span[aria-hidden="true"]');
+      expect(await underline.evaluate(element => getComputedStyle(element).transitionDuration)).not.toBe('0s');
+      await selectGroupSection(page, 'Membres');
+      await expect(tabLocator.nth(1)).toHaveAttribute('aria-selected', 'true');
+      await expect(underline).toHaveAttribute('style', /translateX\(100%\)/);
+    }
+    for (const [name, id, content] of [
+      ['Aperçu', 'overview', 'app-activity-history'],
+      ['Membres', 'members', 'app-group-lifecycle-panel'],
+      ['Catégories', 'categories', 'app-category-manager'],
+      ['Paramètres', 'settings', 'app-group-metadata-panel'],
+    ]) {
+      await selectGroupSection(page, name);
+      if (process.env.PR_UI_CAPTURE_DIR) await page.waitForTimeout(350);
+      if (id !== 'settings' || page.viewportSize().width >= 1024) await expect(detail.locator(content)).toBeVisible();
+      if (id === 'overview') {
+        await expect(detail.getByRole('link', { name: 'Dépenses', exact: true })).toHaveCount(0);
+        await expect(detail.getByRole('link', { name: 'Équilibrer les comptes' })).toHaveCount(0);
+        await expect(detail.locator('app-activity-history li')).toHaveCount(5);
+        const activity = detail.locator('app-activity-history');
+        await expect(activity.locator('app-ui-activity-item')).toHaveCount(5);
+        await expect(activity.locator('app-ui-activity-item a svg[lucideIcon="chevron-right"]')).toHaveCount(5);
+        await expect(activity.locator('app-ui-activity-item:not(:has(a)) svg[lucideIcon="chevron-right"]')).toHaveCount(0);
+        const title = activity.getByRole('heading', { name: 'Activité du groupe' });
+        const viewAll = activity.getByRole('button', { name: /Voir tout/ });
+        await expect(viewAll).toBeVisible();
+        const titleBox = await title.boundingBox();
+        const viewAllBox = await viewAll.boundingBox();
+        expect(viewAllBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+        expect(Math.abs((viewAllBox.y + viewAllBox.height / 2) - (titleBox.y + titleBox.height / 2))).toBeLessThan(12);
+      }
+      if (id === 'members') {
+        await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+        await expect(detail.locator('app-group-lifecycle-panel app-ui-list-item').first()).toContainText('Propriétaire');
+        await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toHaveCount(0);
+        const headingBox = await detail.getByRole('heading', { name: 'Membres et accès' }).boundingBox();
+        const inviteBox = await detail.getByRole('button', { name: 'Inviter des membres' }).boundingBox();
+        expect(inviteBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
+        expect(Math.abs((inviteBox.y + inviteBox.height / 2) - (headingBox.y + headingBox.height / 2))).toBeLessThan(12);
+      }
+      if (id === 'settings') {
+        if (page.viewportSize().width < 1024) {
+          const menu = detail.getByRole('navigation', { name: 'Paramètres' });
+          await expect(menu.getByRole('button')).toHaveCount(3);
+          await expect(detail.locator('app-group-metadata-panel')).toHaveCount(0);
+          if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-settings-menu-mobile.png'), fullPage: true });
+          for (const [name, section, content] of [
+            ['Personnaliser le groupe', 'customize', 'app-group-metadata-panel'],
+            ['Modifier la devise du groupe', 'currency', 'app-group-currency-panel'],
+            ['Archivage', 'archive', 'app-group-lifecycle-panel'],
+          ]) {
+            await menu.getByRole('button', { name: new RegExp(name) }).click();
+            const sectionContent = section === 'currency'
+              ? detail.locator(content).or(detail.getByRole('status').filter({ hasText: /devise|currency/i }))
+              : detail.locator(content);
+            await expect(sectionContent.first()).toBeVisible();
+            if (section === 'archive' && page.viewportSize().width < 640) {
+              const archiveButton = await detail.getByRole('button', { name: 'Archiver le groupe' }).boundingBox();
+              const archivePanel = await detail.locator('app-group-lifecycle-panel').boundingBox();
+              expect(archiveButton.width).toBeGreaterThan(archivePanel.width - 8);
+            }
+            await expect(menu).toHaveCount(0);
+            if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-mobile.png`), fullPage: true });
+            await detail.getByRole('tab', { name: 'Paramètres' }).click();
+            await expect(menu).toBeVisible();
+          }
+        } else {
+          const settingsTabs = detail.locator('app-ui-tabs').getByRole('tab');
+          await expect(settingsTabs).toHaveCount(3);
+          const positions = await settingsTabs.evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().top));
+          expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
+          for (const [name, section, content] of [
+            ['Personnaliser', 'customize', 'app-group-metadata-panel'],
+            ['Devise', 'currency', 'app-group-currency-panel'],
+            ['Archivage', 'archive', 'app-group-lifecycle-panel'],
+          ]) {
+            await settingsTabs.filter({ hasText: name }).click();
+            if (process.env.PR_UI_CAPTURE_DIR) await page.waitForTimeout(350);
+            const sectionContent = section === 'currency'
+              ? detail.locator(content).or(detail.getByRole('status').filter({ hasText: /devise|currency/i }))
+              : detail.locator(content);
+            await expect(sectionContent.first()).toBeVisible();
+            if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-desktop.png`), fullPage: true });
+          }
+          await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toBeVisible();
+        }
+      }
+      if (process.env.PR_UI_CAPTURE_DIR) {
+        await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+        await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-${id}-${testInfo.project.name}-nav-v4.png`), fullPage: true });
+      }
+    }
+    await selectGroupSection(page, 'Aperçu');
+    if (!(await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).count())) {
+      await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
+    }
+    await detail.locator('app-activity-history').getByRole('link', { name: /Catégorie créée/ }).first().click();
+    await expect(page).toHaveURL(/\/groups\?.*tab=categories.*category=custom_fixture/);
+    await expect(detail.locator('app-category-manager #managed-category')).toContainText('Catégorie vérifiée');
+    await expect(detail.locator('app-category-manager input[name="categoryName"]')).toHaveValue('Catégorie vérifiée');
+    await selectGroupSection(page, 'Aperçu');
+    if (await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).count()) {
+      await detail.locator('app-activity-history').getByRole('button', { name: /Voir tout/ }).click();
+    }
+    await expect.poll(() => detail.locator('app-activity-history li').count()).toBeGreaterThanOrEqual(5);
+    await detail.locator('app-activity-history').getByRole('link', { name: /Dépense créée/ }).first().click();
+    await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
+    await expect(page.locator('#expense-repas details')).toHaveAttribute('open', '');
+    await page.goto('/groups?group=famille&view=detail&tab=categories&category=custom_fixture');
+    await expect(detail.locator('app-category-manager')).toBeVisible();
+    await page.goto('/balances?group=famille&settlement=fixture-settlement#settlement-fixture-settlement');
+    await expect(page.locator('app-settlement-history')).toBeVisible();
+    if (page.viewportSize().width >= 1024) {
+      await page.goto('/dashboard');
+      await expect(page.locator('app-group-overview app-ui-activity-item').first()).toBeVisible();
+      await expect(page.locator('app-group-overview app-ui-activity-item').first().locator('svg[lucideIcon="chevron-right"]')).toBeVisible();
+      await page.locator('app-group-overview app-ui-activity-item').first().getByRole('link', { name: /Dépense créée/ }).click();
+      await expect(page).toHaveURL(/\/expenses\?.*expense=repas/);
+      await expect(page.locator('#expense-repas details')).toHaveAttribute('open', '');
+    }
+  } finally {
+    for (const activity of activities) await fetch(`${root}/groups/famille/activity/${activity.id}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
+  }
 });
 
 test('G1 · créer un groupe reste un parcours distinct de la consultation', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  await expect(page.locator('input[name=groupName]')).toHaveCount(0);
-  if (page.viewportSize().width >= 1024) await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+  await expect(page.locator('#group-name')).toBeHidden();
+  if (page.viewportSize().width >= 1024) {
+    await expect(page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' })).toBeVisible();
+    await expect(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Les dépenses ensemble' }) }).getByRole('button')).toHaveCount(0);
+  }
   if (page.viewportSize().width < 1024) {
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Créer un groupe' }).click();
   } else await page.getByRole('button', { name: 'Créer un groupe' }).filter({ visible: true }).first().click();
-  await expect(page.locator('input[name=groupName]')).toBeVisible();
+  await expect(page.locator('#group-name')).toBeVisible();
   await expect(page.getByText('La devise sera verrouillée après la première opération.')).toBeVisible();
+});
+
+test('G1 · les actions du groupe ouvrent leurs modals sur desktop', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'Parcours desktop');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
+  await login(page);
+  await page.goto('/groups');
+  await expect(page.getByRole('region', { name: 'Famille recette' })).toBeVisible();
+  await page.locator('picture img').evaluate(image => image.decode());
+  if (process.env.PR_UI_CAPTURE_DIR) {
+    await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-desktop.png') });
+  }
+  const createButton = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Mes groupes' }) }).getByRole('button', { name: 'Créer un groupe' });
+  await createButton.click();
+  const createDialog = page.getByRole('dialog', { name: 'Créer un groupe' });
+  await expect(createDialog).toBeVisible();
+  await expect(createDialog.locator('#group-name')).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-create-desktop.png') });
+  await createDialog.getByRole('button', { name: /Fermer/ }).click();
+  await expect(createDialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
+  const joinDialog = page.getByRole('dialog', { name: 'Rejoindre un groupe' });
+  await expect(joinDialog).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-join-desktop.png') });
+  await joinDialog.getByRole('button', { name: /Fermer/ }).click();
+  await expect(joinDialog).toBeHidden();
+
+  const activeGroup = page.getByRole('region', { name: 'Famille recette' });
+  await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Membres' }).click();
+  const inviteAction = activeGroup.locator('app-group-lifecycle-panel').getByRole('button', { name: 'Inviter des membres' });
+  await expect(inviteAction).toBeVisible();
+  await expect(activeGroup.getByText('Chargement des membres…')).toBeHidden();
+  await expect(activeGroup.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-members-desktop.png') });
+  await inviteAction.click();
+  const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(inviteDialog).toBeVisible();
+  await expect(inviteDialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  await expect(inviteDialog.locator('qrcode')).toBeVisible();
+  await expect(inviteDialog.getByText('Impossible de créer cette invitation.')).toHaveCount(0);
+  const formWidth = (await inviteDialog.locator('app-qr-invitation-panel form').boundingBox()).width;
+  const dropdownWidth = (await inviteDialog.locator('#qrGroup').boundingBox()).width;
+  expect(Math.abs(formWidth - dropdownWidth)).toBeLessThan(2);
+  const dropdownStyle = async locator => locator.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { borderRadius: style.borderRadius, fontSize: style.fontSize, minHeight: style.minHeight };
+  });
+  expect(await dropdownStyle(inviteDialog.locator('#qrGroup'))).toEqual(await dropdownStyle(page.locator('#header-group')));
+  await expect(page.locator('#header-group app-ui-icon-badge')).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-desktop.png') });
+});
+
+test('G1 · le groupe sélectionné propose une invitation sur mobile', async ({ page }) => {
+  test.skip(page.viewportSize().width >= 1024, 'Parcours mobile');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
+  await login(page);
+  await page.goto('/groups');
+  await page.getByRole('button', { name: /Famille recette 2 membres/ }).click();
+  const activeGroup = page.getByRole('region', { name: 'Famille recette' });
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-selected-mobile.png') });
+  await page.getByRole('tab', { name: 'Membres' }).click();
+  const inviteButton = activeGroup.locator('app-group-lifecycle-panel').getByRole('button', { name: 'Inviter des membres' });
+  await expect(inviteButton).toBeVisible();
+  await expect(activeGroup.getByText('Chargement des membres…')).toBeHidden();
+  await expect(activeGroup.locator('app-group-lifecycle-panel app-ui-list-item').first()).toBeVisible();
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-members-mobile.png') });
+  await inviteButton.click();
+  const inviteDialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(inviteDialog).toBeVisible();
+  await expect(inviteDialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  await expect(inviteDialog.locator('qrcode')).toBeVisible();
+  await expect(inviteDialog.getByText('Impossible de créer cette invitation.')).toHaveCount(0);
+  if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'groups-invite-mobile.png') });
+});
+
+test('G1 · partager une invitation distingue partage, copie et annulation', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'Parcours desktop');
+  const token = 'x'.repeat(43);
+  await page.route('https://worker.invalid/groups/famille/qr-invitations', route => route.fulfill({ json: { invitationId: 'fixture-invite', link: `http://127.0.0.1:4207/join#invite=${token}`, code: 'A3F91B', expiresAt: '2099-12-06T12:00:00.000Z' } }));
+  await login(page);
+  await page.goto('/groups');
+  await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Membres' }).click();
+  await page.getByRole('region', { name: 'Famille recette' }).getByRole('button', { name: 'Inviter des membres' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Inviter des membres' });
+  await expect(dialog.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  const shareButton = dialog.getByRole('button', { name: 'Partager' });
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} }));
+  await shareButton.click();
+  await expect(dialog.getByText('Invitation partagée.')).toBeVisible();
+  await expect(dialog.getByText('Lien copié.')).toHaveCount(0);
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { throw new DOMException('Cancelled', 'AbortError'); } }));
+  await shareButton.click();
+  await expect(dialog.getByText('Invitation partagée.')).toHaveCount(0);
+  await expect(dialog.getByText('Partage impossible. Utilisez la copie du lien.')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copiedInvitation = text; } } });
+  });
+  await shareButton.click();
+  await expect(dialog.getByText('Lien copié.')).toBeVisible();
+  expect(await page.evaluate(() => window.__copiedInvitation)).toContain('/join#code=A3F91B');
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { throw new Error('Share unavailable'); } }));
+  await shareButton.click();
+  await expect(dialog.getByText('Partage impossible. Utilisez la copie du lien.')).toBeVisible();
 });
 
 test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', async ({ page }) => {
@@ -261,11 +595,11 @@ test('G1 · un nouveau membre peut créer ou rejoindre depuis la page vide', asy
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/groups');
   if (page.viewportSize().width < 1024) {
-    await expect(page.locator('input[name=groupName]')).toBeHidden();
+    await expect(page.locator('#group-name')).toBeHidden();
     await page.getByRole('button', { name: 'Actions rapides' }).click();
     await page.getByRole('link', { name: 'Rejoindre un groupe' }).click();
   } else {
-    await expect(page.locator('input[name=groupName]')).toBeVisible();
+    await expect(page.locator('#group-name')).toBeHidden();
     await page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' }).click();
   }
   const popup = page.getByRole('dialog', { name: 'Rejoindre un groupe' });

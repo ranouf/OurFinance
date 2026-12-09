@@ -6,6 +6,7 @@ import { DropdownComponent, type DropdownOption } from '../../shared/components/
 import { UiCheckboxDirective } from '../../shared/components/checkbox/ui-checkbox.directive';
 import { UiControlDirective } from '../../shared/components/ui-field/ui-control.directive';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
+import { UiAllocationRow } from '../../shared/components/ui-allocation-row/ui-allocation-row';
 import { UiButton } from '../../shared/components/ui-button/ui-button';
 import { UiMobileSheet } from '../../shared/components/ui-mobile-sheet/ui-mobile-sheet';
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
@@ -31,7 +32,7 @@ import type { SplitMode } from '../../shared/utils/split-engine';
 import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
 
 @Component({
-  selector: 'app-expense-form', imports: [LucideDynamicIcon, FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
+  selector: 'app-expense-form', imports: [LucideDynamicIcon, FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiAllocationRow, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm implements OnChanges, OnDestroy {

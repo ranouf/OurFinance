@@ -24,7 +24,7 @@ test('le menu + mobile donne accès aux actions sans doublons dans les pages', a
   await open.click();
   await page.getByRole('link', { name: 'Créer un groupe' }).click();
   await expect(page).toHaveURL(/\/groups\?action=create/);
-  await expect(page.locator('input[name=groupName]')).toBeVisible();
+  await expect(page.locator('#group-name')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rejoindre par QR, code ou lien' })).toBeHidden();
   const createPanel = page.getByRole('dialog', { name: 'Créer un groupe' });
   await expect(createPanel).toBeVisible();
