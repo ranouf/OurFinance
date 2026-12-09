@@ -3,10 +3,11 @@ import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, injec
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import type { ExpenseHistoryEntry, ExpenseService } from '../core/firebase/expense-service';
 import { App } from '../app';
-import { DropdownComponent } from '../shared/components/dropdown/dropdown.component';
+import { DropdownComponent, type DropdownOption } from '../shared/components/dropdown/dropdown.component';
 import { groupDropdownOptions } from '../shared/components/dropdown/dropdown-options';
+import { categoryDropdownIcon } from '../shared/utils/category-dropdown-options';
 import { UiAutocomplete, type UiAutocompleteOption, type UiAutocompleteSection } from '../shared/components/ui-autocomplete/ui-autocomplete';
-import { t } from '../shared/utils/i18n';
+import { groupMemberCountLabel, t } from '../shared/utils/i18n';
 import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
 
 @Component({
@@ -127,7 +128,19 @@ export class ApplicationLayout implements OnDestroy {
     else void this.router.navigate(['/groups'], { queryParams: { search: this.searchQuery, ...(kind === 'participants' ? { view: 'members' } : {}) } });
   }
   ngOnDestroy(): void { clearTimeout(this.searchTimer); this.searchRequest++; }
-  groupOptions(): readonly { value: string; label: string }[] { return groupDropdownOptions(this.groups, undefined, true); }
+  groupOptions(): readonly DropdownOption[] {
+    return groupDropdownOptions(this.groups, undefined, true).map((option, index) => {
+      const group = this.groups[index];
+      return {
+        ...option,
+        cardTitle: group.name,
+        detail: `${groupMemberCountLabel(group.memberCount ?? 1)} · ${group.currency}`,
+        amount: this.app.formatGroupBalance(group),
+        amountTone: this.app.groupBalanceTone(group),
+        iconName: categoryDropdownIcon(group.iconId || 'home') || 'house',
+      };
+    });
+  }
   onGroupChange(groupId: string): void {
     this.app.requestGroupSelection(groupId);
     queueMicrotask(() => this.groupPicker?.writeValue(this.selectedGroupId));

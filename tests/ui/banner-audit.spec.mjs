@@ -26,6 +26,10 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
     await page.goto(`/${route}`);
     await expect(page).toHaveURL(new RegExp(`/${route}$`));
     await expect(page.locator('main').first()).toBeVisible();
+    if (testInfo.project.name === 'mobile') {
+      await expect(page.locator('header').getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
+      await expect(page.locator('header').getByRole('combobox', { name: 'Choisir un groupe' })).toBeVisible();
+    }
     if (route === 'groups') {
       await expect(page.getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
       await expect(page.getByRole('combobox', { name: 'Choisir un groupe' })).toBeVisible();
