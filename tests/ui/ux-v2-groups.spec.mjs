@@ -328,11 +328,10 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       const positions = await tabLocator.evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().top));
       expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
       const underline = detail.locator('app-ui-tabs').first().locator('span[aria-hidden="true"]');
-      const initialUnderline = await underline.boundingBox();
       expect(await underline.evaluate(element => getComputedStyle(element).transitionDuration)).not.toBe('0s');
       await selectGroupSection(page, 'Membres');
       await expect(tabLocator.nth(1)).toHaveAttribute('aria-selected', 'true');
-      await expect.poll(async () => (await underline.boundingBox()).x).toBeGreaterThan(initialUnderline.x + 5);
+      await expect(underline).toHaveAttribute('style', /translateX\(100%\)/);
     }
     for (const [name, id, content] of [
       ['Aperçu', 'overview', 'app-activity-history'],
