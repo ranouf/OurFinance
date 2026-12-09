@@ -5,8 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 async function selectFixtureGroup(page) {
-  if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Famille recette/ }).click();
-  else await selectHeaderGroup(page, 'famille');
+  await selectHeaderGroup(page, 'famille');
   await expectHeaderGroup(page, 'famille');
 }
 

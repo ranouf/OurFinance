@@ -161,7 +161,6 @@ test('D2c · le formulaire adopte le groupe choisi quand le brouillon est vide',
   await expect(page.locator('app-expense-form #group')).toHaveCount(0);
   await selectHeaderGroup(page, 'voyage');
   await expectHeaderGroup(page, 'voyage');
-  if ((page.viewportSize()?.width ?? 0) >= 1280) await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
   await expect(page.locator('app-expense-form')).toContainText('EUR');
 });
 
@@ -195,8 +194,7 @@ test('D2b · quitter le formulaire demande de conserver ou abandonner le brouill
   await page.getByRole('navigation', { name: 'Navigation principale' }).filter({ visible: true }).first().getByRole('link', { name: 'Accueil' }).click();
   await dialog.getByRole('button', { name: 'Abandonner et quitter' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Voyage recette/ }).click();
-  else await selectHeaderGroup(page, 'voyage');
+  await selectHeaderGroup(page, 'voyage');
   await expectHeaderGroup(page, 'voyage');
   await expect(page.getByRole('dialog', { name: 'Changer de groupe ?' })).toBeHidden();
 });

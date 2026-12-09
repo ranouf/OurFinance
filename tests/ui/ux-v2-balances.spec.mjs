@@ -27,7 +27,7 @@ test('B1 · sans groupe, Soldes affiche l’état vide sans séparateur isolé',
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/balances');
-  const content = page.locator('main').last();
+  const content = page.locator('main').first();
   await expect(content.locator('.balances-hero-group')).toHaveCount(0);
   await expect(content.locator('app-ui-banner .banner-copy')).toContainText('Qui doit quoi, et comment enregistrer un remboursement.');
   await expect(content).toContainText('Choisissez ou créez un groupe pour consulter ses soldes.');
@@ -36,11 +36,12 @@ test('B1 · sans groupe, Soldes affiche l’état vide sans séparateur isolé',
 test('B1 · la page utilise le groupe courant et colore créances et dettes', async ({ page }, testInfo) => {
   await login(page);
   await page.goto('/balances');
-  await expect(page.locator('#global-expense-search')).toHaveCount(0);
+  if ((page.viewportSize()?.width ?? 0) < 1024) await expect(page.locator('#global-expense-search')).toBeVisible();
+  else await expect(page.locator('#global-expense-search')).toHaveCount(0);
   if (testInfo.project.name === 'desktop') {
     await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Soldes' })).toHaveClass(/pop-nav-active/);
   }
-  const content = page.locator('main').last();
+  const content = page.locator('main').first();
   await expect(content.getByRole('heading', { name: 'Équilibrer les comptes' })).toBeVisible();
   const heroArt = content.locator('app-ui-banner .banner-art img');
   await expect(heroArt).toBeVisible();
@@ -287,8 +288,7 @@ test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’h
   });
   try {
     await login(page, 'alex@example.invalid');
-    if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Groupe remboursement/ }).click();
-    else await selectHeaderGroup(page, groupId, 'Groupe remboursement · CAD');
+    await selectHeaderGroup(page, groupId, 'Groupe remboursement · CAD');
     await expectHeaderGroup(page, groupId, 'Groupe remboursement · CAD');
     await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
     const form = page.locator('app-settlement-form');
