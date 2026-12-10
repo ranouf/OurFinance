@@ -41,8 +41,14 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
       }
     }
     if (route === 'account/data') {
-      await expect(page.locator('app-ui-tabs').getByRole('tab', { name: 'Importer' })).toHaveAttribute('aria-selected', 'true');
+      const tabs = page.locator('app-ui-tabs');
+      await expect(tabs.getByRole('tab', { name: 'Importer' })).toHaveAttribute('aria-selected', 'true');
       await expect(page.getByText('Choisis une opération pour tes données.')).toHaveCount(0);
+      for (const [tab, heading] of [['Sauvegarder', 'Sauvegarder'], ['Restaurer', 'Restaurer'], ['Importer', 'Importer un historique']]) {
+        await tabs.getByRole('tab', { name: tab }).click();
+        await expect(tabs.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+        await expect(tabs.locator('xpath=ancestor::section[1]').getByRole('heading', { name: heading })).toBeVisible();
+      }
     }
     await page.locator('main app-ui-banner img').first().waitFor({ state: 'visible' }).catch(() => {});
     await page.locator('main app-ui-banner img').first().evaluate(async image => {
