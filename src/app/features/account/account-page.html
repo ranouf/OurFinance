@@ -53,13 +53,15 @@
             </app-ui-dialog>
           }
           @case ('data') {
-            <div class="mb-5 rounded-3xl border border-pop-border bg-white px-5 pt-3 shadow-sm sm:px-7">
-              <app-ui-tabs [tabs]="dataTabs()"
-                           [active]="view()"
-                           [ariaLabel]="text('data')"
-                           (activeChange)="selectDataView($event)" />
-            </div>
-            @if (!app.groups().length) { <app-ui-alert variant="info">{{ text('noGroup') }}</app-ui-alert> }
+            @if (!app.groups().length) {
+              <section class="rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7">
+                <app-ui-tabs [tabs]="dataTabs()"
+                             [active]="view()"
+                             [ariaLabel]="text('data')"
+                             (activeChange)="selectDataView($event)" />
+                <div class="mt-5"><app-ui-alert variant="info">{{ text('noGroup') }}</app-ui-alert></div>
+              </section>
+            }
             @else {
               @switch (view()) {
                 @case ('import') {
@@ -67,7 +69,12 @@
                                                           [user]="user"
                                                           [firebaseApp]="app.firebaseApp"
                                                           [workerUrl]="app.workerUrl"
-                                                          (changed)="app.onImportChanged()" /> }
+                                                          (changed)="app.onImportChanged()">
+                    <app-ui-tabs [tabs]="dataTabs()"
+                                 [active]="view()"
+                                 [ariaLabel]="text('data')"
+                                 (activeChange)="selectDataView($event)" />
+                  </app-import-panel> }
                   @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
                 @case ('export') {
@@ -79,7 +86,12 @@
                                     [title]="text('export')"
                                     [user]="user"
                                     [firebaseApp]="app.firebaseApp"
-                                    [workerUrl]="app.workerUrl" />
+                                    [workerUrl]="app.workerUrl">
+                    <app-ui-tabs [tabs]="dataTabs()"
+                                 [active]="view()"
+                                 [ariaLabel]="text('data')"
+                                 (activeChange)="selectDataView($event)" />
+                  </app-export-panel>
                 }
                 @case ('backup') {
                   <app-export-panel [groups]="app.groups()"
@@ -90,7 +102,12 @@
                                     [actionLabel]="text('backupDownload')"
                                     [user]="user"
                                     [firebaseApp]="app.firebaseApp"
-                                    [workerUrl]="app.workerUrl" />
+                                    [workerUrl]="app.workerUrl">
+                    <app-ui-tabs [tabs]="dataTabs()"
+                                 [active]="view()"
+                                 [ariaLabel]="text('data')"
+                                 (activeChange)="selectDataView($event)" />
+                  </app-export-panel>
                 }
                 @case ('restore') {
                   @if (app.workerUrl) {
@@ -98,7 +115,12 @@
                                        [user]="user"
                                        [firebaseApp]="app.firebaseApp"
                                        [workerUrl]="app.workerUrl"
-                                       (restored)="app.refreshGroups(); app.onExpenseSaved(); app.onSettlementSaved()" />
+                                       (restored)="app.refreshGroups(); app.onExpenseSaved(); app.onSettlementSaved()">
+                      <app-ui-tabs [tabs]="dataTabs()"
+                                   [active]="view()"
+                                   [ariaLabel]="text('data')"
+                                   (activeChange)="selectDataView($event)" />
+                    </app-restore-panel>
                   } @else { <app-ui-alert variant="info">{{ text('unavailable') }}</app-ui-alert> }
                 }
               }
