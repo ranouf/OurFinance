@@ -10,6 +10,9 @@ import { Component, Input } from '@angular/core';
     '[class.hide-on-mobile]': 'hideOnMobile',
     '[class.desktop-art-left]': "desktopArtShift === 'left'",
     '[class.hat-overflow]': 'hatOverflow',
+    '[class.scooter-overflow]': "artOverhang === 'scooter'",
+    '[class.cart-overflow]': "artOverhang === 'cart'",
+    '[class.giraffe-overflow]': "artOverhang === 'giraffe'",
   },
 })
 export class UiBanner {
@@ -24,5 +27,6 @@ export class UiBanner {
   @Input() mobileOnlyCopy = false;
   @Input() desktopArtShift: 'none' | 'left' = 'none';
   @Input() hatOverflow = false;
+  @Input() artOverhang: 'none' | 'scooter' | 'cart' | 'giraffe' = 'none';
   @Input() hideOnMobile = false;
 }

@@ -205,8 +205,8 @@ test('D2 · l’écart entre la bannière et les récapitulatifs reste régulier
     const targetBox = await target.boundingBox();
     expect(headerBox && targetBox).toBeTruthy();
     const gap = targetBox.y - (headerBox.y + headerBox.height);
-    expect(gap).toBeGreaterThanOrEqual(12);
-    expect(gap).toBeLessThanOrEqual(28);
+    expect(gap).toBeGreaterThanOrEqual(28);
+    expect(gap).toBeLessThanOrEqual(40);
   }
 });
 

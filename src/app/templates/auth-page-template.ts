@@ -24,12 +24,16 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
                        [mobileOnlyCopy]="mobileOnlyCopy"
                        [desktopArtShift]="desktopArtShift"
                        [hatOverflow]="hatOverflow"
+                       [artOverhang]="artOverhang"
                        [hideOnMobile]="hideBannerOnMobile">
           <ng-content select="[bannerCopy]" />
         </app-ui-banner>
       }
-      <div [class.mt-2]="compactBodyGap"
-           [class.mt-5]="!compactBodyGap"
+      <div [class.mt-2]="compactBodyGap && artOverhang !== 'cart' && artOverhang !== 'scooter'"
+           [class.mt-5]="!compactBodyGap && artOverhang !== 'cart' && artOverhang !== 'scooter'"
+           [class.mt-8]="artOverhang === 'cart'"
+           [class.mt-10]="artOverhang === 'scooter'"
+           [class.xl:mt-14]="artOverhang === 'scooter'"
            [class.max-sm:mt-0]="!showBanner"
            [class.max-lg:mt-0]="hideBannerOnMobile"><ng-content /></div>
     </div>
@@ -48,6 +52,7 @@ export class AuthPageTemplate {
   @Input() mobileOnlyCopy = false;
   @Input() desktopArtShift: 'none' | 'left' = 'none';
   @Input() hatOverflow = false;
+  @Input() artOverhang: 'none' | 'scooter' | 'cart' | 'giraffe' = 'none';
   @Input() hideBannerOnMobile = false;
   @Input() headingPlacement: 'none' | 'desktop' | 'large' | 'mobile' | 'both' = 'none';
   @Input() compactBodyGap = false;

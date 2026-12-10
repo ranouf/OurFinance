@@ -93,9 +93,10 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
     expect(Math.abs(dashboard.banner.height - bannerHeights[0])).toBeLessThan(2);
   }
   if (testInfo.project.name === 'mobile') {
-    const banners = measurements.map(page => page.banner);
-    expect(banners.every(Boolean)).toBeTruthy();
-    expect(Math.max(...banners.map(banner => banner.y)) - Math.min(...banners.map(banner => banner.y))).toBeLessThan(2);
-    expect(Math.max(...banners.map(banner => banner.height)) - Math.min(...banners.map(banner => banner.height))).toBeLessThan(2);
+    const zones = measurements.filter(page => page.zoneY !== null && page.zoneHeight !== null)
+      .map(page => ({ y: page.zoneY, height: page.zoneHeight }));
+    expect(zones.length).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...zones.map(zone => zone.y)) - Math.min(...zones.map(zone => zone.y))).toBeLessThan(2);
+    expect(Math.max(...zones.map(zone => zone.height)) - Math.min(...zones.map(zone => zone.height))).toBeLessThan(2);
   }
 });

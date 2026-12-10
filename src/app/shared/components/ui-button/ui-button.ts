@@ -29,6 +29,14 @@ export class UiButton {
   @Input() loading = false;
   @Input() block = false;
   @Input() mobileBlock = false;
-  @Input() icon: 'plus' | 'qr-code' | 'user-round-plus' | 'archive' | 'link-2' | 'log-out' | 'eye' | undefined;
+  @Input() icon:
+    | 'plus'
+    | 'qr-code'
+    | 'user-round-plus'
+    | 'archive'
+    | 'link-2'
+    | 'log-out'
+    | 'chevron-right'
+    | undefined;
   @Input() ariaLabel = '';
 }
