@@ -86,6 +86,24 @@
   :host(.hat-overflow) .banner-art {
     overflow: visible;
   }
+  :host(.scooter-overflow) .banner-art {
+    overflow: visible;
+  }
+  :host(.giraffe-overflow) .banner-art {
+    overflow: visible;
+  }
+  :host(.giraffe-overflow) .banner-art img {
+    top: -33.6%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+  }
+  :host(.scooter-overflow) .banner-art img {
+    top: -28%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+  }
   :host(.hat-overflow) .banner-art img {
     top: -25.8%;
     height: auto;
@@ -139,6 +157,18 @@
     object-fit: cover;
     transform: none;
   }
+  :host(.scooter-overflow) .banner-art img {
+    top: -6%;
+    height: 118%;
+    object-fit: fill;
+  }
+  :host(.giraffe-overflow) .banner-art {
+    border-radius: 1.5rem;
+    background: #6836cb;
+  }
+  :host(.giraffe-overflow) .banner-art img {
+    mask-image: linear-gradient(to right, transparent 0%, transparent 20%, #000 45%);
+  }
   :host(:not(.banner-xl)) .banner-copy {
     position: relative;
     z-index: 1;
@@ -176,6 +206,9 @@
     height: 100%;
     object-fit: cover;
     transform: none;
+  }
+  :host(.cart-overflow) .banner-art img {
+    object-fit: cover;
   }
   :host(.banner-xl) .banner-copy {
     position: relative;
