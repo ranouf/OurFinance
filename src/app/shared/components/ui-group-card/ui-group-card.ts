@@ -4,6 +4,7 @@ import { UiListItem } from '../ui-list-item/ui-list-item';
 
 @Component({
   selector: 'app-ui-group-card',
+  host: { class: 'block w-full' },
   imports: [UiListItem],
   templateUrl: './ui-group-card.html',
 })

@@ -33,24 +33,27 @@ import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
 import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
+import { AuthPageTemplate } from './templates/auth-page-template';
+import { UiMetricCard } from './shared/components/ui-metric-card/ui-metric-card';
+import { compactCurrencyIdentity } from './shared/utils/currency';
 
 @Component({
-  imports: [LucideDynamicIcon, UiGroupCard, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel],
+  imports: [LucideDynamicIcon, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate],
   template: `
-    <div class="dashboard-page relative mx-auto max-w-[78rem]">
-      <img class="pointer-events-none absolute right-0 top-2 hidden w-24 md:block xl:left-[33%] xl:right-auto xl:w-32" src="/illustrations/dashboard-greeting-cloud.svg" alt="" aria-hidden="true" />
-      <header class="dashboard-greeting mb-[1.1rem] max-sm:mb-[.9rem]" [class.max-sm:hidden]="!!app.selectedGroup()"><h1 class="text-[clamp(2rem,4vw,3rem)] font-[1000] leading-[1.05] text-[#2d1d67]">{{ t('dashboardHello') }} !</h1><p class="mt-[.35rem] text-[clamp(.95rem,1.35vw,1.15rem)] font-extrabold text-[#38277a]">{{ t('dashboardIntro') }}</p></header>
+    <app-auth-page-template [showBanner]="false">
+    <div class="dashboard-page relative">
+      <header class="dashboard-greeting mb-[.9rem] sm:hidden" [class.max-sm:hidden]="!!app.selectedGroup()"><h1 class="text-[clamp(2rem,4vw,3rem)] font-[1000] leading-[1.05] text-[#2d1d67]">{{ t('dashboardHello') }} !</h1><p class="mt-[.35rem] text-[clamp(.95rem,1.35vw,1.15rem)] font-extrabold text-[#38277a]">{{ t('dashboardIntro') }}</p></header>
       @if (app.groupsBusy()) {
         <app-ui-alert variant="info" class="mt-6">{{ t('loadingGroupList') }}</app-ui-alert>
       } @else if (app.groupsError()) {
         <app-ui-alert variant="error" class="mt-6">{{ t('groupsUnavailable') }}</app-ui-alert>
         <app-ui-button variant="outline" type="button" class="mt-3" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button>
       } @else if (app.selectedGroup(); as group) {
-        <section class="dashboard-mobile-hero relative mt-2 overflow-hidden rounded-[1.6rem] sm:hidden" [attr.aria-label]="t('dashboardHello')">
+        <section class="dashboard-mobile-hero relative overflow-hidden rounded-3xl sm:hidden" [attr.aria-label]="t('dashboardHello')">
           <img class="block h-auto w-full" src="/illustrations/dashboard-welcome-mobile-landscape.webp" alt="" />
           <div class="absolute inset-y-0 left-0 flex w-[43%] flex-col justify-center pl-[6%] text-white"><h1 class="text-[clamp(1.3rem,6vw,1.9rem)] font-black leading-[1.02]">{{ t('dashboardHello') }} !</h1><p class="mt-2 text-[clamp(.6rem,2.5vw,.9rem)] font-semibold leading-snug">{{ t('dashboardIntro') }}</p></div>
         </section>
-        <section class="dashboard-cloud relative mt-3 hidden flex-col gap-3 text-white sm:mt-5 sm:grid sm:grid-cols-[42%_58%] sm:gap-4 xl:block" [attr.aria-label]="t('myBalance')">
+        <section class="dashboard-cloud relative mt-3 hidden flex-col gap-3 text-white sm:mt-5 sm:grid sm:grid-cols-[42%_58%] sm:gap-4 xl:mt-[3.75rem] xl:block" [attr.aria-label]="t('myBalance')">
           <div class="flex justify-center sm:items-center xl:hidden">
             <img class="pointer-events-none block h-auto w-full object-contain" src="/illustrations/dashboard-welcome-mobile.webp" alt="" />
           </div>
@@ -63,8 +66,8 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
               <div class="mt-3 grid grid-cols-3 gap-2 border-t border-white/25 pt-2 text-left"><div><span class="block text-[10px] text-white/80">{{ t('groupSpentThisMonth') }}</span><strong class="text-xs">{{ app.monthlySpent() }}</strong></div><div><span class="block text-[10px] text-white/80">{{ t('myShareThisMonth') }}</span><strong class="text-xs">{{ app.monthlyOwed() }}</strong></div><div><span class="block text-[10px] text-white/80">{{ t('paidByMeThisMonth') }}</span><strong class="text-xs">{{ app.monthlyPaid() }}</strong></div></div> }
           </div>
           <div class="relative hidden xl:block">
-            <img class="pointer-events-none block h-auto w-full" src="/illustrations/dashboard-welcome-desktop-v5.png" alt="" />
-            <div class="absolute inset-y-0 left-[53%] right-0 flex min-w-0 flex-col justify-center px-4 py-2 2xl:px-8"><p class="text-[10px] font-bold uppercase tracking-wider text-white 2xl:text-xs">{{ t('myGroups') }} · {{ group.currency }}</p><h2 class="mt-1 break-words text-xl font-black 2xl:text-3xl">{{ group.name }}</h2>
+            <img class="pointer-events-none block h-auto w-full xl:aspect-[1205/247] xl:object-cover" src="/illustrations/dashboard-welcome-desktop-v5.png" alt="" />
+            <div class="absolute inset-y-0 left-[53%] right-0 flex min-w-0 flex-col justify-center px-4 pt-4 pb-2 2xl:px-8"><h2 class="break-words text-xl font-black 2xl:text-3xl">{{ group.name }}</h2>
               <div class="mt-1 flex -space-x-2" role="group" [attr.aria-label]="t('whoOwes')">@for (item of app.dashboardActiveMembers(); track item.userId) { @if (app.dashboardMemberName(item.userId); as name) { <span class="group relative flex size-8 items-center justify-center rounded-full border-2 border-white bg-pop-peach text-sm font-black text-pop-primary-dark shadow-md outline-none focus-visible:ring-2 focus-visible:ring-pop-sun 2xl:size-9" tabindex="0" [attr.aria-label]="name + ' · ' + memberBalanceLabel(item.balanceMinor) + ' ' + app.formatDashboardMinor(item.balanceMinor)">{{ name.slice(0, 1).toLocaleUpperCase() }}<span class="pointer-events-none absolute bottom-full left-0 mb-2 hidden min-w-max rounded-xl bg-pop-text px-3 py-2 text-xs font-bold text-white shadow-lg group-hover:block group-focus:block">{{ name }} · {{ memberBalanceLabel(item.balanceMinor) }} {{ app.formatDashboardMinor(item.balanceMinor) }}</span></span> } }</div>
               @if (app.balanceBusy()) { <app-ui-alert variant="info" class="mt-2">{{ t('loadingBalances') }}</app-ui-alert> } @else if (app.balanceError()) { <app-ui-alert variant="error" class="mt-2">{{ t('balancesUnavailable') }}</app-ui-alert> } @else { <p class="mt-1 text-xs text-white/85">{{ balancePhrase() }}</p><strong class="text-2xl 2xl:text-3xl">{{ balanceMagnitude() }}</strong><div class="mt-1 grid grid-cols-3 gap-2 border-t border-white/25 pt-1.5"><div><span class="block text-[9px] text-white/80 2xl:text-[10px]">{{ t('groupSpentThisMonth') }}</span><strong class="text-xs 2xl:text-sm">{{ app.monthlySpent() }}</strong></div><div><span class="block text-[9px] text-white/80 2xl:text-[10px]">{{ t('myShareThisMonth') }}</span><strong class="text-xs 2xl:text-sm">{{ app.monthlyOwed() }}</strong></div><div><span class="block text-[9px] text-white/80 2xl:text-[10px]">{{ t('paidByMeThisMonth') }}</span><strong class="text-xs 2xl:text-sm">{{ app.monthlyPaid() }}</strong></div></div> }
             </div>
@@ -77,9 +80,6 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
           <a class="dashboard-action dashboard-action-lavender hidden sm:flex" routerLink="/balances"><span class="dashboard-action-icon" aria-hidden="true"><svg lucideIcon="shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span><strong>{{ t('settleAction') }}</strong></a>
           <img class="hidden h-24 w-full object-contain 2xl:block" src="/illustrations/dashboard-calendar.svg" alt="" aria-hidden="true" />
         </nav>
-        <section class="order-1 mt-5 sm:order-3 lg:mt-8" [attr.aria-label]="t('myGroups')"><h2 class="mb-2 text-lg font-black">{{ t('myGroups') }}</h2><div class="flex max-w-full min-w-0 snap-x gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
-          @for (item of app.groups(); track item.id) { <app-ui-group-card class="shrink-0 snap-start sm:w-full" [class.w-full]="app.groups().length === 1" [class.w-[80%]]="app.groups().length > 1" [name]="item.name" [detail]="groupMemberCountLabel(item.memberCount ?? 1) + ' · ' + item.currency" [amount]="app.formatGroupBalance(item)" [amountTone]="app.groupBalanceTone(item)" [icon]="categoryDropdownIcon(item.iconId || 'home') || 'house'" [selected]="app.selectedGroupId() === item.id" [interactive]="true" (activated)="openGroup(item.id)" /> }
-        </div></section>
         <div class="dashboard-summary-grid contents sm:order-2 sm:mt-5 sm:grid sm:gap-4 lg:mt-6 lg:grid-cols-[.95fr_1.08fr_1.08fr] lg:gap-5">
           <section class="order-4 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
             <h2 class="flex items-center gap-2 text-lg font-black"><svg lucideIcon="scale" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('whoOwes') }}</h2>
@@ -146,17 +146,14 @@ import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invit
         </section>
       }
     </div>
+    </app-auth-page-template>
   `,
 })
 export class DashboardPage {
-  readonly groupMemberCountLabel = groupMemberCountLabel;
   balanceTone(amount: bigint): 'positive' | 'negative' | 'neutral' { return amount > 0n ? 'positive' : amount < 0n ? 'negative' : 'neutral'; }
   readonly app = inject(App);
   private readonly router = inject(Router);
   readonly t = t;
-  openGroup(groupId: string): void {
-    void this.router.navigate(['/groups'], { queryParams: { group: groupId, view: 'detail' } });
-  }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
   joinFromLink(event: Event): void {
@@ -194,10 +191,11 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, UiMetricCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory, AuthPageTemplate],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage implements OnDestroy {
+  readonly compactCurrencyIdentity = compactCurrencyIdentity;
   @ViewChild('createDialog') createDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('joinDialog') joinDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('groupInviteDialog') groupInviteDialog?: ElementRef<HTMLDialogElement>;
@@ -216,7 +214,7 @@ export class GroupsPage implements OnDestroy {
   readonly visibleArchivedGroups = computed(() => this.archivedGroups().filter(group => group.name.toLocaleLowerCase().includes(this.groupSearch().toLocaleLowerCase())));
   readonly memberSearchMode = computed(() => this.actionParams().get('view') === 'members');
   readonly memberSearchResults = signal<readonly { userId: string; name: string; groupId: string; groupName: string }[]>([]);
-  readonly detailOpen = signal(false);
+  readonly detailOpen = signal(true);
   private readonly pendingDetailGroupId = signal('');
   readonly showCreate = signal(false);
   private readonly createDialogEffect = effect(() => {
@@ -256,6 +254,7 @@ export class GroupsPage implements OnDestroy {
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
+    if (params.get('search') || params.get('view') === 'members') this.detailOpen.set(false);
     const action = params.get('action');
     if (action === 'create') { this.openCreate(); this.showJoin.set(false); return; }
     if (action === 'join') { this.closeCreate(); this.detailOpen.set(false); this.openJoin(); return; }

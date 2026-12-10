@@ -4,6 +4,13 @@ export function currencyCodes(): string[] {
 }
 export interface CurrencyDefinition { readonly code: string; readonly name: string; readonly symbol: string; readonly minorDigits: number; }
 
+/** Compact currency identity for group names; keep the ISO code available to assistive tech. */
+export function compactCurrencyIdentity(code: string): { symbol: string; flagSrc: string } {
+  const symbols: Record<string, string> = { CAD: '$', USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
+  const flags: Record<string, string> = { CAD: '/flags/ca.svg', USD: '/flags/us.svg', EUR: '/flags/eu.svg', GBP: '/flags/gb.svg', JPY: '/flags/jp.svg' };
+  return { symbol: symbols[code] ?? code, flagSrc: flags[code] ?? '' };
+}
+
 /** Runtime ICU catalogue; codes stay visible when two currencies share a symbol. */
 export function currencyCatalog(locale: string): CurrencyDefinition[] {
   const names = new Intl.DisplayNames([locale], { type: 'currency' });

@@ -1,8 +1,11 @@
-    <section class="min-w-0 text-pop-text"
+    <section class="min-w-0 text-pop-text xl:rounded-3xl xl:border xl:border-pop-border xl:bg-pop-surface xl:p-5 xl:shadow-sm"
              [attr.aria-label]="text('history')">
       @if (opened().size) { <app-ui-button variant="ghost"
                                            type="button"
                                            (click)="closeDetail()">← {{ text('history') }}</app-ui-button> }
+      @if (selectedGroupId && !opened().size) { <h2 class="mb-4 hidden text-2xl font-extrabold tracking-tight xl:block">{{ text('history') }}</h2> }
+        <div class="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.8fr)] xl:items-end xl:gap-3"
+             [class.hidden]="opened().size > 0">
       @if (selectedGroupId) {
         <div class="flex flex-wrap items-end gap-2"
              [class.hidden]="opened().size > 0">
@@ -20,7 +23,7 @@
                          (click)="refresh()">{{ text('search') }}</app-ui-button>
         </div>
       }
-      <div class="mt-3 grid gap-3"
+      <div class="mt-3 grid gap-3 xl:mt-0"
            [class.hidden]="opened().size > 0">
       @if (selectedGroupId) { <div class="block"><app-field controlId="history-category"
                                                             [label]="text('category')">
@@ -31,6 +34,7 @@
                         (ngModelChange)="refresh()" />
         </app-field></div> }
       </div>
+        </div>
       @if (selectedGroupId) {
         @if (searchTerm || from || to || selectedCategoryId || selectedParticipantId || amountMin || amountMax) {
           <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold"
@@ -148,16 +152,16 @@
         </details>
         @if (hasFilter() && !opened().size) { <p class="mt-2 text-sm text-pop-muted">{{ scannedCount() }} {{ text(usesSingular(scannedCount()) ? 'scannedOne' : 'scanned') }}</p> }
         @if (entries().length) {
-          <div class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-4 shadow-sm md:p-6">
-          @if (!opened().size) { <h2 class="mb-2 text-lg font-extrabold tracking-tight">{{ text('history') }}</h2> }
+          <div class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-4 shadow-sm md:p-6 xl:rounded-none xl:border-0 xl:p-0 xl:shadow-none">
+          @if (!opened().size) { <h2 class="mb-2 text-lg font-extrabold tracking-tight xl:hidden">{{ text('history') }}</h2> }
           <ul class="divide-y divide-pop-border">
             @for (entry of entries(); track entry.id) {
               <li [id]="'expense-' + entry.id"
-                  class="min-w-0"
+                  class="relative min-w-0"
                   [class.hidden]="opened().size > 0 && !opened().has(entry.id)">
                 <details [open]="opened().has(entry.id)"
                          (toggle)="onToggle(entry.id, $event)">
-                  <summary class="flex min-h-16 cursor-pointer items-center py-3 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                  <summary class="flex min-h-16 cursor-pointer items-center py-3 pr-11 focus-visible:outline-2 focus-visible:outline-pop-primary"
                            (click)="onHistoryItemClick(entry, $event)">
                     <app-ui-list-item [title]="entry.description"
                                       [detail]="displayDate(entry.date) + ' · ' + categoryLabel(entry.categoryId, language(), entry.categoryLabel)"
@@ -166,7 +170,7 @@
                                       [amount]="amount(entry)"
                                       [icon]="entry.categoryIcon"
                                       [iconClass]="categoryColorClass(entry.categoryColor)"
-                                      [chevron]="true" />
+                                      [chevron]="false" />
                   </summary>
                   <div class="grid gap-4 border-t border-pop-border pb-4 pt-4 text-sm">
                     <p>{{ text('group') }} : {{ groupName() }} · {{ entry.currency }} · {{ displayDate(entry.date) }}</p>
@@ -237,9 +241,16 @@
                                                                       (changed)="commented.emit()" /> }
                   </div>
                 </details>
-                @if (!opened().size) { <button type="button"
-                                               class="mb-2 min-h-9 text-xs font-bold text-pop-primary-dark underline focus-visible:outline-2 focus-visible:outline-pop-primary"
-                                               (click)="openDetail(entry.id)">{{ text('showDetails') }}</button> }
+                @if (!opened().size) {
+                  <span class="absolute right-0 top-3">
+                    <app-ui-button variant="ghost"
+                                   size="sm"
+                                   icon="chevron-right"
+                                   [ariaLabel]="text('showDetails')"
+                                   type="button"
+                                   (click)="openDetail(entry.id)" />
+                  </span>
+                }
               </li>
             }
           </ul>

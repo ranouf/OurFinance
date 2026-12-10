@@ -1,45 +1,64 @@
-    <div class="mx-auto max-w-6xl pb-44 xl:pb-0">
-      <div class="mb-5"
-           [class.max-xl:hidden]="detailOpen()">
-        <p class="mb-2 text-xs font-bold text-pop-muted xl:hidden">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p>
-        <app-ui-banner desktopSrc="/illustrations/expenses-checkout-desktop.webp"
-                       mobileSrc="/illustrations/expenses-checkout-mobile-landscape.png"
-                       mobileBreakpoint="xl">
-          <div class="hidden xl:block"><p class="text-sm font-bold text-pop-muted">{{ app.selectedGroup()?.name }} · {{ app.selectedGroup()?.currency }}</p><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
-          <div class="xl:hidden"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div>
-        </app-ui-banner>
-      </div>
+    <app-auth-page-template desktopSrc="/illustrations/expenses-checkout-desktop.webp"
+                            mobileSrc="/illustrations/expenses-checkout-mobile-spaced.png"
+                            [mobileWidth]="1942"
+                            [mobileHeight]="809"
+                            artOverhang="cart"
+                            mobileBreakpoint="xl"
+                            textPosition="overlay-left"
+                            [compactBodyGap]="true"
+                            [showBanner]="!detailOpen()">
+      <div bannerCopy><div class="hidden xl:block"><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
+        <div class="xl:hidden"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div></div>
+      <div class="pb-44 xl:pb-0">
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
-          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start"
+          @if (!detailOpen()) {
+            <div class="mb-5 hidden gap-3 xl:grid xl:grid-cols-3"
+                 [attr.aria-label]="expenseText('expenseSummary')">
+              <app-ui-metric-card [label]="expenseText('monthlyExpenses')"
+                                  [value]="app.monthlySpent()"
+                                  icon="receipt-text"
+                                  variant="lavender" />
+              <app-ui-metric-card [label]="expenseText('monthlyShare')"
+                                  [value]="monthlyShare()"
+                                  icon="users-round"
+                                  variant="mint" />
+              <app-ui-metric-card [label]="expenseText('groupBalance')"
+                                  [value]="app.selectedBalance()"
+                                  icon="shuffle"
+                                  variant="peach" />
+            </div>
+          }
+          <div class="grid gap-5 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.6fr)] xl:items-start"
                [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
-            <div class="min-w-0"><app-expense-history [groups]="app.groups()"
-                                                      [preferredGroupId]="app.selectedGroupId()"
-                                                      [firebaseApp]="app.firebaseApp"
-                                                      [user]="user"
-                                                      [workerUrl]="app.workerUrl"
-                                                      [revision]="app.expenseRevision()"
-                                                      [categoryRevision]="app.categoryRevision()"
-                                                      (detailChange)="detailOpen.set($event)"
-                                                      (commented)="app.onCommentAdded()"
-                                                      (editRequested)="app.onExpenseEdit($event); openEditor()"
-                                                      (deleted)="app.onExpenseSaved()" /></div>
-            @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0"><app-expense-form id="expense-editor"
-                                                                                                          [groups]="app.groups()"
-                                                                                                          [preferredGroupId]="app.selectedGroupId()"
-                                                                                                          [user]="user"
-                                                                                                          [firebaseApp]="app.firebaseApp"
-                                                                                                          [workerUrl]="app.workerUrl"
-                                                                                                          [categoryRevision]="app.categoryRevision()"
-                                                                                                          [editing]="app.editingExpense()"
-                                                                                                          (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                                          (saved)="app.onExpenseSaved(); closeEditor()"
-                                                                                                          (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
+            <div class="min-w-0 xl:order-2"><app-expense-history [groups]="app.groups()"
+                                                                 [preferredGroupId]="app.selectedGroupId()"
+                                                                 [firebaseApp]="app.firebaseApp"
+                                                                 [user]="user"
+                                                                 [workerUrl]="app.workerUrl"
+                                                                 [revision]="app.expenseRevision()"
+                                                                 [categoryRevision]="app.categoryRevision()"
+                                                                 (detailChange)="detailOpen.set($event)"
+                                                                 (commented)="app.onCommentAdded()"
+                                                                 (editRequested)="app.onExpenseEdit($event); openEditor()"
+                                                                 (deleted)="app.onExpenseSaved()" /></div>
+            @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0 xl:order-1"><app-expense-form id="expense-editor"
+                                                                                                                     [groups]="app.groups()"
+                                                                                                                     [preferredGroupId]="app.selectedGroupId()"
+                                                                                                                     [user]="user"
+                                                                                                                     [firebaseApp]="app.firebaseApp"
+                                                                                                                     [workerUrl]="app.workerUrl"
+                                                                                                                     [categoryRevision]="app.categoryRevision()"
+                                                                                                                     [editing]="app.editingExpense()"
+                                                                                                                     (draftChanged)="app.expenseDraftActive.set($event)"
+                                                                                                                     (saved)="app.onExpenseSaved(); closeEditor()"
+                                                                                                                     (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
           </div>
 
         } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
       }
-    </div>
+      </div>
+    </app-auth-page-template>
     @if (showEditor() && !isDesktop() && app.groups().length && app.selectedGroupId()) { <div class="fixed inset-x-0 top-0 bottom-[4.3rem] z-40 bg-pop-text/40 lg:bottom-0 xl:hidden"
                                                                                               aria-hidden="true"
                                                                                               (click)="requestCloseEditor()"></div> }

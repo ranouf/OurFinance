@@ -18,7 +18,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await page.locator('header details').getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
   await page.goto('/account');
-  const account = page.locator('main').last();
+  const account = page.locator('main').first();
   const art = account.locator('app-ui-banner .banner-art img');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
@@ -186,15 +186,15 @@ test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même 
     await page.locator('app-profile-panel button[type=submit]').click();
     await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
     await page.goto('/balances');
-    await expect(page.locator('main').last().getByRole('heading', { name: choice.balances })).toBeVisible();
-    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Choose or create a group' : 'グループを選択または作成');
+    await expect(page.locator('main').first().getByRole('heading', { name: choice.balances })).toBeVisible();
+    await expect(page.locator('main').first()).toContainText(choice.lang === 'en' ? 'Choose or create a group' : 'グループを選択または作成');
     await page.goto('/account/data?view=backup');
     if ((page.viewportSize()?.width ?? 0) >= 768) {
-      await expect(page.locator('main').last().getByRole('navigation', { name: choice.account })).toBeVisible();
+      await expect(page.locator('main').first().getByRole('navigation', { name: choice.account })).toBeVisible();
     }
-    await expect(page.locator('main').last().getByRole('link', { name: choice.backup })).toBeVisible();
-    await expect(page.locator('main').last()).toContainText(choice.dataIntro);
-    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
+    await expect(page.locator('main').first().getByRole('link', { name: choice.backup })).toBeVisible();
+    await expect(page.locator('main').first()).toContainText(choice.dataIntro);
+    await expect(page.locator('main').first()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
   }
 });
 
@@ -202,7 +202,6 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
   await login(page);
   await page.goto('/account#activity');
   await expect(page).toHaveURL(/\/groups$/);
-  if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[id^="group-card-"]').first().click();
   await expect(page.locator('app-activity-history')).toBeVisible();
   await page.goto('/account#import-expenses');
   await expect(page).toHaveURL(/\/account\/data\?view=import$/);

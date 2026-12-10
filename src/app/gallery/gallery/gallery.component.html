@@ -114,6 +114,21 @@
                    [desktopHeight]="728"><h3 class="text-xl font-black">{{ t('settleAction') }}</h3></app-ui-banner>
   </section>
 
+  <section class="grid gap-3 sm:grid-cols-3"
+           aria-label="Cartes récapitulatives">
+    <app-ui-metric-card label="Dépenses du mois"
+                        value="27,45 $"
+                        icon="receipt-text"
+                        variant="lavender" />
+    <app-ui-metric-card label="À recevoir"
+                        value="10,98 $"
+                        icon="coins"
+                        variant="mint" />
+    <app-ui-metric-card label="À payer"
+                        value="5,00 $"
+                        icon="coins"
+                        variant="peach" />
+  </section>
   <app-ui-card [label]="('gallery.kit.example' | translate)"><strong>{{ ('gallery.kit.example' | translate) }}</strong><p class="mt-1 text-sm">{{ ('gallery.kit.formsIntro' | translate) }}</p></app-ui-card>
 
   <div class="grid items-start gap-3 lg:grid-cols-[1.16fr_1fr_1fr]">
@@ -424,7 +439,7 @@
     <div [class]="searchDemoState === 'closed' || searchDemoState === 'focused' ? 'relative mt-5 sm:flex sm:justify-end' : 'relative mt-5 min-h-[36rem] sm:flex sm:justify-end'"><app-ui-autocomplete #searchDemo
                                                                                                                                                                                                       [label]="t('searchAll')"
                                                                                                                                                                                                       [loadingLabel]="'gallery.search.loading' | translate"
-                                                                                                                                                                                                      [moreLabel]="t('viewMore')"
+                                                                                                                                                                                                      [moreLabel]="t('viewAll')"
                                                                                                                                                                                                       [loading]="searchDemoLoading"
                                                                                                                                                                                                       [sections]="searchDemoSections()"
                                                                                                                                                                                                       (queryChange)="updateSearchDemo($event)" /></div>

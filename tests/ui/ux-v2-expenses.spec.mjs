@@ -193,20 +193,20 @@ test('D1 · réinitialiser efface ensemble la recherche, la catégorie et les fi
   await expect(history.getByText('Repas de recette')).toBeVisible();
 });
 
-test('D2 · l’écart sous l’en-tête reste régulier sur liste et formulaire', async ({ page }) => {
+test('D2 · l’écart entre la bannière et les récapitulatifs reste régulier', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 1280, 'Le panneau mobile est fixé au-dessus de la navigation et ne suit plus cet espacement');
   await login(page);
-  for (const [url, content] of [['/expenses', 'app-expense-history > section'], ['/expenses?action=add', 'app-expense-form > section']]) {
+  for (const url of ['/expenses', '/expenses?action=add']) {
     await page.goto(url);
     const header = page.locator('app-ui-banner').first();
-    const target = page.locator(content).filter({ visible: true });
+    const target = page.locator('app-ui-metric-card').first();
     await expect(target).toBeVisible();
     const headerBox = await header.boundingBox();
     const targetBox = await target.boundingBox();
     expect(headerBox && targetBox).toBeTruthy();
     const gap = targetBox.y - (headerBox.y + headerBox.height);
-    expect(gap).toBeGreaterThanOrEqual(12);
-    expect(gap).toBeLessThanOrEqual(28);
+    expect(gap).toBeGreaterThanOrEqual(28);
+    expect(gap).toBeLessThanOrEqual(40);
   }
 });
 

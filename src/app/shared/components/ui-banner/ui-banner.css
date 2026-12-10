@@ -1,6 +1,38 @@
 :host {
   display: block;
 }
+@media (max-width: 1023px) {
+  :host(.hide-on-mobile) {
+    display: none;
+  }
+}
+.banner-art {
+  position: relative;
+  aspect-ratio: 1205 / 247;
+  pointer-events: none;
+}
+.banner-art img {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
+}
+.overlay-right,
+.overlay-left {
+  aspect-ratio: 1205 / 247;
+}
+.overlay-right .banner-art,
+.overlay-left .banner-art {
+  position: absolute;
+  inset: 0;
+}
+@media (min-width: 768px) {
+  :host(.mobile-only-copy) .banner-copy {
+    display: none;
+  }
+}
 .overlay-right .banner-copy {
   position: absolute;
   top: 50%;
@@ -14,10 +46,94 @@
   background: rgb(246 245 255 / 86%);
   box-shadow: 0 4px 18px rgb(48 39 82 / 8%);
 }
-@media (min-width: 768px) {
-  .overlay-right .banner-art img {
-    margin-top: -6%;
-    margin-bottom: -2.2%;
+.overlay-left .banner-copy {
+  position: absolute;
+  top: 50%;
+  left: 1.5%;
+  z-index: 1;
+  width: 40%;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  transform: translateY(-50%);
+}
+@media (min-width: 1280px) {
+  .banner {
+    position: relative;
+    display: block;
+    aspect-ratio: 1205 / 247;
+  }
+  .banner-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: 1.5rem;
+  }
+  .banner-art img {
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: none;
+  }
+  :host(.desktop-art-left) .banner-art img {
+    left: -10%;
+    width: 110%;
+    max-width: none;
+  }
+  :host(.hat-overflow) .banner-art {
+    overflow: visible;
+  }
+  :host(.scooter-overflow) .banner-art {
+    overflow: visible;
+  }
+  :host(.giraffe-overflow) .banner-art {
+    overflow: visible;
+  }
+  :host(.giraffe-overflow) .banner-art img {
+    top: -33.6%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+  }
+  :host(.scooter-overflow) .banner-art img {
+    top: -28%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+  }
+  :host(.hat-overflow) .banner-art img {
+    top: -25.8%;
+    height: auto;
+    max-width: none;
+    object-fit: contain;
+  }
+  :host(.mobile-only-copy) .banner-copy,
+  .banner-copy {
+    position: absolute;
+    top: 50%;
+    left: 1.5%;
+    right: auto;
+    z-index: 1;
+    display: block;
+    width: 38%;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    transform: translateY(-50%);
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 86%);
+    box-shadow: 0 4px 18px rgb(48 39 82 / 8%);
+    color: #30234d;
+  }
+  .overlay-right .banner-copy {
+    left: auto;
+    right: 1.5%;
+  }
+  :host(.desktop-art-left) .overlay-right .banner-copy {
+    right: 1.5%;
+    width: 36%;
   }
 }
 @media (max-width: 767px) {
@@ -35,9 +151,23 @@
     pointer-events: none;
   }
   :host(:not(.banner-xl)) .banner-art img {
+    top: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    transform: none;
+  }
+  :host(.scooter-overflow) .banner-art img {
+    top: -6%;
+    height: 118%;
+    object-fit: fill;
+  }
+  :host(.giraffe-overflow) .banner-art {
+    border-radius: 1.5rem;
+    background: #6836cb;
+  }
+  :host(.giraffe-overflow) .banner-art img {
+    mask-image: linear-gradient(to right, transparent 0%, transparent 20%, #000 45%);
   }
   :host(:not(.banner-xl)) .banner-copy {
     position: relative;
@@ -46,7 +176,8 @@
     margin: 0;
     padding: 0.7rem 0.2rem 0.7rem 0.9rem;
   }
-  :host(:not(.banner-xl)) .overlay-right .banner-copy {
+  :host(:not(.banner-xl)) .overlay-right .banner-copy,
+  :host(:not(.banner-xl)) .overlay-left .banner-copy {
     top: auto;
     right: auto;
     transform: none;
@@ -70,9 +201,14 @@
     pointer-events: none;
   }
   :host(.banner-xl) .banner-art img {
+    top: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    transform: none;
+  }
+  :host(.cart-overflow) .banner-art img {
+    object-fit: cover;
   }
   :host(.banner-xl) .banner-copy {
     position: relative;
@@ -80,5 +216,18 @@
     width: 42%;
     margin: 0;
     padding: 0.7rem 0.2rem 0.7rem 0.9rem;
+  }
+  :host(.banner-xl) .overlay-left .banner-copy,
+  :host(.banner-xl) .overlay-right .banner-copy {
+    top: auto;
+    left: auto;
+    right: auto;
+    transform: none;
+    width: 42%;
+    padding: 0.7rem 0.2rem 0.7rem 0.9rem;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: white;
   }
 }

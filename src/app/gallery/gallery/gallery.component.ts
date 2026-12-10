@@ -35,6 +35,7 @@ import { UiDonutChart } from '../../shared/components/ui-donut-chart/ui-donut-ch
 import { UiEmptyState } from '../../shared/components/ui-empty-state/ui-empty-state';
 import { UiGroupCard } from '../../shared/components/ui-group-card/ui-group-card';
 import { UiListItem } from '../../shared/components/ui-list-item/ui-list-item';
+import { UiMetricCard } from '../../shared/components/ui-metric-card/ui-metric-card';
 import { UiPagination } from '../../shared/components/ui-pagination/ui-pagination';
 import {
   type UiAppliedRange,
@@ -84,6 +85,7 @@ import { galleryAmount, galleryDate } from './gallery-format';
     UiEmptyState,
     UiGroupCard,
     UiListItem,
+    UiMetricCard,
     UiPagination,
     UiProgressBar,
     UiQuickAction,

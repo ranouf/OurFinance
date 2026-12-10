@@ -69,15 +69,17 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   await page.screenshot({ path: testInfo.outputPath('dashboard-search.png'), fullPage: true });
 });
 
-test('D1 mobile · bannière compacte et accès au détail du groupe par carte', async ({ page }) => {
+test('D1 mobile · bannière compacte et accès au détail du groupe par le sélecteur', async ({ page }) => {
   test.skip(page.viewportSize()?.width >= 640, 'Composition mobile uniquement');
   await login(page);
   const hero = page.locator('.dashboard-mobile-hero');
   await expect(hero).toBeVisible();
   const box = await hero.boundingBox();
   expect(box.width / box.height).toBeGreaterThan(2);
-  await page.locator('app-ui-group-card').filter({ hasText: 'Voyage recette' }).click();
-  await expect(page).toHaveURL(/\/groups\?group=voyage&view=detail/);
+  await expect(page.locator('main app-ui-group-card')).toHaveCount(0);
+  await page.locator('#header-group').click();
+  await page.locator('#header-group-listbox').getByRole('option', { name: /Voyage recette/ }).click();
+  await page.goto('/groups');
   await expect(page.locator('#group-detail')).toContainText('Voyage recette');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
@@ -159,7 +161,6 @@ test('D2c · le formulaire adopte le groupe choisi quand le brouillon est vide',
   await expect(page.locator('app-expense-form #group')).toHaveCount(0);
   await selectHeaderGroup(page, 'voyage');
   await expectHeaderGroup(page, 'voyage');
-  if ((page.viewportSize()?.width ?? 0) >= 1280) await expect(page.getByRole('heading', { name: 'Les dépenses' }).locator('xpath=..')).toContainText('Voyage recette · EUR');
   await expect(page.locator('app-expense-form')).toContainText('EUR');
 });
 
@@ -193,8 +194,7 @@ test('D2b · quitter le formulaire demande de conserver ou abandonner le brouill
   await page.getByRole('navigation', { name: 'Navigation principale' }).filter({ visible: true }).first().getByRole('link', { name: 'Accueil' }).click();
   await dialog.getByRole('button', { name: 'Abandonner et quitter' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Voyage recette/ }).click();
-  else await selectHeaderGroup(page, 'voyage');
+  await selectHeaderGroup(page, 'voyage');
   await expectHeaderGroup(page, 'voyage');
   await expect(page.getByRole('dialog', { name: 'Changer de groupe ?' })).toBeHidden();
 });
@@ -272,6 +272,8 @@ test('D4 · sans groupe, les trois parcours de démarrage restent accessibles', 
   await page.locator('#login-password').fill(password);
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator('header').getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
+  await expect(page.locator('header').getByRole('combobox', { name: 'Choisir un groupe' })).toBeDisabled();
   await expect(page.getByRole('link', { name: /Créer mon premier groupe/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rejoindre un groupe' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Importer mes dépenses' })).toBeVisible();
