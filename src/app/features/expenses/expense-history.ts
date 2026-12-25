@@ -14,7 +14,7 @@ import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { CategoryService } from '../../core/firebase/category-service';
-import { type ExpenseHistoryEntry, ExpenseService } from '../../core/firebase/expense-service';
+import { type ExpenseHistoryEntry, type ExpenseHistoryRequest, ExpenseService } from '../../core/firebase/expense-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { formatMinor } from '../../shared/utils/currency';
@@ -24,7 +24,8 @@ import { language, locale, usesSingular } from '../../shared/utils/i18n';
 import { CommentPanel } from './comment-panel';
 import { matchesExpenseHistoryFilters } from './expense-history-filter';
 import { ReceiptPanel } from './receipt-panel';
-import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
+import { expenseMessage, expenseText } from './expense-text';
+import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 import { recordedExpenseImpact } from './expense-impact';
 import { parseMinor } from './expense-draft';
 
@@ -45,6 +46,7 @@ export class ExpenseHistory implements OnChanges {
   @Input({ required: true }) user?: User;
   @Input({ required: true }) workerUrl?: string;
   @Input() revision = 0;
+  @Input() request?: ExpenseHistoryRequest;
   @Input() categoryRevision = 0;
   readonly entries = signal<ExpenseHistoryEntry[]>([]);
   readonly categoryOptions = signal<readonly CategoryDefinition[]>(categories);
@@ -74,7 +76,7 @@ export class ExpenseHistory implements OnChanges {
   amountMax = '';
   private readonly route = inject(ActivatedRoute);
   search = this.route.snapshot.queryParamMap.get('search') ?? '';
-  private readonly targetExpenseId = this.route.snapshot.queryParamMap.get('expense') ?? '';
+  private targetExpenseId = this.route.snapshot.queryParamMap.get('expense') ?? '';
   searchTerm = '';
   selectedCategoryId = '';
   selectedParticipantId = '';
@@ -100,6 +102,7 @@ export class ExpenseHistory implements OnChanges {
       this.onGroupChange();
     }
     if (changes['revision'] && !changes['revision'].firstChange && this.selectedGroupId) void this.refresh();
+    if (changes['request'] && !changes['request'].firstChange && this.request) this.applyRequest(this.request);
     if (changes['categoryRevision'] && !changes['categoryRevision'].firstChange && this.selectedGroupId) void this.loadFilters();
   }
 
@@ -116,7 +119,7 @@ export class ExpenseHistory implements OnChanges {
   participantDropdownOptions(): DropdownOption[] { return [{ value: '', label: this.text('allParticipants') }, ...this.participantOptions().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return this.text('me');
-    return this.memberNames()[userId] || unnamedExpenseMember(userId, this.participantOptions());
+    return this.memberNames()[userId] || unnamedMemberLabel(expenseText('otherMember'), userId, this.participantOptions(), this.user?.uid);
   }
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
   groupName(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.name ?? ''; }
@@ -173,6 +176,12 @@ export class ExpenseHistory implements OnChanges {
     const max = this.amountMinor(this.amountMax);
     if (Number.isNaN(min) || Number.isNaN(max) || (min !== null && max !== null && min > max)) return 'invalidAmountRange';
     return null;
+  }
+  private applyRequest(request: ExpenseHistoryRequest): void {
+    this.targetExpenseId = request.expenseId ?? '';
+    this.search = request.search ?? '';
+    if (this.targetExpenseId) { this.resetFilters(); return; }
+    if (this.selectedGroupId) void this.refresh();
   }
   hasFilter(): boolean { return !!(this.searchTerm || this.from || this.to || this.selectedCategoryId || this.selectedParticipantId || this.amountMin || this.amountMax); }
   resetFilters(): void {

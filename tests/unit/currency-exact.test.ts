@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import { strictEqual } from 'node:assert';
-import { currencyCatalog, formatMinorExact } from '../../src/app/shared/utils/currency';
+import { compactCurrencyIdentity, currencyCatalog, formatMinorExact } from '../../src/app/shared/utils/currency';
+
+test('le libellé compact garde le symbole et le drapeau de la devise du groupe', () => {
+  strictEqual(compactCurrencyIdentity('CAD').symbol, '$');
+  strictEqual(compactCurrencyIdentity('CAD').flagSrc, '/flags/ca.svg');
+  strictEqual(compactCurrencyIdentity('EUR').flagSrc, '/flags/eu.svg');
+  strictEqual(compactCurrencyIdentity('KWD').symbol, 'KWD');
+});
 
 test('un solde cumulé au-delà des entiers sûrs garde ses unités mineures exactes', () => {
   const amount = 9007199254740993n;

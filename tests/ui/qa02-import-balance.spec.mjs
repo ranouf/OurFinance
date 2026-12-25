@@ -38,7 +38,7 @@ test('M1 · un impact CSV confirmé apparaît dans Soldes puis son annulation r�
   await expect(page).toHaveURL(/\/dashboard$/);
   // This owner has a single group; the app selects it automatically on sign-in.
   await page.goto('/balances');
-  const balance = page.locator('app-balance-summary .balance-metrics dd').first();
+  const balance = page.locator('app-balance-summary .balance-metrics app-ui-metric-card').first();
   await expect(balance).toContainText('0,00');
   const imported = { currency: s('CAD'), date: s('2026-11-18'), status: s('active'), sourcePrecision: { integerValue: '2' },
     netImpactsExact: { mapValue: { fields: { [ownerId]: s('6.00'), [peerId]: s('-6.00') } } } };

@@ -27,6 +27,6 @@ export async function login(page, address = email, expectedGroup = 'Famille rece
   await page.locator('#login-password').fill(password);
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText(expectedGroup, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('#header-group')).toContainText(expectedGroup);
 }
 

@@ -1,5 +1,6 @@
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiSection } from '../../shared/components/ui-section/ui-section';
+import { UiMetricCard } from '../../shared/components/ui-metric-card/ui-metric-card';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -9,11 +10,12 @@ import { formatMinorExact } from '../../shared/utils/currency';
 import type { LedgerTotal } from '../../shared/utils/ledger';
 import { type SuggestedTransfer, suggestTransfers } from '../../shared/utils/suggested-transfers';
 import { locale, t } from '../../shared/utils/i18n';
+import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 import { balancesText } from './balances-text';
 
 @Component({
   selector: 'app-balance-summary',
-  imports: [UiAlert, UiSection],
+  imports: [UiAlert, UiSection, UiMetricCard],
   templateUrl: './balance-summary.html',
   styleUrl: './balance-summary.css',
 })
@@ -64,7 +66,7 @@ export class BalanceSummary implements OnChanges {
   memberInitials(userId: string): string { return this.memberLabel(userId).trim().slice(0, 2).toLocaleUpperCase(locale()); }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return t('me');
-    return this.memberNames[userId] || `${t('otherMember')} ${this.totals().filter(row => row.userId !== this.user?.uid).findIndex(row => row.userId === userId) + 1}`;
+    return this.memberNames[userId] || unnamedMemberLabel(t('otherMember'), userId, this.totals(), this.user?.uid);
   }
   async refresh(): Promise<void> {
     const groupId = this.selectedGroupId;

@@ -8,7 +8,7 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   const art = page.locator('header img[src*="expenses-checkout"]:visible');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expected = testInfo.project.name === 'desktop' ? 'expenses-checkout-desktop.webp' : 'expenses-checkout-mobile-landscape.png';
+  const expected = testInfo.project.name === 'desktop' ? 'expenses-checkout-desktop.webp' : 'expenses-checkout-mobile-spaced.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expected);
   if (testInfo.project.name !== 'desktop') {
     const imageBounds = await art.boundingBox();
@@ -34,7 +34,8 @@ test('D1 · la scène Dépenses conserve la liste et la vue de saisie', async ({
   await expect(page.locator('[name=historyAmountMin]')).toBeVisible();
   await expect(page.locator('[name=historyAmountMax]')).toBeVisible();
   await expect(page.locator('app-expense-history').getByText('Statut', { exact: true })).toHaveCount(0);
-  const searchRow = await page.locator('[name=historySearch]').locator('xpath=../..').boundingBox();
+  // Sur ordinateur, la recherche et la catégorie partagent la même rangée.
+  const searchRow = await page.locator('[name=historySearch]').locator(testInfo.project.name === 'desktop' ? 'xpath=../../..' : 'xpath=../..').boundingBox();
   const expanded = await page.locator('app-expense-history details').first().boundingBox();
   expect(Math.abs(searchRow.x - expanded.x)).toBeLessThan(2);
   expect(Math.abs(searchRow.x + searchRow.width - expanded.x - expanded.width)).toBeLessThan(2);

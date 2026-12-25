@@ -9,6 +9,8 @@ import { type CategoryColor, categoryById } from '../../shared/utils/categories'
 import type { Allocation, SplitMode } from '../../shared/utils/split-engine';
 import type { GroupMember } from './group-model';
 
+/** Recherche ou dépense demandée depuis l'en-tête. */
+export interface ExpenseHistoryRequest { readonly search?: string; readonly expenseId?: string; }
 export interface ExpenseHistoryEntry {
   readonly id: string;
   readonly createdBy: string;

@@ -22,9 +22,9 @@ import { accountText } from '../account/account-text';
         <div class="grid grid-cols-1 gap-5 lg:items-start">
           @if (mode !== 'security') {
           <form class="space-y-5 rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7" (ngSubmit)="save()">
-            <h3 class="text-lg font-black">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h3>
+            <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h2>
             @if (mode === 'profile') {
-            <p class="break-all text-sm text-pop-muted">{{ t('email') }} : {{ user?.email }}</p>
+            <p class="text-sm text-pop-muted">{{ t('email') }} : <span class="inline-block max-w-full [overflow-wrap:anywhere]">{{ user?.email }}</span></p>
             @if (!user?.emailVerified) { <p class="text-sm font-semibold text-rose-700" role="alert">{{ t('verifyEmail') }}</p> }
             <app-field controlId="profile-name" [label]="t('displayName')">
               <app-text-input controlId="profile-name" name="profileName" [(ngModel)]="displayName" [maxLength]="80" [required]="true" />
@@ -44,11 +44,11 @@ import { accountText } from '../account/account-text';
           }
           @if (mode === 'security') {
           <div class="rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7">
-            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-pop-lavender text-2xl" aria-hidden="true">🔐</div>
-            <h3 class="text-lg font-black">{{ t('signInMethods') }}</h3>
+            <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ t('signInMethods') }}</h2>
+            <p class="mt-2 text-sm text-pop-muted">{{ accountText('securityIntro') }}</p>
             @if (googleLinked()) { <p class="mt-2 text-sm text-pop-muted">{{ t('googleLinked') }}</p> }
             @else {
-              <div class="mt-4"><app-ui-button variant="outline" type="button"
+              <div class="mt-4"><app-ui-button variant="outline" icon="link-2" type="button"
                 [disabled]="busy() || !user?.emailVerified" (click)="linkGoogle()">{{ t('linkGoogle') }}</app-ui-button></div>
             }
           </div>

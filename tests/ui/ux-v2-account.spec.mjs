@@ -18,11 +18,11 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await page.locator('header details').getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
   await page.goto('/account');
-  const account = page.locator('main').last();
+  const account = page.locator('main').first();
   const art = account.locator('app-ui-banner .banner-art img');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'account-park-desktop.webp' : 'account-park-mobile-landscape.png';
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 1280 ? 'account-park-desktop.webp' : 'account-park-mobile-landscape.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
@@ -39,7 +39,9 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
       await expect.poll(() => account.locator('app-ui-banner .banner-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
       const firstContent = section === 'profile' || section === 'preferences'
         ? account.locator('.account-detail form').first()
-        : account.locator('.account-detail > p').first();
+        : section === 'security'
+          ? account.locator('.account-detail app-profile-panel section').first()
+          : account.locator('.account-detail').getByRole('region').first();
       await expect(firstContent).toBeVisible();
       await expect.poll(async () => {
         const navigationTop = (await account.locator('.account-navigation').boundingBox()).y;
@@ -62,16 +64,21 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
 
   await page.goto('/account/security');
   await expect(account.getByRole('heading', { name: 'Méthodes de connexion' })).toBeVisible();
-  await expect(account.getByRole('button', { name: 'Déconnexion' })).toBeVisible();
+  await account.getByRole('button', { name: 'Se déconnecter' }).click();
+  const logoutDialog = page.getByRole('dialog');
+  await expect(logoutDialog).toBeVisible();
+  await logoutDialog.getByRole('button', { name: 'Rester connecté' }).click();
+  await expect(logoutDialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/account\/security$/);
   await capture(page, testInfo.project.name, 'security');
 
   await page.goto('/account/data');
-  const dataNav = account.getByRole('navigation', { name: 'Données' });
-  await expect(dataNav.locator('a')).toHaveCount(3);
-  const tabPositions = await dataNav.locator('a').evaluateAll(links => links.map(link => link.offsetTop));
+  const dataNav = account.getByRole('tablist', { name: 'Données' });
+  await expect(dataNav.getByRole('tab')).toHaveCount(3);
+  const tabPositions = await dataNav.getByRole('tab').evaluateAll(links => links.map(link => link.offsetTop));
   expect(new Set(tabPositions).size).toBe(1);
   for (const [view, panel] of [['import', 'app-import-panel'], ['backup', 'app-export-panel'], ['restore', 'app-restore-panel']]) {
-    await account.getByRole('link', { name: { import: 'Importer', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
+    await account.getByRole('tab', { name: { import: 'Importer', backup: 'Sauvegarder', restore: 'Restaurer' }[view], exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/account/data\\?view=${view}`));
     await expect(account.locator(panel)).toBeVisible();
     if (view === 'backup') {
@@ -100,6 +107,32 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
     }
     await capture(page, testInfo.project.name, view);
   }
+});
+
+test('A1 · le titre du bandeau Compte reste dans son illustration sur mobile', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'petit-mobile'].includes(testInfo.project.name));
+  await login(page);
+  for (const path of ['/account', '/account/profile', '/account/preferences', '/account/security', '/account/data']) {
+    await page.goto(path);
+    const banner = page.locator('main app-ui-banner').first();
+    await expect(banner.locator('h1')).toBeVisible();
+    await expect(banner.locator('p')).toBeHidden();
+    await expect.poll(() => banner.locator('.banner-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    const title = await banner.locator('h1').boundingBox();
+    const art = await banner.locator('.banner-art').boundingBox();
+    expect(title.y, `${path} : titre au-dessus du bandeau`).toBeGreaterThanOrEqual(art.y);
+    expect(title.y + title.height, `${path} : titre sous le bandeau`).toBeLessThanOrEqual(art.y + art.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+  await page.goto('/account/profile');
+  const address = page.locator('app-profile-panel').getByText(email, { exact: true });
+  await expect(address).toBeVisible();
+  expect(await address.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  }), 'une adresse courte ne doit pas être coupée').toBe(1);
+  await capture(page, testInfo.project.name, 'profile-banner');
 });
 
 test('A1 · la restauration attend le transfert puis affiche le ZIP sans recharger la page', async ({ page }, testInfo) => {
@@ -176,8 +209,8 @@ test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même 
   await page.locator('app-profile-panel button[type=submit]').click();
   await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
   for (const choice of [
-    { option: 'English', lang: 'en', account: 'My account', balances: 'Settle up', backup: 'Back up', dataIntro: 'Choose an action for your data.' },
-    { option: '日本語', lang: 'ja', account: 'アカウント', balances: '精算する', backup: 'バックアップ', dataIntro: 'データの操作を選択してください。' },
+    { option: 'English', lang: 'en', account: 'My account', balances: 'Settle up', backup: 'Back up' },
+    { option: '日本語', lang: 'ja', account: 'アカウント', balances: '精算する', backup: 'バックアップ' },
   ]) {
     await page.goto('/account/preferences');
     await page.locator('#profile-language').click();
@@ -186,15 +219,14 @@ test('A1 · les parcours Compte et Soldes suivent la langue enregistrée, même 
     await page.locator('app-profile-panel button[type=submit]').click();
     await expect(page.locator('app-profile-panel').getByRole('status').first()).toBeVisible();
     await page.goto('/balances');
-    await expect(page.locator('main').last().getByRole('heading', { name: choice.balances })).toBeVisible();
-    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Choose or create a group' : 'グループを選択または作成');
+    await expect(page.locator('main').first().getByRole('heading', { name: choice.balances })).toBeVisible();
+    await expect(page.locator('main').first()).toContainText(choice.lang === 'en' ? 'Choose or create a group' : 'グループを選択または作成');
     await page.goto('/account/data?view=backup');
     if ((page.viewportSize()?.width ?? 0) >= 768) {
-      await expect(page.locator('main').last().getByRole('navigation', { name: choice.account })).toBeVisible();
+      await expect(page.locator('main').first().getByRole('navigation', { name: choice.account })).toBeVisible();
     }
-    await expect(page.locator('main').last().getByRole('link', { name: choice.backup })).toBeVisible();
-    await expect(page.locator('main').last()).toContainText(choice.dataIntro);
-    await expect(page.locator('main').last()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
+    await expect(page.locator('main').first().getByRole('tab', { name: choice.backup })).toBeVisible();
+    await expect(page.locator('main').first()).toContainText(choice.lang === 'en' ? 'Create or join a group' : 'グループを作成するか参加');
   }
 });
 
@@ -202,7 +234,6 @@ test('A1 · les anciennes ancres Compte ouvrent leur section dédiée', async ({
   await login(page);
   await page.goto('/account#activity');
   await expect(page).toHaveURL(/\/groups$/);
-  if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('[id^="group-card-"]').first().click();
   await expect(page.locator('app-activity-history')).toBeVisible();
   await page.goto('/account#import-expenses');
   await expect(page).toHaveURL(/\/account\/data\?view=import$/);

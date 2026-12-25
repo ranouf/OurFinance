@@ -1,5 +1,6 @@
-<div class="relative w-full max-w-72">
-  <form class="flex min-h-11 items-center gap-2 rounded-full border border-pop-border bg-white px-3 shadow-[0_4px_12px_#6455ec14] focus-within:outline-2 focus-within:outline-pop-primary"
+<div class="relative w-full lg:max-w-72"
+     [class.lg:max-w-none]="expanded">
+  <form class="flex min-h-11 items-center gap-2 rounded-[10px] border border-pop-border bg-white px-3 shadow-[0_4px_12px_#6455ec14] focus-within:outline-2 focus-within:outline-pop-primary"
         role="search"
         (submit)="submit($event)">
     <svg lucideIcon="search"

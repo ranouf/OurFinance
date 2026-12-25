@@ -6,6 +6,13 @@ import { Component, Input } from '@angular/core';
   styleUrl: './ui-banner.css',
   host: {
     '[class.banner-xl]': "mobileBreakpoint === 'xl'",
+    '[class.mobile-only-copy]': 'mobileOnlyCopy',
+    '[class.hide-on-mobile]': 'hideOnMobile',
+    '[class.desktop-art-left]': "desktopArtShift === 'left'",
+    '[class.hat-overflow]': 'hatOverflow',
+    '[class.scooter-overflow]': "artOverhang === 'scooter'",
+    '[class.cart-overflow]': "artOverhang === 'cart'",
+    '[class.giraffe-overflow]': "artOverhang === 'giraffe'",
   },
 })
 export class UiBanner {
@@ -16,5 +23,10 @@ export class UiBanner {
   @Input() mobileWidth = 1942;
   @Input() mobileHeight = 809;
   @Input() mobileBreakpoint: 'md' | 'xl' = 'md';
-  @Input() variant: 'stacked' | 'overlay-right' = 'stacked';
+  @Input() variant: 'stacked' | 'overlay-left' | 'overlay-right' = 'stacked';
+  @Input() mobileOnlyCopy = false;
+  @Input() desktopArtShift: 'none' | 'left' = 'none';
+  @Input() hatOverflow = false;
+  @Input() artOverhang: 'none' | 'scooter' | 'cart' | 'giraffe' = 'none';
+  @Input() hideOnMobile = false;
 }

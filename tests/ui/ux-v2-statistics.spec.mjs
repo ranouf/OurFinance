@@ -5,8 +5,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 async function selectFixtureGroup(page) {
-  if (page.viewportSize()?.width < 640) await page.getByRole('button', { name: /Famille recette/ }).click();
-  else await selectHeaderGroup(page, 'famille');
+  await selectHeaderGroup(page, 'famille');
   await expectHeaderGroup(page, 'famille');
 }
 
@@ -16,11 +15,11 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   await page.goto('/statistics');
   const statistics = page.locator('app-statistics-summary');
   if (testInfo.project.name === 'mobile') {
-    const art = statistics.locator('img[src*="statistics-family-mobile-wide.webp"]');
+    const art = page.locator('main app-ui-banner picture:has(source[srcset*="statistics-family-mobile-spaced.webp"]) img');
     await expect(art).toBeVisible();
     await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     const bounds = await art.boundingBox();
-    expect(bounds.width / bounds.height).toBeGreaterThan(2.4);
+    expect(bounds.width / bounds.height).toBeGreaterThan(2.3);
   }
   await expect(statistics.getByRole('button', { name: 'Actualiser' })).toHaveCount(0);
   await expect(statistics.locator('app-dropdown')).toHaveCount(0);
@@ -28,12 +27,9 @@ test('S1 · la période confirmée survit à la navigation et le groupe reste ce
   const trigger = period.getByRole('button', { name: /^Période :/ });
   const initial = await trigger.getAttribute('aria-label');
   if (testInfo.project.name === 'desktop') {
-    const title = await statistics.getByRole('heading', { name: 'Statistiques' }).boundingBox();
+    const title = await statistics.getByRole('heading', { name: 'Statistiques' }).first().boundingBox();
     const picker = await trigger.boundingBox();
-    const groupLabel = await statistics.locator('header p').first().boundingBox();
-    const periodLabel = await statistics.getByText('Période', { exact: true }).boundingBox();
-    expect(Math.abs(title.y - picker.y)).toBeLessThan(20);
-    expect(Math.abs(groupLabel.y - periodLabel.y)).toBeLessThan(10);
+    expect(title.y).toBeLessThan(picker.y);
   }
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Choisir une période' });
@@ -64,7 +60,7 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   const art = summary.locator('header picture img:visible');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'statistics-family-desktop.webp' : 'statistics-family-mobile-wide.webp';
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 1280 ? 'statistics-family-desktop-overhang.webp' : 'statistics-family-mobile-spaced.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(page.locator('app-balance-summary, app-settlement-form, app-settlement-history')).toHaveCount(0);

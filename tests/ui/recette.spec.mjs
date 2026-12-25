@@ -247,7 +247,6 @@ test('S2 · refuser le remboursement de zéro et identifier le champ en erreur',
 test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page }) => {
   await login(page);
   await page.goto('/groups');
-  if (page.viewportSize().width < 1024) await page.locator('app-ui-group-card').filter({ hasText: 'Famille recette', visible: true }).first().click();
   if (page.viewportSize().width < 1024) await page.getByRole('tab', { name: 'Catégories' }).click();
   else await page.locator('app-ui-section-navigation').getByRole('button', { name: 'Catégories' }).click();
   const panel = page.locator('app-category-manager');
@@ -261,7 +260,8 @@ test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page
 test('A2 · après déconnexion, Retour puis une URL privée restent sur la connexion', async ({ page }) => {
   await login(page);
   await page.goto('/account/security');
-  await page.locator('main').getByRole('button', { name: 'Déconnexion', exact: true }).click();
+  await page.locator('main').first().getByRole('button', { name: 'Se déconnecter', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack({ waitUntil: 'commit' });
   await expect(page.locator('#login-password')).toHaveValue('');

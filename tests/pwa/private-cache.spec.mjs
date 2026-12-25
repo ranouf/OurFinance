@@ -27,7 +27,7 @@ test('la PWA de production sert le shell hors ligne sans exposer le groupe aprè
   await page.locator('form button[type=submit]').click();
   try { await expect(page).toHaveURL(/\/dashboard$/); }
   catch (error) { throw new Error(`${error.message}\nAuth requests: ${authRequests.join(', ') || 'aucune'}\nAuth HTTP: ${authResponses.join(', ') || 'aucune réponse'}\nUI: ${(await page.locator('app-ui-alert').allTextContents()).join(' | ')}`); }
-  await expect(page.getByText('Famille recette', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('#header-group')).toContainText('Famille recette');
 
   await expect.poll(async () => page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe('activated');
   const cacheKeys = await page.evaluate(async () => caches.keys());
@@ -38,18 +38,27 @@ test('la PWA de production sert le shell hors ligne sans exposer le groupe aprè
   expect(cachedRequests.some(url => /firestore|identitytoolkit|\/groups\/|\/receipts\//.test(url))).toBe(false);
 
   await page.locator('app-application-layout header details summary').click();
-  await page.getByRole('button', { name: /déconnexion/i }).click();
+  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await context.setOffline(true);
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByText('Famille recette', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Famille recette')).toHaveCount(0);
   await context.setOffline(false);
   await page.locator('#login-email').fill('alex@example.invalid');
   await page.locator('#login-password').fill(password);
   await page.locator('form button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/groups');
-  await expect(page.locator('app-ui-group-card')).toHaveCount(1);
-  await expect(page.getByText('Voyage recette', { exact: true })).toHaveCount(0);
+  await expect(page.locator('#header-group')).toContainText('Famille recette');
+  await page.locator('#header-group').click();
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await expect(page.getByText('Voyage recette')).toHaveCount(0);
+});
+
+test('la galerie de composants reste absente du build de production', async ({ page }) => {
+  await page.goto('/ui/components');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('app-gallery')).toHaveCount(0);
 });

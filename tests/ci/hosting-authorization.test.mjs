@@ -31,17 +31,17 @@ test('a current reservation accepts both TEST channels without visual approval',
 });
 
 test('cancelled or qualified reservations do not authorize deployment', () => {
-  strictEqual(verify({ reservation: { body: `Réservation TEST annulée pour ${sha}` } }) === 0, false);
-  strictEqual(verify({ reservation: { body: `Réservation TEST active pour ${sha}\nAnnulée` } }) === 0, false);
-  strictEqual(verify({ reservation: { created_at: githubDate(Date.now() - 3_700_000) } }) === 0, false);
+  strictEqual(verify({ reservation: { body: `Réservation TEST annulée pour ${sha}` } }), 1);
+  strictEqual(verify({ reservation: { body: `Réservation TEST active pour ${sha}\nAnnulée` } }), 1);
+  strictEqual(verify({ reservation: { created_at: githubDate(Date.now() - 3_700_000) } }), 1);
 });
 
 test('other channels and reservations for another SHA are rejected', () => {
-  strictEqual(verify({ channel: 'production' }) === 0, false);
-  strictEqual(verify({ reservation: { body: `Réservation TEST active pour ${'b'.repeat(40)}` } }) === 0, false);
+  strictEqual(verify({ channel: 'production' }), 1);
+  strictEqual(verify({ reservation: { body: `Réservation TEST active pour ${'b'.repeat(40)}` } }), 1);
 });
 
 test('comments from another author or issue cannot authorize deployment', () => {
-  strictEqual(verify({ reservation: { user: { login: 'someone-else' } } }) === 0, false);
-  strictEqual(verify({ reservation: { issue_url: issue(123) } }) === 0, false);
+  strictEqual(verify({ reservation: { user: { login: 'someone-else' } } }), 1);
+  strictEqual(verify({ reservation: { issue_url: issue(123) } }), 1);
 });
