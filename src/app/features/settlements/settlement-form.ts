@@ -14,6 +14,7 @@ import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { type SettlementRequest, SettlementService } from '../../core/firebase/settlement-service';
 import { t } from '../../shared/utils/i18n';
+import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 import { formatMinorExact } from '../../shared/utils/currency';
 import { locale } from '../../shared/utils/i18n';
 import { suggestTransfers } from '../../shared/utils/suggested-transfers';
@@ -50,7 +51,7 @@ export class SettlementForm implements OnChanges {
   readonly text = settlementText;
   readonly t = t;
   readonly displayMessage = settlementMessage;
-  memberLabel(userId: string): string { return this.memberNames[userId] || `${t('otherMember')} ${this.recipients().findIndex(member => member.userId === userId) + 1}`; }
+  memberLabel(userId: string): string { return this.memberNames[userId] || unnamedMemberLabel(t('otherMember'), userId, this.recipients(), this.user?.uid); }
   selectedGroupId = '';
   recipientId = '';
   amount = '';

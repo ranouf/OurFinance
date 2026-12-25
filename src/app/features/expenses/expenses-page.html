@@ -1,14 +1,10 @@
     <app-auth-page-template desktopSrc="/illustrations/expenses-checkout-desktop.webp"
                             mobileSrc="/illustrations/expenses-checkout-mobile-spaced.webp"
-                            [mobileWidth]="1942"
-                            [mobileHeight]="809"
                             artOverhang="cart"
-                            mobileBreakpoint="xl"
                             textPosition="overlay-left"
-                            [compactBodyGap]="true"
+                            [bannerTitle]="expenseText('expensePageTitle')"
+                            [bannerIntro]="expenseText('expensePageIntro')"
                             [showBanner]="!detailOpen()">
-      <div bannerCopy><div class="hidden xl:block"><h1 class="text-2xl font-black sm:text-3xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-sm text-pop-muted">{{ expenseText('expensePageIntro') }}</p></div>
-        <div class="xl:hidden"><h1 class="text-[15px] font-black leading-[1.05] sm:text-2xl">{{ expenseText('expensePageTitle') }}</h1><p class="mt-1 text-[9px] leading-[1.15] sm:mt-2 sm:text-sm">{{ expenseText('expensePageIntro') }}</p></div></div>
       <div class="pb-44 xl:pb-0">
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {

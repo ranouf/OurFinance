@@ -153,7 +153,7 @@
         @if (hasFilter() && !opened().size) { <p class="mt-2 text-sm text-pop-muted">{{ scannedCount() }} {{ text(usesSingular(scannedCount()) ? 'scannedOne' : 'scanned') }}</p> }
         @if (entries().length) {
           <div class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-4 shadow-sm md:p-6 xl:rounded-none xl:border-0 xl:p-0 xl:shadow-none">
-          @if (!opened().size) { <h2 class="mb-2 text-lg font-extrabold tracking-tight xl:hidden">{{ text('history') }}</h2> }
+          @if (!opened().size) { <h2 class="mb-2 text-xl font-extrabold tracking-tight sm:text-2xl xl:hidden">{{ text('history') }}</h2> }
           <ul class="divide-y divide-pop-border">
             @for (entry of entries(); track entry.id) {
               <li [id]="'expense-' + entry.id"

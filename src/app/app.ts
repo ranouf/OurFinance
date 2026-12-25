@@ -21,6 +21,7 @@ import { loadSharedMemberProfiles } from './core/firebase/member-profile-service
 import { categoryLabel } from './shared/utils/category-label';
 import { qrInvitationText } from './features/groups/qr-invitation-text';
 import { detectLanguage, language, locale, setLanguage, t } from './shared/utils/i18n';
+import { unnamedMemberLabel } from './shared/utils/unnamed-member';
 
 @Component({
   selector: 'app-root',
@@ -178,7 +179,7 @@ export class App implements OnInit, OnDestroy {
   readonly dashboardMemberNames = signal<Record<string, string>>({});
   dashboardMemberName(userId: string): string {
     if (userId === this.auth?.user()?.uid) return this.auth?.user()?.displayName?.trim() || t('me');
-    return this.dashboardMemberNames()[userId] || `${t('otherMember')} ${this.dashboardActiveMembers().findIndex(item => item.userId === userId) + 1}`;
+    return this.dashboardMemberNames()[userId] || unnamedMemberLabel(t('otherMember'), userId, this.dashboardActiveMembers(), this.auth?.user()?.uid);
   }
   readonly dashboardCategories = signal<readonly { id: string; label?: string; amountMinor: bigint }[]>([]);
   readonly recentExpenses = signal<ExpenseHistoryEntry[]>([]);

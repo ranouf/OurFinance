@@ -29,7 +29,8 @@ import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback'
 import { expenseImpact } from './expense-impact';
 import { readExpenseParticipants, readExpenseSplit, rememberExpenseSplit } from './expense-split-memory';
 import type { SplitMode } from '../../shared/utils/split-engine';
-import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
+import { expenseMessage, expenseText } from './expense-text';
+import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 
 @Component({
   selector: 'app-expense-form', imports: [LucideDynamicIcon, FieldComponent, ControlErrorsComponent, DropdownComponent, UiCheckboxDirective, UiControlDirective, UiAlert, UiAllocationRow, UiButton, UiMobileSheet, FormsModule, NgTemplateOutlet],
@@ -309,7 +310,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return this.text('me');
-    return this.memberNames()[userId] || unnamedExpenseMember(userId, this.members());
+    return this.memberNames()[userId] || unnamedMemberLabel(expenseText('otherMember'), userId, this.members(), this.user?.uid);
   }
   summaryAllocations(): readonly { userId: string; amountMinor: number }[] {
     if (!this.draft.amount) return [];

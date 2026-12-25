@@ -45,7 +45,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   const heroArt = content.locator('app-ui-banner .banner-art img');
   await expect(heroArt).toBeVisible();
   await expect.poll(() => heroArt.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile' ? 'balances-scooter-mobile-landscape.webp' : 'balances-scooter-desktop-v2.webp';
+  const expectedArt = testInfo.project.name !== 'desktop' ? 'balances-scooter-mobile-landscape.webp' : 'balances-scooter-desktop-v2.webp';
   expect(await heroArt.evaluate((image, filename) => new URL(image.currentSrc).pathname.endsWith(filename), expectedArt)).toBe(true);
   if (testInfo.project.name === 'petit-mobile' || testInfo.project.name === 'mobile') {
     const heroBox = await content.locator('app-ui-banner .banner').boundingBox();

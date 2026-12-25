@@ -1,18 +1,12 @@
 <app-auth-page-template desktopSrc="/illustrations/groups-welcome-desktop-v2.webp"
                         mobileSrc="/illustrations/groups-welcome-mobile-landscape.webp"
-                        mobileBreakpoint="xl"
                         textPosition="overlay-right"
                         [desktopWidth]="2172"
                         [desktopHeight]="724"
                         [hatOverflow]="true"
-                        [mobileOnlyCopy]="false"
-                        [compactBodyGap]="true"
-                        headingPlacement="none">
-  <div bannerCopy
-       class="lg:hidden xl:block">
-      <h2 class="text-lg font-black leading-tight max-[359px]:text-[15px] max-[359px]:leading-[1.05] sm:text-3xl"><span class="xl:hidden">{{ ux().hero }}</span><span class="hidden xl:inline">{{ t('myGroups') }}</span></h2><p class="mt-2 text-[11px] leading-tight max-[359px]:mt-1 max-[359px]:text-[10px] max-[359px]:leading-[1.15] sm:text-base">{{ ux().heroHelp }}</p>
-  </div>
-  <div class="space-y-4 pb-20 lg:pb-0 xl:pt-3">
+                        [bannerTitle]="t('myGroups')"
+                        [bannerIntro]="ux().heroHelp">
+  <div class="space-y-4 pb-20 lg:pb-0">
   @if (detailGroup(); as summaryGroup) {
     @if (summaryGroup.id === app.selectedGroupId()) {
       <div class="hidden grid-cols-3 gap-3 xl:grid">
@@ -74,7 +68,7 @@
       </section>
     }
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
-      <section class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm"
+      <section class="min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-sm"
                [class.max-lg:hidden]="!!activeGroups().length && (detailOpen() || (!groupSearch() && !memberSearchMode()))"
                [class.lg:hidden]="!groupSearch()"
                [attr.aria-label]="t('myGroups')">
@@ -154,7 +148,7 @@
       @if (detailGroup(); as group) {
         <section id="group-detail"
                  tabindex="-1"
-                 class="min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-sm sm:p-6"
+                 class="min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-sm sm:p-6"
                  [class.max-lg:hidden]="!detailOpen()"
                  [attr.aria-label]="group.name">
           @if (groupSearch() || memberSearchMode()) { <div class="mb-4 lg:hidden"><app-ui-button variant="ghost"

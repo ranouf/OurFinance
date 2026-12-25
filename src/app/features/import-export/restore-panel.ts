@@ -25,7 +25,7 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
   template: `
     <section class="rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
       <div class="mb-5"><ng-content /></div>
-      <h2 class="text-lg font-semibold">{{ t('restoreHeading') }}</h2>
+      <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ t('restoreHeading') }}</h2>
       <p class="mt-2 text-sm text-slate-700">{{ t('restoreBundleHelp') }}</p>
 @if (!ownedGroups().length && !outcomePending()) {
         <p class="mt-4 text-sm">{{ t('restoreOwnerOnly') }}</p>

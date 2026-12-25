@@ -17,7 +17,7 @@ const pages = [
 
 test('captures et dimensions des pages authentifiées', async ({ page }, testInfo) => {
   test.setTimeout(90000);
-  test.skip(!['mobile', 'desktop'].includes(testInfo.project.name));
+  test.skip(testInfo.project.name === 'petit-mobile');
   const destination = process.env.BANNER_AUDIT_DIR;
   if (destination) await mkdir(destination, { recursive: true });
   await login(page);
@@ -67,6 +67,10 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
       const zone = main.querySelector('app-ui-banner .banner-art')?.getBoundingClientRect();
       const mainBox = main.getBoundingClientRect();
       return { mainX: mainBox.x, mainY: mainBox.y, mainWidth: mainBox.width,
+        title: [...main.querySelectorAll('app-ui-banner h1')].map(element => ({
+          size: getComputedStyle(element).fontSize, weight: getComputedStyle(element).fontWeight,
+          inside: element.getBoundingClientRect().top >= zone.top && element.getBoundingClientRect().bottom <= zone.bottom,
+        })),
         zoneY: zone?.y ?? null,
         zoneHeight: zone?.height ?? null,
         zoneRight: zone?.right ?? null,
@@ -79,6 +83,9 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
     measurements.push({ route, label, ...geometry, search: searchBox ? { x: searchBox.x, width: searchBox.width } : null });
   }
   if (destination) await writeFile(join(destination, `measurements-${testInfo.project.name}.json`), JSON.stringify(measurements, null, 2));
+  const titles = measurements.filter(page => page.route !== 'dashboard').map(page => page.title);
+  expect(titles.every(title => title.length === 1 && title[0].inside), 'un seul titre, dans chaque bandeau').toBe(true);
+  expect(new Set(titles.map(([title]) => `${title.size}/${title.weight}`)).size, 'même typographie de titre partout').toBe(1);
   const bannerHeights = measurements.map(page => page.zoneHeight).filter(height => height !== null && height > 0);
   expect(bannerHeights.length).toBeGreaterThanOrEqual(5);
   expect(Math.max(...bannerHeights) - Math.min(...bannerHeights)).toBeLessThan(2);

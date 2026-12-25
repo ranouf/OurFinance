@@ -9,6 +9,7 @@ import type { Group } from '../../core/firebase/group-model';
 import { type SettlementHistoryEntry, SettlementService } from '../../core/firebase/settlement-service';
 import { formatMinor } from '../../shared/utils/currency';
 import { locale, t } from '../../shared/utils/i18n';
+import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 
 @Component({
   selector: 'app-settlement-history',
@@ -46,8 +47,7 @@ export class SettlementHistory implements OnChanges {
   displayDate(value: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)); }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return t('me');
-    const others = [...new Set(this.entries().flatMap(entry => [entry.fromUserId, entry.toUserId]))].filter(id => id !== this.user?.uid).sort();
-    return this.memberNames[userId] || `${t('otherMember')} ${others.indexOf(userId) + 1}`;
+    return this.memberNames[userId] || unnamedMemberLabel(t('otherMember'), userId, this.entries().flatMap(entry => [{ userId: entry.fromUserId }, { userId: entry.toUserId }]), this.user?.uid);
   }
   async refresh(): Promise<void> { this.entries.set([]); this.last = undefined; this.hasMore.set(false); await this.load(); }
   async loadMore(): Promise<void> { await this.load(); }

@@ -157,18 +157,6 @@
     object-fit: cover;
     transform: none;
   }
-  :host(.scooter-overflow) .banner-art img {
-    top: -6%;
-    height: 118%;
-    object-fit: fill;
-  }
-  :host(.giraffe-overflow) .banner-art {
-    border-radius: 1.5rem;
-    background: #6836cb;
-  }
-  :host(.giraffe-overflow) .banner-art img {
-    mask-image: linear-gradient(to right, transparent 0%, transparent 20%, #000 45%);
-  }
   :host(:not(.banner-xl)) .banner-copy {
     position: relative;
     z-index: 1;
@@ -206,6 +194,18 @@
     height: 100%;
     object-fit: cover;
     transform: none;
+  }
+  :host(.scooter-overflow) .banner-art img {
+    top: -6%;
+    height: 118%;
+    object-fit: fill;
+  }
+  :host(.giraffe-overflow) .banner-art {
+    border-radius: 1.5rem;
+    background: #6836cb;
+  }
+  :host(.giraffe-overflow) .banner-art img {
+    mask-image: linear-gradient(to right, transparent 0%, transparent 20%, #000 45%);
   }
   :host(.cart-overflow) .banner-art img {
     object-fit: cover;

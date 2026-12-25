@@ -81,7 +81,7 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
           <img class="hidden h-24 w-full object-contain 2xl:block" src="/illustrations/dashboard-calendar.svg" alt="" aria-hidden="true" />
         </nav>
         <div class="dashboard-summary-grid contents sm:order-2 sm:mt-5 sm:grid sm:gap-4 lg:mt-6 lg:grid-cols-[.95fr_1.08fr_1.08fr] lg:gap-5">
-          <section class="order-4 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
+          <section class="order-4 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
             <h2 class="flex items-center gap-2 text-lg font-black"><svg lucideIcon="scale" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('whoOwes') }}</h2>
             @if (app.balanceBusy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingBalances') }}</app-ui-alert> }
             @else if (app.balanceError()) { <app-ui-alert variant="error" class="mt-4">{{ t('balancesUnavailable') }}</app-ui-alert> }
@@ -93,17 +93,17 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
               }
             </ul> }
           </section>
-          <section class="order-2 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-1 sm:mt-0 lg:order-2" [attr.aria-label]="t('recentExpenses')">
+          <section class="order-2 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-1 sm:mt-0 lg:order-2" [attr.aria-label]="t('recentExpenses')">
             <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-lg font-black"><svg lucideIcon="clock-3" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"></svg>{{ t('recentExpenses') }}</h2><a class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/expenses">{{ t('viewAll') }} →</a></div>
             <div class="mt-3 divide-y divide-pop-border">
               @if (app.recentExpensesBusy()) { <app-ui-alert variant="info" class="py-3">{{ t('loadingExpenseHistory') }}</app-ui-alert> }
               @else if (app.recentExpensesError()) { <app-ui-alert variant="error" class="py-3">{{ t('historyUnavailable') }}</app-ui-alert> }
               @else if (!app.recentExpenses().length) { <p class="py-3 text-sm text-pop-muted">{{ t('noRecentExpenses') }}</p> }
-              @else { @for (entry of app.recentExpenses(); track entry.id) { <a class="flex min-h-12 items-center gap-2 py-1.5 focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/expenses" [queryParams]="{ group: app.selectedGroupId(), expense: entry.id }" [fragment]="'expense-' + entry.id"><span class="flex size-9 shrink-0 items-center justify-center rounded-full text-lg" [class]="categoryColorClass(entry.categoryColor)" aria-hidden="true">{{ entry.categoryIcon }}</span><span class="min-w-0 flex-1"><strong class="block truncate text-sm">{{ entry.description }}</strong><small class="text-pop-muted">{{ entry.date }}</small></span><strong class="shrink-0 text-xs text-pop-primary-dark">{{ app.formatRecentExpense(entry) }}</strong></a> } }
+              @else { @for (entry of app.recentExpenses(); track entry.id) { <a class="flex min-h-12 items-center gap-2 py-1.5 focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/expenses" [queryParams]="{ group: app.selectedGroupId(), expense: entry.id }" [fragment]="'expense-' + entry.id"><span class="flex size-9 shrink-0 items-center justify-center rounded-full text-lg" [class]="categoryColorClass(entry.categoryColor)" aria-hidden="true">{{ entry.categoryIcon }}</span><span class="min-w-0 flex-1"><strong class="block truncate text-sm">{{ entry.description }}</strong><small class="text-pop-muted">{{ expenseDate(entry.date) }}</small></span><strong class="shrink-0 text-xs text-pop-primary-dark">{{ app.formatRecentExpense(entry) }}</strong></a> } }
             </div>
           </section>
-          <section class="order-5 mt-5 min-w-0 rounded-[1.7rem] border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-3 sm:mt-0" [attr.aria-label]="t('byCategory')">
-            <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-base font-black"><svg lucideIcon="shapes" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('byCategory') }}</h2><a class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/statistics">{{ t('viewAll') }} →</a></div><p class="mt-1 text-xs text-pop-muted">{{ t('monthlyExpenses') }}</p>
+          <section class="order-5 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-3 sm:mt-0" [attr.aria-label]="t('byCategory')">
+            <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-lg font-black"><svg lucideIcon="shapes" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('byCategory') }}</h2><a class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/statistics">{{ t('viewAll') }} →</a></div><p class="mt-1 text-xs text-pop-muted">{{ t('monthlyExpenses') }}</p>
             @if (app.balanceBusy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingStatistics') }}</app-ui-alert> }
             @else if (app.balanceError()) { <app-ui-alert variant="error" class="mt-4">{{ t('balancesUnavailable') }}</app-ui-alert> }
             @else if (!app.dashboardCategories().length) { <p class="mt-4 text-sm text-pop-muted">{{ t('noRecentExpenses') }}</p> }
@@ -165,6 +165,7 @@ export class DashboardPage {
     }
     catch { this.inviteLinkError.set(true); }
   }
+  expenseDate(date: string): string { return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)); }
   @ViewChild('inviteDialog') inviteDialog?: ElementRef<HTMLDialogElement>;
   private inviteTrigger?: HTMLElement;
   readonly invitePanelOpen = signal(false);

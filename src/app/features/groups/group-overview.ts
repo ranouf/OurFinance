@@ -13,7 +13,7 @@ import { formatActivityDate } from '../activity/activity-date';
   selector: 'app-group-overview',
   imports: [UiAlert, UiActivityItem, RouterLink],
   template: `
-    <section class="mt-6 rounded-2xl border border-pop-border bg-white p-5 sm:p-6" [attr.aria-label]="t('recentActivity')">
+    <section class="mt-6 rounded-3xl border border-pop-border bg-white p-5 sm:p-6" [attr.aria-label]="t('recentActivity')">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-extrabold">{{ t('recentActivity') }}</h2>
         <a class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/groups">{{ t('viewAll') }} →</a>

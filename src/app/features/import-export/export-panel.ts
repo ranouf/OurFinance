@@ -26,7 +26,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
   template: `
     <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="title || t('exportGroup')">
       <div class="mb-5"><ng-content /></div>
-      <h2 class="text-2xl font-extrabold tracking-tight">{{ title || t('exportGroup') }}</h2>
+      <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ title || t('exportGroup') }}</h2>
       <p class="mt-1 text-sm text-pop-muted">{{ t(formatScope === 'backup' ? 'backupPartial' : kind === 'zip-v2' ? 'exportV2Partial' : 'exportPartial') }}</p>
       <div class="mt-5 space-y-4">
         @if (formatScope === 'backup') {

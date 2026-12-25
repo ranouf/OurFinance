@@ -60,7 +60,7 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   const art = summary.locator('header picture img:visible');
   await expect(art).toBeVisible();
   await expect.poll(() => art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-  const expectedArt = (page.viewportSize()?.width ?? 0) >= 768 ? 'statistics-family-desktop-overhang.webp' : 'statistics-family-mobile-spaced.webp';
+  const expectedArt = (page.viewportSize()?.width ?? 0) >= 1280 ? 'statistics-family-desktop-overhang.webp' : 'statistics-family-mobile-spaced.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(page.locator('app-balance-summary, app-settlement-form, app-settlement-history')).toHaveCount(0);

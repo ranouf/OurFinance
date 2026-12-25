@@ -269,7 +269,7 @@ test('G1 · la fiche du groupe actif s’ouvre directement et conserve la sélec
   if (page.viewportSize().width < 1024) {
     await expect(page.locator('header .pop-group-picker')).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Les dépenses ensemble' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mes groupes' })).toBeVisible();
   }
   await page.reload();
   if (page.viewportSize().width >= 1024) await expect(page.locator('app-ui-section-navigation')).toBeVisible();

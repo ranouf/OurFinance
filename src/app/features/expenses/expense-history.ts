@@ -24,7 +24,8 @@ import { language, locale, usesSingular } from '../../shared/utils/i18n';
 import { CommentPanel } from './comment-panel';
 import { matchesExpenseHistoryFilters } from './expense-history-filter';
 import { ReceiptPanel } from './receipt-panel';
-import { expenseMessage, expenseText, unnamedExpenseMember } from './expense-text';
+import { expenseMessage, expenseText } from './expense-text';
+import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 import { recordedExpenseImpact } from './expense-impact';
 import { parseMinor } from './expense-draft';
 
@@ -116,7 +117,7 @@ export class ExpenseHistory implements OnChanges {
   participantDropdownOptions(): DropdownOption[] { return [{ value: '', label: this.text('allParticipants') }, ...this.participantOptions().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   memberLabel(userId: string): string {
     if (userId === this.user?.uid) return this.text('me');
-    return this.memberNames()[userId] || unnamedExpenseMember(userId, this.participantOptions());
+    return this.memberNames()[userId] || unnamedMemberLabel(expenseText('otherMember'), userId, this.participantOptions(), this.user?.uid);
   }
   groupOwnerId(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.ownerId ?? ''; }
   groupName(): string { return this.groups.find(group => group.id === this.selectedGroupId)?.name ?? ''; }

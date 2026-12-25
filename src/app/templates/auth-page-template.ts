@@ -6,54 +6,36 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
   imports: [UiBanner],
   template: `
     <div class="mx-auto w-full max-w-6xl">
-      @if (headingPlacement !== 'none') {
-        <div class="mb-4"
-             [class.max-md:hidden]="headingPlacement === 'desktop'"
-             [class.max-lg:hidden]="headingPlacement === 'large'"
-             [class.md:hidden]="headingPlacement === 'mobile'"><ng-content select="[pageHeading]" /></div>
-      }
       @if (showBanner) {
-        <app-ui-banner [desktopSrc]="desktopSrc"
+        <app-ui-banner mobileBreakpoint="xl"
+                       [desktopSrc]="desktopSrc"
                        [mobileSrc]="mobileSrc"
-                       [mobileBreakpoint]="mobileBreakpoint"
                        [variant]="textPosition"
                        [desktopWidth]="desktopWidth"
                        [desktopHeight]="desktopHeight"
-                       [mobileWidth]="mobileWidth"
-                       [mobileHeight]="mobileHeight"
-                       [mobileOnlyCopy]="mobileOnlyCopy"
-                       [desktopArtShift]="desktopArtShift"
                        [hatOverflow]="hatOverflow"
-                       [artOverhang]="artOverhang"
-                       [hideOnMobile]="hideBannerOnMobile">
-          <ng-content select="[bannerCopy]" />
+                       [artOverhang]="artOverhang">
+          <h1 class="text-[clamp(1rem,5vw,1.4rem)] font-black leading-tight sm:text-3xl">{{ bannerTitle }}</h1>
+          <p class="mt-1 hidden max-w-56 text-sm leading-snug sm:block xl:max-w-none">{{ bannerIntro }}</p>
         </app-ui-banner>
       }
-      <div [class.mt-2]="compactBodyGap && artOverhang !== 'cart' && artOverhang !== 'scooter'"
-           [class.mt-5]="!compactBodyGap && artOverhang !== 'cart' && artOverhang !== 'scooter'"
+      <div [class.mt-5]="artOverhang !== 'cart' && artOverhang !== 'scooter'"
            [class.mt-8]="artOverhang === 'cart'"
            [class.mt-10]="artOverhang === 'scooter'"
            [class.xl:mt-14]="artOverhang === 'scooter'"
-           [class.max-sm:mt-0]="!showBanner"
-           [class.max-lg:mt-0]="hideBannerOnMobile"><ng-content /></div>
+           [class.max-sm:mt-0]="!showBanner"><ng-content /></div>
     </div>
   `,
 })
 export class AuthPageTemplate {
+  @Input() bannerTitle = '';
+  @Input() bannerIntro = '';
   @Input() desktopSrc = '';
   @Input() mobileSrc = '';
-  @Input() mobileBreakpoint: 'md' | 'xl' = 'md';
   @Input() textPosition: 'stacked' | 'overlay-left' | 'overlay-right' = 'stacked';
   @Input() desktopWidth = 1205;
   @Input() desktopHeight = 247;
-  @Input() mobileWidth = 1942;
-  @Input() mobileHeight = 809;
   @Input() showBanner = true;
-  @Input() mobileOnlyCopy = false;
-  @Input() desktopArtShift: 'none' | 'left' = 'none';
   @Input() hatOverflow = false;
   @Input() artOverhang: 'none' | 'scooter' | 'cart' | 'giraffe' = 'none';
-  @Input() hideBannerOnMobile = false;
-  @Input() headingPlacement: 'none' | 'desktop' | 'large' | 'mobile' | 'both' = 'none';
-  @Input() compactBodyGap = false;
 }
