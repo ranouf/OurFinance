@@ -24,7 +24,7 @@ import { accountText } from '../account/account-text';
           <form class="space-y-5 rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7" (ngSubmit)="save()">
             <h3 class="text-lg font-black">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h3>
             @if (mode === 'profile') {
-            <p class="break-all text-sm text-pop-muted">{{ t('email') }} : {{ user?.email }}</p>
+            <p class="text-sm text-pop-muted">{{ t('email') }} : <span class="inline-block max-w-full [overflow-wrap:anywhere]">{{ user?.email }}</span></p>
             @if (!user?.emailVerified) { <p class="text-sm font-semibold text-rose-700" role="alert">{{ t('verifyEmail') }}</p> }
             <app-field controlId="profile-name" [label]="t('displayName')">
               <app-text-input controlId="profile-name" name="profileName" [(ngModel)]="displayName" [maxLength]="80" [required]="true" />

@@ -109,6 +109,32 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   }
 });
 
+test('A1 · le titre du bandeau Compte reste dans son illustration sur mobile', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'petit-mobile'].includes(testInfo.project.name));
+  await login(page);
+  for (const path of ['/account', '/account/profile', '/account/preferences', '/account/security', '/account/data']) {
+    await page.goto(path);
+    const banner = page.locator('main app-ui-banner').first();
+    await expect(banner.locator('h1')).toBeVisible();
+    await expect(banner.locator('p')).toBeHidden();
+    await expect.poll(() => banner.locator('.banner-art img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    const title = await banner.locator('h1').boundingBox();
+    const art = await banner.locator('.banner-art').boundingBox();
+    expect(title.y, `${path} : titre au-dessus du bandeau`).toBeGreaterThanOrEqual(art.y);
+    expect(title.y + title.height, `${path} : titre sous le bandeau`).toBeLessThanOrEqual(art.y + art.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+  await page.goto('/account/profile');
+  const address = page.locator('app-profile-panel').getByText(email, { exact: true });
+  await expect(address).toBeVisible();
+  expect(await address.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  }), 'une adresse courte ne doit pas être coupée').toBe(1);
+  await capture(page, testInfo.project.name, 'profile-banner');
+});
+
 test('A1 · la restauration attend le transfert puis affiche le ZIP sans recharger la page', async ({ page }, testInfo) => {
   await page.clock.install();
   let uploading = true;
