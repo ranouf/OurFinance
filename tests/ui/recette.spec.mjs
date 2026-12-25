@@ -260,7 +260,8 @@ test('C1 · prévisualiser une catégorie et refuser un nom vide', async ({ page
 test('A2 · après déconnexion, Retour puis une URL privée restent sur la connexion', async ({ page }) => {
   await login(page);
   await page.goto('/account/security');
-  await page.locator('main').getByRole('button', { name: 'Déconnexion', exact: true }).click();
+  await page.locator('main').first().getByRole('button', { name: 'Se déconnecter', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack({ waitUntil: 'commit' });
   await expect(page.locator('#login-password')).toHaveValue('');

@@ -56,7 +56,10 @@ test('D1 · groupe global, recherche et montants du mois restent dans la devise 
   await page.screenshot({ path: testInfo.outputPath('dashboard-real.png') });
   await selectHeaderGroup(page, 'voyage');
   await expectHeaderGroup(page, 'voyage');
-  await expect(page.getByText('Voyage recette', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('.dashboard-cloud').getByText('Voyage recette').filter({ visible: true }).first()).toBeVisible();
+  const cloud = await page.locator('.dashboard-cloud').boundingBox();
+  const rightEdges = await page.locator('.dashboard-cloud > *:visible').evaluateAll(items => items.map(item => item.getBoundingClientRect().right));
+  expect(Math.max(...rightEdges)).toBeLessThanOrEqual(cloud.x + cloud.width + 1);
   await expect(page.getByText('Tes comptes sont équilibrés', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await page.reload();
   await expectHeaderGroup(page, 'voyage');

@@ -14,7 +14,7 @@ test('inspection Accueil à la taille de la maquette', async ({ page }, testInfo
   const banner = page.locator('.dashboard-cloud');
   await expect(banner.locator('app-ui-alert')).toHaveCount(0);
   await expect(page.locator('.dashboard-summary-grid section:nth-child(2) app-ui-alert')).toHaveCount(0);
-  await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-desktop-v5.png');
+  await expect(banner.locator('img:visible')).toHaveAttribute('src', '/illustrations/dashboard-welcome-desktop-v5.webp');
   expect(await banner.evaluate(element => getComputedStyle(element).borderTopWidth)).toBe('0px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   const actions = page.locator('.dashboard-action-coral').locator('..');

@@ -23,7 +23,7 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
   selector: 'app-restore-panel',
   imports: [UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
+    <section class="rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
       <div class="mb-5"><ng-content /></div>
       <h2 class="text-lg font-semibold">{{ t('restoreHeading') }}</h2>
       <p class="mt-2 text-sm text-slate-700">{{ t('restoreBundleHelp') }}</p>

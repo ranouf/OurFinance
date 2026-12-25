@@ -24,7 +24,7 @@ type ExportKind = 'csv' | 'json' | 'zip' | 'zip-v2';
   selector: 'app-export-panel',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, CheckboxComponent, FormsModule],
   template: `
-    <section class="mt-6 rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="title || t('exportGroup')">
+    <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7" [attr.aria-label]="title || t('exportGroup')">
       <div class="mb-5"><ng-content /></div>
       <h2 class="text-2xl font-extrabold tracking-tight">{{ title || t('exportGroup') }}</h2>
       <p class="mt-1 text-sm text-pop-muted">{{ t(formatScope === 'backup' ? 'backupPartial' : kind === 'zip-v2' ? 'exportV2Partial' : 'exportPartial') }}</p>
