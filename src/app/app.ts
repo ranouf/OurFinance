@@ -14,7 +14,7 @@ import { currencyCatalog } from './shared/utils/currency';
 import { formatMinorExact } from './shared/utils/currency';
 import { Group } from './core/firebase/group-model';
 import { clearPendingInvite, readInvalidInvite, readPendingInvite } from './core/firebase/pending-invite';
-import type { ExpenseHistoryEntry } from './core/firebase/expense-service';
+import type { ExpenseHistoryEntry, ExpenseHistoryRequest } from './core/firebase/expense-service';
 import { dashboardMetrics } from './features/dashboard/dashboard-metrics';
 import { accessibleGroupId, groupSelectionStorageKey, selectableGroupIds } from './features/dashboard/group-selection';
 import { loadSharedMemberProfiles } from './core/firebase/member-profile-service';
@@ -145,8 +145,10 @@ export class App implements OnInit, OnDestroy {
     this.selectGroup(groupId);
     if (edit) this.startExpenseEdit(edit);
   }
-  searchExpenses(search: string): void { void this.router.navigate(['/expenses'], { queryParams: { group: this.selectedGroupId(), ...(search ? { search } : {}) } }); }
-  openExpense(expenseId: string): void { void this.router.navigate(['/expenses'], { queryParams: { group: this.selectedGroupId(), expense: expenseId }, fragment: `expense-${expenseId}` }); }
+  /** Demande de l'en-tête, relue par l'historique même s'il est déjà affiché. */
+  readonly expenseHistoryRequest = signal<ExpenseHistoryRequest | undefined>(undefined);
+  searchExpenses(search: string): void { this.expenseHistoryRequest.set({ search }); void this.router.navigate(['/expenses'], { queryParams: { group: this.selectedGroupId(), ...(search ? { search } : {}) } }); }
+  openExpense(expenseId: string): void { this.expenseHistoryRequest.set({ expenseId }); void this.router.navigate(['/expenses'], { queryParams: { group: this.selectedGroupId(), expense: expenseId }, fragment: `expense-${expenseId}` }); }
   private selectGroup(groupId: string): void {
     if (!this.groups().some(group => group.id === groupId && group.status === 'active')) return;
     this.selectedGroupId.set(groupId);

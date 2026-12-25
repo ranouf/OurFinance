@@ -9,7 +9,7 @@ import { InputComponent } from './shared/components/input/input.component';
 import { UiButton } from './shared/components/ui-button/ui-button';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { UiSectionNavigation } from './shared/components/ui-section-navigation/ui-section-navigation';
-import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -255,15 +255,14 @@ export class GroupsPage implements OnDestroy {
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
-    if (params.get('search') || params.get('view') === 'members') this.detailOpen.set(false);
+    this.detailOpen.set(!params.get('search') && params.get('view') !== 'members');
     const action = params.get('action');
     if (action === 'create') { this.openCreate(); this.showJoin.set(false); return; }
-    if (action === 'join') { this.closeCreate(); this.detailOpen.set(false); this.openJoin(); return; }
+    if (action === 'join') { this.closeCreate(); this.openJoin(); return; }
     if (action === 'invite') {
       const groupId = params.get('group') || this.app.selectedGroupId();
       if (!this.app.groups().some(group => group.id === groupId)) return;
       this.detailGroupId.set(groupId);
-      this.detailOpen.set(false);
       this.closeCreate();
       this.showJoin.set(false);
       this.openGroupInvite();
@@ -274,11 +273,17 @@ export class GroupsPage implements OnDestroy {
       const group = this.app.groups().find(item => item.id === groupId);
       if (group) {
         if (group.status === 'archived') this.openArchived(group.id);
-        else this.openGroup(group.id);
+        else untracked(() => this.openGroup(group.id));
         if (params.get('tab') === 'members') this.tab.set('members');
         if (params.get('tab') === 'categories') this.tab.set('categories');
       }
     }
+  });
+  private lastSelectedGroupId = '';
+  private readonly selectionEffect = effect(() => {
+    const selected = this.app.selectedGroupId();
+    if (this.lastSelectedGroupId && selected !== this.lastSelectedGroupId) this.detailGroupId.set('');
+    this.lastSelectedGroupId = selected;
   });
   openInvite(groupId: string): void {
     void this.router.navigate(['/groups'], { queryParams: { action: 'invite', group: groupId } });
@@ -398,6 +403,7 @@ export class GroupsPage implements OnDestroy {
   }
   openArchived(groupId: string): void { this.detailGroupId.set(groupId); this.detailOpen.set(true); this.tab.set('overview'); this.focusDetail(); }
   closeDetail(): void {
+    if (this.detailGroupId() && !this.groupSearch() && !this.memberSearchMode()) { this.detailGroupId.set(''); this.tab.set('overview'); this.focusDetail(); return; }
     const groupId = this.detailGroup()?.id;
     this.detailOpen.set(false);
     if (groupId) setTimeout(() => document.getElementById(`group-card-${groupId}`)?.querySelector('button')?.focus(), 0);

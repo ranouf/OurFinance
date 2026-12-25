@@ -102,8 +102,9 @@
         }
       </section>
       @if ((detailGroup() || visibleArchivedGroups().length) && !groupSearch()) {
-        <div class="hidden lg:block">
-          <div class="flex min-h-[32rem] flex-col rounded-3xl border border-pop-border bg-white p-4 shadow-sm">
+        <div class="max-lg:order-last"
+             [class.max-lg:hidden]="!activeGroups().length || !visibleArchivedGroups().length">
+          <div class="flex min-h-[32rem] flex-col max-lg:hidden rounded-3xl border border-pop-border bg-white p-4 shadow-sm">
             <app-ui-section-navigation [items]="tabs()"
                                        [embedded]="true"
                                        [activeId]="tab()"
@@ -123,7 +124,7 @@
             </div>
           </div>
           @if (visibleArchivedGroups().length) {
-            <section class="mt-4 rounded-3xl border border-pop-border bg-white p-3 shadow-sm">
+            <section class="rounded-3xl border border-pop-border bg-white p-3 shadow-sm lg:mt-4">
               <button class="flex min-h-11 w-full items-center px-4 text-left text-sm font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
                       type="button"
                       [attr.aria-expanded]="showArchived()"
@@ -151,9 +152,14 @@
                  class="min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-sm sm:p-6"
                  [class.max-lg:hidden]="!detailOpen()"
                  [attr.aria-label]="group.name">
-          @if (groupSearch() || memberSearchMode()) { <div class="mb-4 lg:hidden"><app-ui-button variant="ghost"
-                                                                                                 type="button"
-                                                                                                 (click)="closeDetail()">← {{ ux().back }}</app-ui-button></div> }
+          @if (groupSearch() || memberSearchMode() || (group.status === 'archived' && activeGroups().length)) {
+            <div class="mb-4"
+                 [class.lg:hidden]="group.status !== 'archived' || groupSearch() || memberSearchMode()">
+              <app-ui-button variant="ghost"
+                             type="button"
+                             (click)="closeDetail()">← {{ ux().back }}</app-ui-button>
+            </div>
+          }
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-xl font-black sm:text-3xl">{{ group.name }} <span class="inline-flex items-center gap-2 whitespace-nowrap align-middle text-sm font-semibold leading-none sm:text-lg"
                                                                                                                                                                                                                                                                 [attr.aria-label]="group.currency"><span>({{ compactCurrencyIdentity(group.currency).symbol }}</span>@if (compactCurrencyIdentity(group.currency).flagSrc; as flag) { <img class="size-4 object-contain sm:size-5"

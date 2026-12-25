@@ -33,6 +33,7 @@
                                                                  [user]="user"
                                                                  [workerUrl]="app.workerUrl"
                                                                  [revision]="app.expenseRevision()"
+                                                                 [request]="app.expenseHistoryRequest()"
                                                                  [categoryRevision]="app.categoryRevision()"
                                                                  (detailChange)="detailOpen.set($event)"
                                                                  (commented)="app.onCommentAdded()"
