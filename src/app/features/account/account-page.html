@@ -10,7 +10,7 @@
     <div class="account-navigation"
          [class.max-md:hidden]="explicitSection()">
       <app-ui-section-navigation [items]="sectionNavigationItems()"
-                                 [activeId]="section()"
+                                 [activeId]="activeSection()"
                                  [ariaLabel]="text('title')" />
     </div>
     <div class="account-detail min-w-0"

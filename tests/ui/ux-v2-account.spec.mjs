@@ -27,6 +27,9 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
   await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
+  const currentSection = account.getByRole('navigation', { name: 'Mon compte' }).locator('[aria-current="page"]');
+  if ((page.viewportSize()?.width ?? 0) < 768) await expect(currentSection).toHaveCount(0);
+  else await expect(currentSection).toHaveText('Profil');
   if (['tablette', 'mobile'].includes(testInfo.project.name)) await capture(page, testInfo.project.name, 'index');
   if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
   await account.getByRole('link', { name: 'Profil', exact: true }).click();
