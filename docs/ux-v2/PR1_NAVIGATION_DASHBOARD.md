@@ -22,7 +22,7 @@ Statut : proposition de conception à valider avant implémentation. Les nombres
 ```
 
 - Le sélecteur global est dans l'en-tête ; le bandeau affiche le groupe actif sans second sélecteur. Nom, devise et avatars restent visibles. Le changement de groupe remplace **ensemble** données, devise, soldes, récents et catégories.
-- La recherche dans l'en-tête mène à l'historique avec le groupe et le texte saisi conservés. Elle reste accessible au clavier. Sur les pages où un filtre de recherche existe déjà, il n'y a pas deux champs simultanés.
+- La recherche dans l'en-tête mène à l'historique avec le groupe et le texte saisi conservés. Elle reste accessible au clavier. Décision du 25 décembre 2026 : elle est visible sur toutes les pages, même celles qui ont leur propre filtre, sauf dans Mon compte. Mon compte n'affiche pas non plus le sélecteur de groupe ; le groupe actif est conservé.
 - Le solde principal est le solde net **après remboursements**, sans filtre de période. La phrase change selon son signe : « On te doit », « Tu dois », « Tes comptes sont équilibrés ». Un nombre signé seul ne suffit pas.
 - Les trois indicateurs portent explicitement « ce mois-ci » : dépenses du groupe, ma part, payé par moi. Ils ne sont pas confondus avec le solde courant. Le camembert indique sa propre période et un total exact.
 - « Inviter des membres » ouvre le parcours QR/lien du groupe actif si le compte a le droit d'émettre une invitation ; sinon il présente une explication et le parcours Groupe → Membres. Il n'y a qu'un seul CTA d'invitation dans cette zone.

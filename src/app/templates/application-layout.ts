@@ -50,6 +50,7 @@ export class ApplicationLayout implements OnDestroy {
   private readonly router = inject(Router);
   get signedIn(): boolean { return true; }
   get dashboardLayout(): boolean { return this.app.isDashboardRoute(); }
+  get accountLayout(): boolean { return this.app.isAccountRoute(); }
   get hasGroups(): boolean { return this.app.groups().length > 0; }
   get canInvite(): boolean { return this.app.selectedGroup()?.ownerId === this.app.auth?.user()?.uid && !!this.app.workerUrl; }
   get userInitial(): string { return this.app.userInitial(); }
