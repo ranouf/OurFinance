@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { App } from '../../app';
@@ -34,6 +34,9 @@ export class AccountPage {
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
   readonly explicitSection = computed(() => sections.includes(this.params().get('section') as AccountSection));
   readonly section = computed<AccountSection>(() => this.explicitSection() ? this.params().get('section') as AccountSection : 'profile');
+  private readonly detailQuery = window.matchMedia('(min-width: 768px)');
+  private readonly detailBesideNavigation = signal(this.detailQuery.matches);
+  readonly activeSection = computed<AccountSection | ''>(() => this.explicitSection() || this.detailBesideNavigation() ? this.section() : '');
   readonly view = computed<DataView>(() => dataViews.includes(this.query().get('view') as DataView) ? this.query().get('view') as DataView : 'import');
   readonly exportGroupId = computed(() => this.query().get('exportGroup') ?? this.app.selectedGroupId());
   readonly text = accountText;
@@ -48,6 +51,9 @@ export class AccountPage {
   }
 
   constructor() {
+    const onWidthChange = (event: MediaQueryListEvent): void => this.detailBesideNavigation.set(event.matches);
+    this.detailQuery.addEventListener('change', onWidthChange);
+    inject(DestroyRef).onDestroy(() => this.detailQuery.removeEventListener('change', onWidthChange));
     effect(() => {
       if (this.params().get('section') === 'activity') {
         void this.router.navigateByUrl('/groups', { replaceUrl: true });
