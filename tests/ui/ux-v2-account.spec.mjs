@@ -64,13 +64,15 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
 
   await page.goto('/account/security');
   await expect(account.getByRole('heading', { name: 'Méthodes de connexion' })).toBeVisible();
-  await account.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(account.getByRole('button', { name: /Se déconnecter|Déconnexion/ })).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'security');
+  await page.locator('header details summary').click();
+  await page.locator('header details').getByRole('button', { name: 'Déconnexion', exact: true }).click();
   const logoutDialog = page.getByRole('dialog');
   await expect(logoutDialog).toBeVisible();
   await logoutDialog.getByRole('button', { name: 'Rester connecté' }).click();
   await expect(logoutDialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/account\/security$/);
-  await capture(page, testInfo.project.name, 'security');
 
   await page.goto('/account/data');
   const dataNav = account.getByRole('tablist', { name: 'Données' });
