@@ -3,12 +3,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { App } from '../../app';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
-import { UiButton } from '../../shared/components/ui-button/ui-button';
-import { UiDialog } from '../../shared/components/ui-dialog/ui-dialog';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
 import { AuthPageTemplate } from '../../templates/auth-page-template';
 import { UiSectionNavigation } from '../../shared/components/ui-section-navigation/ui-section-navigation';
-import { t } from '../../shared/utils/i18n';
 import { ProfilePanel } from '../profile/profile-panel';
 import { ExportPanel } from '../import-export/export-panel';
 import { ImportPanel } from '../import-export/import-panel';
@@ -22,7 +19,7 @@ const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore']
 const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 
 @Component({
-  imports: [RouterLink, UiAlert, UiButton, UiDialog, UiTabs, AuthPageTemplate, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
+  imports: [RouterLink, UiAlert, UiTabs, AuthPageTemplate, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
   templateUrl: './account-page.html',
 })
 export class AccountPage {
@@ -37,7 +34,6 @@ export class AccountPage {
   readonly view = computed<DataView>(() => dataViews.includes(this.query().get('view') as DataView) ? this.query().get('view') as DataView : 'import');
   readonly exportGroupId = computed(() => this.query().get('exportGroup') ?? this.app.selectedGroupId());
   readonly text = accountText;
-  readonly t = t;
   readonly sectionKeys = sections;
   readonly sectionNavigationItems = computed(() => sections.map(key => ({ id: key, label: this.text(key), href: ['/account', key] })));
   readonly dataTabs = computed(() => visibleDataViews.map(key => ({ value: key, label: this.text(key) })));
