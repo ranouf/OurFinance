@@ -12,7 +12,7 @@ Sur desktop, le menu secondaire occupe une colonne fixe et le contenu sélection
 | --- | --- | --- |
 | Profil | `ProfilePanel` : nom affiché, courriel, vérification | Enregistrer, recharger, nom long, courriel non vérifié |
 | Préférences | `ProfilePanel` : langue FR/EN/JA, fuseau IANA dont UTC | Changement immédiat, persistance, dates cohérentes |
-| Sécurité | `ProfilePanel` : association Google admissible ; `AccountPage` : déconnexion | État de méthode, refus/erreur, fin de session |
+| Sécurité | `ProfilePanel` : association Google admissible ; la déconnexion se fait depuis le menu de l’avatar | État de méthode, refus/erreur, aucun bouton de déconnexion dans la page |
 | Activité | `ActivityHistory` : groupe, auteur, date, type, pagination | Isoler le groupe, ordonner, afficher nom et contexte, état vide |
 | Données · Import | `ImportPanel`, `ImportService` : CSV, participants, rapprochement, lot | Prévisualiser erreurs/doublons/devise, confirmer, annuler lot, fractions exactes |
 | Données · Export | `ExportPanel` : CSV/JSON de consultation | Groupe et format explicites ; aucun libellé de sauvegarde restaurable trompeur |
