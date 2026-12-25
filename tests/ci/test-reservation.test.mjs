@@ -33,14 +33,21 @@ test('exact active reservation authorizes the target SHA', () => {
 });
 
 test('cancelled, qualified, old and future reservations are refused', () => {
-  strictEqual(verify({ body: `Réservation TEST annulée pour ${sha}` }) === 0, false);
-  strictEqual(verify({ body: `Réservation TEST active pour ${sha}\nAnnulée` }) === 0, false);
-  strictEqual(verify({ created_at: githubDate(Date.now() - 3_700_000) }) === 0, false);
-  strictEqual(verify({ created_at: githubDate(Date.now() + 60_000) }) === 0, false);
+  strictEqual(verify({ body: `Réservation TEST annulée pour ${sha}` }), 1);
+  strictEqual(verify({ body: `Réservation TEST active pour ${sha}\nAnnulée` }), 1);
+  strictEqual(verify({ created_at: githubDate(Date.now() - 3_700_000) }), 1);
+  strictEqual(verify({ created_at: githubDate(Date.now() + 60_000) }), 1);
 });
 
 test('other author, issue and SHA cannot authorize deployment', () => {
-  strictEqual(verify({ user: { login: 'someone-else' } }) === 0, false);
-  strictEqual(verify({ issue_url: issue(123) }) === 0, false);
-  strictEqual(verify({}, 'b'.repeat(40)) === 0, false);
+  strictEqual(verify({ user: { login: 'someone-else' } }), 1);
+  strictEqual(verify({ issue_url: issue(123) }), 1);
+  strictEqual(verify({}, 'b'.repeat(40)), 1);
+});
+
+test('missing or malformed reservation fields are refused', () => {
+  strictEqual(verify({ created_at: 'invalid' }), 1);
+  strictEqual(verify({ created_at: null }), 1);
+  strictEqual(verify({ body: null }), 1);
+  strictEqual(verify({ user: null }), 1);
 });
