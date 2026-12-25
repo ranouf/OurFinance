@@ -11,17 +11,19 @@ import { Component, Input } from '@angular/core';
     '[class.desktop-art-left]': "desktopArtShift === 'left'",
     '[class.hat-overflow]': 'hatOverflow',
     '[class.scooter-overflow]': "artOverhang === 'scooter'",
-    '[class.cart-overflow]': "artOverhang === 'cart'",
     '[class.giraffe-overflow]': "artOverhang === 'giraffe'",
   },
 })
 export class UiBanner {
   @Input({ required: true }) desktopSrc = '';
+  /** Scène mobile pleine, au format 3:1 et sans coin arrondi : le composant découpe les coins. */
   @Input({ required: true }) mobileSrc = '';
+  /** Objet détouré qui dépasse du bandeau mobile (1920 × 860, soit 110 px au-dessus et au-dessous). */
+  @Input() mobileOverhangSrc = '';
   @Input() desktopWidth = 1205;
   @Input() desktopHeight = 247;
-  @Input() mobileWidth = 1942;
-  @Input() mobileHeight = 809;
+  @Input() mobileWidth = 1920;
+  @Input() mobileHeight = 640;
   @Input() mobileBreakpoint: 'md' | 'xl' = 'md';
   @Input() variant: 'stacked' | 'overlay-left' | 'overlay-right' = 'stacked';
   @Input() mobileOnlyCopy = false;
