@@ -166,3 +166,50 @@ test('une adhésion achevée après l’ouverture d’un autre lien reste annonc
   await expect(page.getByText(/Vous avez rejoint le groupe de l’invitation précédente/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Second groupe' })).toBeVisible();
 });
+
+test('PUB · connexion et invitation prennent tout l’écran sur téléphone et gardent leur carte au-delà', async ({ page }) => {
+  const { width } = page.viewportSize();
+  const phone = width < 768;
+  const states = [
+    { route: '/login', heading: /Bienvenue/i, scene: 'login', split: true },
+    { route: `/join#invite=${fictionalToken}`, heading: /Un groupe vous attend/i, scene: 'invitation', split: true },
+    { route: '/join#invite=bad', heading: /lien d’invitation n’est pas valide/i, scene: 'invitation', split: true },
+    { route: '/join', heading: /Aucune invitation en attente/i, scene: 'invitation', split: false },
+  ];
+  for (const { route, heading, scene, split } of states) {
+    await page.goto('/login');
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto('about:blank');
+    await page.goto(route);
+    const title = page.getByRole('heading', { name: heading });
+    await expect(title, route).toBeVisible();
+    await expect(title, route).not.toContainText('👋');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+
+    // Aucun ancêtre du titre ne dessine de cadre sur téléphone : ni fond, ni bordure, ni ombre.
+    const frames = await title.evaluate(element => {
+      let count = 0;
+      for (let node = element; node && !node.matches('.pop-app-shell'); node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.borderTopWidth !== '0px' || /[1-9]\d*px/.test(style.boxShadow)) count++;
+      }
+      return count;
+    });
+    if (phone) expect(frames, route).toBe(0);
+    else expect(frames, route).toBeGreaterThan(0);
+
+    const art = page.locator('app-public-scene .scene-art');
+    if (!phone && !split) { await expect(art, route).toBeHidden(); continue; }
+    await expect(art, route).toBeVisible();
+    await expect.poll(() => art.locator('img').evaluate(image => image.complete && image.naturalWidth > 0 && image.currentSrc), route)
+      .toContain(`/illustrations/${scene}-`);
+    const overhang = page.locator('app-public-scene .scene-overhang');
+    if (!phone) { await expect(overhang, route).toBeHidden(); continue; }
+    const box = await art.boundingBox();
+    const layer = await overhang.boundingBox();
+    expect(Math.round(box.x), route).toBe(16);
+    expect(Math.round(box.width), route).toBe(width - 32);
+    expect(await art.evaluate(element => getComputedStyle(element).borderTopLeftRadius), route).toBe('24px');
+    expect((box.y - layer.y) / box.height, route).toBeCloseTo(110 / 814, 2);
+  }
+});
