@@ -17,6 +17,17 @@ function publish(build) {
   writeFileSync(manifestFile, JSON.stringify(manifest));
   writeFileSync(versionFile, JSON.stringify({ version: `2099.01.01-0000+${build}` }));
 }
+/** Attend la fin des chargements en bas de page : sinon le numéro se déplace entre deux appuis. */
+const tapThreeTimes = async page => {
+  await expect.poll(() => page.evaluate(async () => {
+    const root = document.documentElement;
+    window.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+    const height = root.scrollHeight;
+    await new Promise(resolve => setTimeout(resolve, 700));
+    return root.scrollHeight === height && Math.abs(window.scrollY + window.innerHeight - height) < 2;
+  }), { timeout: 20000 }).toBe(true);
+  await page.locator('.app-version-label').click({ clickCount: 3, delay: 30 });
+};
 const servedBuild = page => page.evaluate(() => document.querySelector('meta[name=test-build]')?.getAttribute('content') ?? null).catch(() => 'navigation');
 
 test('trois appuis sur la version chargent la version déployée malgré le service worker', async ({ page }, testInfo) => {
@@ -38,12 +49,12 @@ test('trois appuis sur la version chargent la version déployée malgré le serv
     await expect(label).toContainText(`v${version.split('+')[0]}`);
 
     // La version déployée est celle qui tourne.
-    await label.click({ clickCount: 3, delay: 30 });
+    await tapThreeTimes(page);
     await expect(page.locator('app-version [role=status]')).toHaveText('La dernière version est déjà installée.');
 
     // Une nouvelle version arrive : les trois appuis la chargent, sans déconnexion.
     publish('un');
-    await label.click({ clickCount: 3, delay: 30 });
+    await tapThreeTimes(page);
     await expect.poll(() => servedBuild(page), { timeout: 40000 }).toBe('un');
     await expect(page.locator('#header-group')).toContainText('Famille recette');
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -51,12 +62,12 @@ test('trois appuis sur la version chargent la version déployée malgré le serv
     // Une version déjà téléchargée mais en attente derrière l'ancienne page est activée aussi.
     publish('deux');
     await page.evaluate(async () => {
-      const ready = new Promise(resolve => navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'VERSION_READY') resolve(undefined); }));
+      const checked = new Promise(resolve => navigator.serviceWorker.addEventListener('message', event => { if (event.data?.type === 'OPERATION_COMPLETED' && event.data.nonce === 1) resolve(undefined); }));
       navigator.serviceWorker.controller.postMessage({ action: 'CHECK_FOR_UPDATES', nonce: 1 });
-      await ready;
+      await checked;
     });
     expect(await servedBuild(page)).toBe('un');
-    await label.click({ clickCount: 3, delay: 30 });
+    await tapThreeTimes(page);
     await expect.poll(() => servedBuild(page), { timeout: 40000 }).toBe('deux');
     await expect(page.locator('#header-group')).toContainText('Famille recette');
   } finally { files.forEach((file, index) => writeFileSync(file, originals[index])); }
