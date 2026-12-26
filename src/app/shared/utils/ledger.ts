@@ -7,6 +7,7 @@ export interface ExpenseLedgerEntry {
   readonly amountMinor: number;
   readonly categoryId?: string;
   readonly categoryLabel?: string;
+  readonly categoryIcon?: string;
   readonly payments: readonly Allocation[];
   readonly allocations: readonly Allocation[];
   readonly deleted?: boolean;

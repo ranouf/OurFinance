@@ -10,7 +10,7 @@ export interface DashboardMetrics {
   readonly settlementTotalMinor: bigint;
   readonly memberBalances: readonly { userId: string; balanceMinor: bigint }[];
   readonly suggestedTransfers: readonly { fromUserId: string; toUserId: string; amountMinor: bigint }[];
-  readonly categories: readonly { id: string; label?: string; amountMinor: bigint }[];
+  readonly categories: readonly { id: string; label?: string; icon?: string; amountMinor: bigint }[];
 }
 
 /** Totals for the selected group only. Imported net impacts affect balances, never inferred spending. */
@@ -29,11 +29,11 @@ export function dashboardMetrics(
   const balanceMinor = memberBalances
     .find(row => row.userId === userId)?.balanceMinor ?? 0n;
   const monthly = groupExpenses.filter(row => row.date.startsWith(`${month}-`));
-  const categoryTotals = new Map<string, { label?: string; amountMinor: bigint }>();
+  const categoryTotals = new Map<string, { label?: string; icon?: string; amountMinor: bigint }>();
   for (const row of monthly) {
     const id = row.categoryId?.trim() || 'other';
     const previous = categoryTotals.get(id);
-    categoryTotals.set(id, { label: row.categoryLabel?.trim() || previous?.label,
+    categoryTotals.set(id, { label: row.categoryLabel?.trim() || previous?.label, ...(row.categoryIcon || previous?.icon ? { icon: row.categoryIcon || previous?.icon } : {}),
       amountMinor: (previous?.amountMinor ?? 0n) + BigInt(row.amountMinor) });
   }
   return {

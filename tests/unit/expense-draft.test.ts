@@ -13,6 +13,15 @@ test('saisie décimale exacte pour devises à zéro, deux et trois décimales', 
   assert.equal(parseMinor('1.001', 'KWD'), 1001);
   assert.throws(() => parseMinor('1.001', 'CAD'));
 });
+test('un montant recopié tel qu’affiché est accepté', () => {
+  for (const space of [' ', '\u00a0', '\u202f']) assert.equal(parseMinor(`1${space}234,50`, 'CAD'), 123450);
+  assert.equal(parseMinor('1,234.50', 'CAD'), 123450);
+  assert.equal(parseMinor('1 234 567', 'JPY'), 1234567);
+  assert.equal(parseMinor('1,234', 'JPY'), 1234);
+  assert.equal(parseMinor('1,234', 'KWD'), 1234);
+  assert.equal(parseMinor('-1 234,50', 'CAD', true), -123450);
+  for (const invalid of ['1 23,50', '12 34', '1,234', '1,23.50', '1 234,50 5', '1  234']) assert.throws(() => parseMinor(invalid, 'CAD'), invalid);
+});
 test('les cinq modes conservent exactement le montant', () => {
   const cases: [ExpenseDraft['kind'], [string, string]][] = [
     ['equal', ['', '']], ['exact', ['0.50', '0.51']], ['percentage', ['50', '50']],

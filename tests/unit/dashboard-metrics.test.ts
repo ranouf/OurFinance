@@ -64,3 +64,10 @@ test('dashboard includes confirmed CSV impacts in balances but not in spending',
   deepStrictEqual([result.balanceMinor, result.groupSpentMinor, result.monthlySpentMinor], [600n, 0n, 0n]);
   deepStrictEqual(result.suggestedTransfers, [{ fromUserId: 'camille', toUserId: 'alex', amountMinor: 600n }]);
 });
+
+test('une catégorie du groupe garde son icône sur l’accueil', () => {
+  const [category] = dashboardMetrics([{ groupId: 'canada', currency: 'CAD', date: '2026-11-02', amountMinor: 101,
+    categoryId: 'custom_cafe', categoryLabel: 'Café', categoryIcon: '🛒', payments: [{ userId: 'alex', amountMinor: 101 }],
+    allocations: [{ userId: 'alex', amountMinor: 101 }] }], [], 'canada', 'CAD', 'alex', '2026-11').categories;
+  deepStrictEqual(category, { id: 'custom_cafe', label: 'Café', icon: '🛒', amountMinor: 101n });
+});

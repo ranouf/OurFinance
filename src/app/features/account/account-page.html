@@ -3,7 +3,7 @@
                         mobileOverhangSrc="/illustrations/account-park-mobile-landscape-overhang.webp"
                         [bannerTitle]="text(titleKey())"
                         [bannerIntro]="text('intro')">
-  <main class="text-pop-text">
+  <div class="text-pop-text">
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
     <div class="account-navigation max-md:hidden">
       <app-ui-section-navigation [items]="sectionNavigationItems()"
@@ -103,5 +103,5 @@
       }
     </div>
   </div>
-  </main>
+  </div>
 </app-auth-page-template>

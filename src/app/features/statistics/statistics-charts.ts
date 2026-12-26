@@ -7,6 +7,7 @@ import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale } from '../../shared/utils/i18n';
 import type { LedgerTotal } from '../../shared/utils/ledger';
 import type { CategorySlice, ChartData, TimePoint } from './chart-data';
+import { barPercent, percentLabel, periodLabel } from './chart-labels';
 import { statisticsText } from './statistics-text';
 
 const colors = ['var(--color-pop-primary)', 'var(--color-pop-coral)', 'var(--color-pop-sun)', 'var(--color-pop-mint)', 'var(--color-pop-primary-dark)', 'var(--color-pop-muted)'];
@@ -33,6 +34,8 @@ export class StatisticsCharts {
   color(index: number): string { return colors[index % colors.length]; }
   categoryName(slice: CategorySlice): string { return categoryLabel(slice.id, language(), slice.label); }
   percent(value: bigint): number { return this.data.totalMinor ? Number((value * 10000n + this.data.totalMinor / 2n) / this.data.totalMinor) / 100 : 0; }
+  percentText(value: bigint): string { return percentLabel(this.percent(value), locale()); }
+  period(value: string): string { return periodLabel(value, locale()); }
   dash(slice: CategorySlice): string { return `${circumference * this.percent(slice.amountMinor) / 100} ${circumference}`; }
   offset(index: number): number { return -circumference * this.data.categories.slice(0, index).reduce((sum, slice) => sum + this.percent(slice.amountMinor), 0) / 100; }
   chosenCategory(): CategorySlice | undefined { return this.data.categories.find(slice => slice.id === this.selectedCategoryId); }
@@ -41,8 +44,7 @@ export class StatisticsCharts {
     return this.memberNames[member.userId] || `${this.text('member')} ${this.data.members.indexOf(member) + 1}`;
   }
   bar(value: bigint): number {
-    const maximum = this.data.members.reduce((max, member) => member.paidMinor > max ? member.paidMinor : member.owedMinor > max ? member.owedMinor : max, 0n);
-    return maximum ? Number(value * 100n / maximum) : 0;
+    return barPercent(value, this.data.members);
   }
   chosenPeriod(): TimePoint | undefined { return this.data.timeline.find(point => point.period === this.selectedPeriod); }
   hasPeriodAmount(point: TimePoint): boolean { return point.amountMinor > 0n; }

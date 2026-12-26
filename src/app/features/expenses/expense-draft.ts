@@ -8,10 +8,21 @@ export interface ExpenseDraft {
   payerId: string; multiplePayers: boolean; paymentRows: SplitRow[]; kind: ModeKind; rows: SplitRow[];
 }
 
+/**
+ * Rend lisible un montant recopié tel que l'app l'affiche : « 1 234,50 » en français, « 1,234.50 » en anglais.
+ * Une virgule n'est un séparateur de milliers que si aucune lecture décimale n'est possible.
+ */
+function withoutThousands(text: string, digits: number): string {
+  const value = text.trim();
+  if (/^-?\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(value)) return value.replace(/\s/g, '');
+  if (/^-?\d{1,3}(?:,\d{3})+\.\d+$/.test(value) || (digits === 0 && /^-?\d{1,3}(?:,\d{3})+$/.test(value))) return value.replaceAll(',', '');
+  return value;
+}
+
 /** Decimal input is converted by string operations, never floating point multiplication. */
 export function parseMinor(text: string, currency: string, signed = false): number {
   const digits = minorDigits(currency);
-  const match = /^(-?)(\d+)(?:[.,](\d+))?$/.exec(text.trim());
+  const match = /^(-?)(\d+)(?:[.,](\d+))?$/.exec(withoutThousands(text, digits));
   if (!match || (!signed && match[1]) || (match[3]?.length ?? 0) > digits) throw new Error('Montant invalide pour cette devise');
   const value = BigInt(match[2]) * 10n ** BigInt(digits) + BigInt((match[3] ?? '').padEnd(digits, '0') || '0');
   const result = Number(match[1] ? -value : value);

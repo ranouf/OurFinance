@@ -84,7 +84,7 @@ export class ExpenseService {
       }),
       last: snapshot.docs.at(-1),
       hasMore: snapshot.size === 20,
-      scanned: snapshot.size,
+      scanned: snapshot.docs.filter(item => item.data()['deleted'] !== true).length,
     };
   }
 

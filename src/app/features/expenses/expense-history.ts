@@ -17,6 +17,7 @@ import { CategoryService } from '../../core/firebase/category-service';
 import { type ExpenseHistoryEntry, type ExpenseHistoryRequest, ExpenseService } from '../../core/firebase/expense-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
+import { BrowserDateTimeFormat, formatBrowserDateTime } from '../../shared/utils/browser-date-time';
 import { formatMinor } from '../../shared/utils/currency';
 import { type CategoryDefinition, categories, categoryColorClass } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
@@ -256,6 +257,8 @@ export class ExpenseHistory implements OnChanges {
     this.hasMore.set(false);
     await this.load();
   }
+
+  filterDate(value: string): string { return formatBrowserDateTime(value, BrowserDateTimeFormat.ShortDate, locale()) || value; }
 
   async loadMore(): Promise<void> { await this.load(); }
 

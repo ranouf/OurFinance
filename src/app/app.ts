@@ -190,7 +190,7 @@ export class App implements OnInit, OnDestroy {
     if (userId === this.auth?.user()?.uid) return this.auth?.user()?.displayName?.trim() || t('me');
     return this.dashboardMemberNames()[userId] || unnamedMemberLabel(t('otherMember'), userId, this.dashboardActiveMembers(), this.auth?.user()?.uid);
   }
-  readonly dashboardCategories = signal<readonly { id: string; label?: string; amountMinor: bigint }[]>([]);
+  readonly dashboardCategories = signal<readonly { id: string; label?: string; icon?: string; amountMinor: bigint }[]>([]);
   readonly recentExpenses = signal<ExpenseHistoryEntry[]>([]);
   readonly recentExpensesBusy = signal(false);
   readonly recentExpensesError = signal(false);

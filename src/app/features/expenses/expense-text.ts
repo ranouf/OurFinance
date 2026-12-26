@@ -36,7 +36,7 @@ const messages = {
     chooseActiveMembers: 'Choisissez des membres actifs', chooseActivePayers: 'Choisissez des payeurs actifs', paymentSum: 'La somme des paiements doit égaler le montant.', positiveInteger: 'Entrez un entier positif', valueTooHigh: 'Valeur trop élevée', invalidPercentage: 'Pourcentage invalide',
     percentageSum: 'Les pourcentages doivent totaliser 100 %',
     allocationSum: 'La somme des parts doit égaler le montant',
-    invalidWeights: 'Poids invalides',
+    invalidWeights: 'Entrez des parts dont le total dépasse zéro.',
     invalidShares: 'Parts invalides',
     invalidAdjustment: 'Ajustement invalide',
     adjustmentLimit: 'Ajustements supérieurs au total',

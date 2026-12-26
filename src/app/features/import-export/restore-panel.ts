@@ -7,7 +7,8 @@ import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import type { Group } from '../../core/firebase/group-model';
 import { ReceiptCleanupService } from '../../core/firebase/receipt-cleanup-service';
-import { t } from '../../shared/utils/i18n';
+import { BrowserDateTimeFormat, formatBrowserDateTime } from '../../shared/utils/browser-date-time';
+import { locale, t } from '../../shared/utils/i18n';
 import { decodeBackupZipV2 } from './backup-zip-read';
 import { type BackupGroupChoice, archiveForGroup, backupGroupChoices } from './backup-bundle';
 import { FirebaseExportReader } from './export-collector';
@@ -76,7 +77,7 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
             <ul class="mt-3 space-y-3">
               @for (item of plans(); track item.groupId) {
                 <li class="border-t border-amber-200 pt-3">
-                  <strong>{{ groupName(item.groupId) }}</strong> · {{ item.preview.sourceExportedAt }}
+                  <strong>{{ groupName(item.groupId) }}</strong> · {{ exportDate(item.preview.sourceExportedAt) }}
                   <p>{{ t('restoreExpenses') }} : {{ item.preview.expenseCount }} · {{ t('restoreSettlements') }} : {{ item.preview.settlementCount }} · {{ t('restoreReceipts') }} : {{ item.preview.receiptCount }}</p>
                   <p>{{ t('restoreCreate') }} : {{ item.diff.create }} · {{ t('restoreOverwrite') }} : {{ item.diff.replace }} · {{ t('restoreDelete') }} : {{ item.diff.delete }}</p>
                 </li>
@@ -92,7 +93,7 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
         @if (preview(); as plan) {
           <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
             <p class="font-semibold">{{ t('restoreReplace') }}</p>
-            <p class="mt-1 break-all">{{ selectedGroupName() }} · {{ plan.sourceExportedAt }}</p>
+            <p class="mt-1 break-all">{{ selectedGroupName() }} · {{ exportDate(plan.sourceExportedAt) }}</p>
             <ul class="mt-2 list-inside list-disc">
               <li>{{ t('restoreExpenses') }} : {{ plan.expenseCount }}</li>
               <li>{{ t('restoreSettlements') }} : {{ plan.settlementCount }}</li>
@@ -144,6 +145,7 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
 export class RestorePanel implements OnChanges, OnDestroy {
   @ViewChild('restoreFileInput') private fileInput?: ElementRef<HTMLInputElement>;
   readonly t = t;
+  exportDate(value: string): string { return formatBrowserDateTime(value, BrowserDateTimeFormat.DateTime, locale()) || value; }
   @Input({ required: true }) groups: Group[] = [];
   @Input({ required: true }) user?: User;
   @Input({ required: true }) firebaseApp?: FirebaseApp;

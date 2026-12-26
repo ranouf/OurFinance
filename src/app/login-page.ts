@@ -31,7 +31,7 @@ import { t } from './shared/utils/i18n';
           </section>
         } @else {
         <h1 class="text-2xl font-black leading-tight sm:text-3xl">@if (app.mode() === 'login') { <span class="lg:hidden">{{ t('welcomeMobile') }}</span><span class="hidden lg:inline">{{ app.heading() }}</span> } @else { {{ app.heading() }} }</h1>
-        <p class="mt-1 text-sm text-pop-muted">{{ t('loginIntro') }}</p>
+        <p class="mt-1 text-sm text-pop-muted">{{ t(app.mode() === 'register' ? 'registerIntro' : app.mode() === 'reset' ? 'resetIntro' : 'loginIntro') }}</p>
         @if (app.pendingInvite()) {
           <aside class="mt-4 rounded-xl bg-pop-lavender p-3 text-sm" role="status"><strong>{{ app.qrText().received }}</strong> {{ app.qrText().signIn }}
             <app-ui-button variant="ghost" class="ml-2" type="button" (click)="app.declineInvite()"><span class="underline">{{ app.qrText().decline }}</span></app-ui-button>
@@ -49,7 +49,7 @@ import { t } from './shared/utils/i18n';
           <app-ui-button variant="ghost" class="mt-5" type="button" (click)="app.logout()"><span class="underline">{{ t('logout') }}</span></app-ui-button>
         } @else {
           @if (app.mode() !== 'login') {
-            <div class="mt-4 flex gap-2 text-sm"><app-ui-button variant="ghost" type="button" (click)="app.mode.set('login')"><span class="underline">{{ t('connection') }}</span></app-ui-button></div>
+            <div class="mt-4 flex gap-2 text-sm"><app-ui-button variant="ghost" type="button" (click)="showMode('login')"><span class="underline">{{ t('connection') }}</span></app-ui-button></div>
           }
           <form class="mt-5 space-y-4" novalidate (ngSubmit)="submit()">
             <div><label class="block text-sm font-bold" for="login-email">{{ t('email') }}</label><span class="relative mt-1 block"><svg lucideIcon="mail" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-pop-primary-dark" [size]="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"></svg><input appUiControl #emailInput id="login-email" class="!pl-10" type="email" name="email" autocomplete="email" [(ngModel)]="app.email" [attr.aria-invalid]="emailInvalid()" [attr.aria-describedby]="emailInvalid() ? 'login-email-error' : app.message() ? 'login-auth-message' : null" required /></span>@if (emailInvalid()) { <p id="login-email-error" role="alert" class="mt-1 text-xs font-bold text-rose-700">{{ t('emailInvalid') }}</p> }</div>
@@ -63,13 +63,13 @@ import { t } from './shared/utils/i18n';
                 @if (passwordInvalid()) { <p id="login-password-error" role="alert" class="mt-1 text-xs font-bold text-rose-700">{{ t('passwordRequired') }}</p> }
               </div>
             }
-            @if (app.mode() === 'login') { <app-ui-button variant="ghost" class="flex w-full justify-end" size="sm" type="button" (click)="app.mode.set('reset')">{{ t('forgotten') }}</app-ui-button> }
+            @if (app.mode() === 'login') { <app-ui-button variant="ghost" class="flex w-full justify-end" size="sm" type="button" (click)="showMode('reset')">{{ t('forgotten') }}</app-ui-button> }
             <app-ui-button variant="coral" size="lg" [block]="true" class="w-full" [disabled]="app.busy() || !app.online()" type="submit">{{ app.mode() === 'register' ? t('register') : app.mode() === 'reset' ? t('resetSend') : t('login') }}</app-ui-button>
           </form>
           @if (app.mode() === 'login') {
             <div class="my-3 flex items-center gap-3 text-xs text-pop-muted"><span class="h-px flex-1 bg-pop-border"></span>{{ t('or') }}<span class="h-px flex-1 bg-pop-border"></span></div>
             <app-ui-button variant="secondary" size="lg" [block]="true" class="w-full" type="button" [disabled]="app.busy() || !app.online()" (click)="app.google()"><span class="bg-gradient-to-br from-blue-600 via-red-500 to-green-600 bg-clip-text text-xl font-black text-transparent" aria-hidden="true">G</span>{{ t('google') }}</app-ui-button>
-            <p class="mt-4 text-center text-sm text-pop-muted">{{ t('newHere') }} <app-ui-button variant="ghost" type="button" (click)="app.mode.set('register')"><span class="underline">{{ t('signup') }}</span></app-ui-button></p>
+            <p class="mt-4 text-center text-sm text-pop-muted">{{ t('newHere') }} <app-ui-button variant="ghost" type="button" (click)="showMode('register')"><span class="underline">{{ t('signup') }}</span></app-ui-button></p>
           }
         }
         @if (app.message()) { <app-ui-alert [variant]="messageVariant()" id="login-auth-message" class="mt-4 block">{{ app.message() }}</app-ui-alert> }
@@ -86,6 +86,8 @@ export class LoginPage {
   messageVariant(): 'success' | 'error' { return this.app.message() === t('verifySent') || this.app.message() === t('resetSent') ? 'success' : 'error'; }
   @ViewChild('emailInput') emailInput?: ElementRef<HTMLInputElement>;
   @ViewChild('passwordInput') passwordInput?: ElementRef<HTMLInputElement>;
+  /** Change de formulaire sans garder les erreurs du précédent. */
+  showMode(mode: 'login' | 'register' | 'reset'): void { this.submitted.set(false); this.app.message.set(''); this.app.mode.set(mode); }
   emailInvalid(): boolean { return this.submitted() && !this.emailInput?.nativeElement.validity.valid; }
   passwordInvalid(): boolean { return this.submitted() && this.app.mode() !== 'reset' && !this.app.password; }
   async submit(): Promise<void> {
