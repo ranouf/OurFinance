@@ -30,7 +30,7 @@ import { t } from './shared/utils/i18n';
         <h1 class="text-2xl font-black leading-tight sm:text-3xl">@if (app.mode() === 'login') { <span class="lg:hidden">{{ t('welcomeMobile') }}</span><span class="hidden lg:inline">{{ app.heading() }}</span> } @else { {{ app.heading() }} }</h1>
         <p class="mt-1 text-sm text-pop-muted">{{ t('loginIntro') }}</p>
         @if (app.pendingInvite()) {
-          <aside class="mt-4 rounded-xl bg-white p-3 text-sm md:bg-pop-lavender" role="status"><strong>{{ app.qrText().received }}</strong> {{ app.qrText().signIn }}
+          <aside class="mt-4 rounded-xl bg-pop-lavender p-3 text-sm" role="status"><strong>{{ app.qrText().received }}</strong> {{ app.qrText().signIn }}
             <app-ui-button variant="ghost" class="ml-2" type="button" (click)="app.declineInvite()"><span class="underline">{{ app.qrText().decline }}</span></app-ui-button>
           </aside>
         }

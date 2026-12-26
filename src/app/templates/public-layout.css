@@ -1,8 +1,6 @@
-/* Sur téléphone, les pages publiques prennent tout l'écran, sur le même fond que l'app connectée. */
+/* Sur téléphone, les pages publiques prennent tout l'écran, sur fond blanc. */
 @media (max-width: 767px) {
   .public-shell {
-    /* Texte secondaire un peu plus foncé : 4,5:1 au moins sur ce fond. */
-    --color-pop-muted: #685780;
-    background: linear-gradient(115deg, #efe9ff 0%, #ebe3fc 48%, #f4eafa 100%);
+    background: var(--color-pop-surface);
   }
 }

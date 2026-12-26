@@ -195,8 +195,10 @@ test('PUB · connexion et invitation prennent tout l’écran sur téléphone et
       }
       return count;
     });
-    if (phone) expect(frames, route).toBe(0);
-    else expect(frames, route).toBeGreaterThan(0);
+    if (phone) {
+      expect(frames, route).toBe(0);
+      expect(await page.locator('.public-shell').evaluate(element => getComputedStyle(element).backgroundColor), route).toBe('rgb(255, 255, 255)');
+    } else expect(frames, route).toBeGreaterThan(0);
 
     const art = page.locator('app-public-scene .scene-art');
     if (!phone && !split) { await expect(art, route).toBeHidden(); continue; }
