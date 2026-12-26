@@ -59,7 +59,7 @@ jobs:
           TARGET_SHA: ${{ inputs.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$TARGET_SHA"
-          git merge-base --is-ancestor 04d521960fc37e63266f72500ef0cc4fb0cd7393 HEAD
+          git merge-base --is-ancestor 60408706fc8e922e7f084150d388efad2698a37f HEAD
           test -f firestore.rules
           test -f firestore.indexes.json
           jq -e '.indexes | type == "array"' firestore.indexes.json >/dev/null
