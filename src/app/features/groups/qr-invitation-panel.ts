@@ -17,7 +17,7 @@ import { qrInvitationText } from './qr-invitation-text';
   selector: 'app-qr-invitation-panel',
   imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, FormsModule, InviteQrCode],
   template: `
-    <section [class]="dialogContent || autoCreate ? 'mt-3' : 'mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-sm sm:p-7'" [attr.aria-label]="text().heading">
+    <section [class]="dialogContent || autoCreate ? 'mt-3' : 'mt-6 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card sm:p-7'" [attr.aria-label]="text().heading">
       @if (!dialogContent && !autoCreate) { <h2 class="text-xl font-extrabold text-pop-text">{{ text().heading }}</h2> }
       <p class="mt-2 text-sm text-pop-muted">{{ dialogContent ? text().compactIntro : text().intro }}</p>
       @if (ownedGroups().length) {

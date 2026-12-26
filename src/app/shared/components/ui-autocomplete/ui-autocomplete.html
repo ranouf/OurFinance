@@ -61,7 +61,7 @@
                                                                                                                                                  [compact]="true"
                                                                                                                                                  [variant]="section.kind === 'expenses' ? 'expense' : section.kind === 'groups' ? 'group' : 'participant'"
                                                                                                                                                  [chevron]="true" /></button></li> }
-          </ul><div class="flex justify-end px-4 pb-1"><button appUiMoreLink
+          </ul><div class="flex justify-end px-4 py-2"><button appUiMoreLink
                                                                type="button"
                                                                (click)="moreRequested.emit(section.kind); open.set(false)">{{ moreLabel }} →</button></div> }
         </details>
