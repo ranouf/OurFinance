@@ -1,9 +1,10 @@
 import { test, expect, login } from './fixtures.mjs';
 import { selectHeaderGroup } from './header-picker.mjs';
-import { account, document, firestoreHost, ownedGroup, signIn } from './fiction.mjs';
+import { account, document, expense, firestoreHost, ownedGroup, signIn } from './fiction.mjs';
 
 const width = page => page.viewportSize()?.width ?? 0;
 const fictionalToken = 'b'.repeat(43);
+
 test('D1 · le lien d’une dépense absente l’explique', async ({ page }) => {
   await login(page);
   await page.goto('/expenses?group=famille&expense=inconnue');
@@ -44,11 +45,16 @@ test('D3 · le payeur se corrige aussi sur téléphone', async ({ page }) => {
 });
 
 test('D3 · un reçu refusé ne fait pas croire que la dépense est perdue', async ({ page }) => {
-  await login(page);
+  // Dépense à part : d'autres tests ajoutent des reçus à celle de Famille recette.
+  const { address, localId } = await account('recu-refuse');
+  const groupId = await ownedGroup(localId, 'Groupe reçu refusé');
+  await expense(groupId, 'achat', localId, 'Achat fictif');
+  await signIn(page, address);
+  await expect(page.locator('#header-group')).toContainText('Groupe reçu refusé');
   let changes = 0;
-  await page.route('https://worker.invalid/groups/famille/expenses/repas', route => { changes++; return route.fulfill({ status: 204 }); });
+  await page.route(`https://worker.invalid/groups/${groupId}/expenses/achat`, route => { changes++; return route.fulfill({ status: 204 }); });
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-achat summary').click();
   const form = page.locator('app-expense-form');
   await form.getByRole('button', { name: 'Ajouter un reçu' }).click();
   await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = 40; window.ticket = canvas.toDataURL('image/png').split(',')[1]; });

@@ -38,3 +38,9 @@ export async function signIn(page, address) {
   await page.locator('#login-password').fill(password);
   await page.locator('form button[type=submit]').click();
 }
+
+export async function expense(groupId, id, userId, description, extra = {}) {
+  await document(`groups/${groupId}/expenses/${id}`, { createdBy: userId, date: '2026-11-19', description, currency: 'CAD', amountMinor: 1000,
+    categoryId: 'restaurant', splitSnapshotJson: JSON.stringify({ kind: 'equal', users: [userId] }),
+    payments: [{ userId, amountMinor: 1000 }], allocations: [{ userId, amountMinor: 1000 }], ...extra });
+}

@@ -29,7 +29,7 @@ import { unnamedMemberLabel } from './shared/utils/unnamed-member';
   template: `
     @if (isComponentsGallery()) { <router-outlet /> }
     @else { <div class="min-h-screen bg-pop-background text-pop-text">
-      @if (!online()) { <p class="mx-auto max-w-6xl rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">{{ t('offline') }}</p> }
+      @if (!online()) { <p class="mx-auto max-w-6xl rounded-xl bg-amber-50 p-3 text-sm text-amber-900" [class.lg:ml-56]="!!auth?.user()" role="status">{{ t('offline') }}</p> }
       @if (state() === 'loading') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('loadingConfig') }}</p> }
       @else if (state() === 'unconfigured') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('missingConfig') }}</p> }
       @else if (!auth?.ready() || authRedirect()) {

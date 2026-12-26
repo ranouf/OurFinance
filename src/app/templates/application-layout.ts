@@ -78,12 +78,12 @@ export class ApplicationLayout implements OnDestroy {
   private searchTimer?: ReturnType<typeof setTimeout>;
   private searchRequest = 0;
   @ViewChild(UiAutocomplete) private autocomplete?: UiAutocomplete;
+  /** Groupe affiché quand le texte a été tapé ; vide sans recherche. */
   private searchedGroupId = '';
   /** Une recherche appartient à son groupe : elle repart de zéro quand il change. */
   private readonly groupSearchEffect = effect(() => {
     const groupId = this.app.selectedGroupId();
     if (this.searchedGroupId && groupId !== this.searchedGroupId) untracked(() => { this.autocomplete?.clear(); this.suggestExpenses(''); });
-    this.searchedGroupId = groupId;
   });
   private memberCacheUser = '';
   private readonly memberCache = new Map<string, { profiles: readonly SharedMemberProfile[]; retryAt: number }>();
@@ -110,6 +110,7 @@ export class ApplicationLayout implements OnDestroy {
     clearTimeout(this.searchTimer);
     const request = ++this.searchRequest;
     this.searchQuery = query;
+    this.searchedGroupId = query ? this.selectedGroupId : '';
     this.searchOptions.set([]);
     this.participantOptions.set([]);
     this.searchBusy.set(!!query);

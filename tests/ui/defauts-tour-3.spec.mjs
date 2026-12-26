@@ -1,15 +1,9 @@
 import { test, expect, login } from './fixtures.mjs';
-import { account, document, firestoreHost, ownedGroup, signIn } from './fiction.mjs';
+import { account, document, expense, firestoreHost, ownedGroup, signIn } from './fiction.mjs';
 import { selectHeaderGroup } from './header-picker.mjs';
 
 const width = page => page.viewportSize()?.width ?? 0;
 const firestore = url => url.host === firestoreHost();
-
-async function expense(groupId, id, userId, description, extra = {}) {
-  await document(`groups/${groupId}/expenses/${id}`, { createdBy: userId, date: '2026-11-19', description, currency: 'CAD', amountMinor: 1000,
-    categoryId: 'restaurant', splitSnapshotJson: JSON.stringify({ kind: 'equal', users: [userId] }),
-    payments: [{ userId, amountMinor: 1000 }], allocations: [{ userId, amountMinor: 1000 }], ...extra });
-}
 
 test('P1 · un profil illisible ne propose pas d’écraser les préférences', async ({ page }) => {
   await login(page);
@@ -229,4 +223,32 @@ test('B2 · une dette envers une personne partie explique le blocage', async ({ 
   await page.goto('/balances');
   await page.locator('app-balance-summary').getByRole('button').filter({ hasText: /10,00/ }).first().click();
   await expect(page.getByText(/Cette personne a quitté le groupe/)).toBeVisible();
+});
+
+test('D1 · une recherche tapée juste après un changement de groupe est gardée', async ({ page }) => {
+  test.skip(width(page) < 640, 'Recherche par la barre du haut');
+  await login(page);
+  await page.locator('#header-group').click();
+  // Dans la même tâche : la saisie arrive avant que la page ait réagi au nouveau groupe.
+  await page.locator('#header-group-listbox').getByRole('option', { name: 'Voyage recette' }).evaluate(option => {
+    option.click();
+    const input = document.querySelector('#global-expense-search');
+    input.value = 'Hôtel';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('#header-group')).toContainText('Voyage recette');
+  await expect(page.locator('#global-expense-search')).toHaveValue('Hôtel');
+  await selectHeaderGroup(page, 'famille');
+  await expect(page.locator('#global-expense-search')).toHaveValue('');
+});
+
+test('A3 · le message hors ligne n’est pas caché par le menu', async ({ page }) => {
+  await login(page);
+  await page.context().setOffline(true);
+  const banner = page.getByText(/^Hors ligne/);
+  await expect(banner).toBeVisible();
+  const box = await banner.boundingBox();
+  const sidebar = await page.locator('.pop-sidebar').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(sidebar ? sidebar.x + sidebar.width : 0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width(page));
 });
