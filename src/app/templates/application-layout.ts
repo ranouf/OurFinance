@@ -66,6 +66,8 @@ export class ApplicationLayout implements OnDestroy {
   @ViewChild('groupPicker') groupPicker?: DropdownComponent;
   readonly t = t;
   readonly accountText = accountText;
+  readonly accountSections = ['profile', 'preferences', 'security', 'data'] as const;
+  get accountSection(): string { return this.app.accountSection(); }
   readonly searchOptions = signal<readonly UiAutocompleteOption[]>([]);
   readonly participantOptions = signal<readonly UiAutocompleteOption[]>([]);
   readonly searchBusy = signal(false);
@@ -159,8 +161,14 @@ export class ApplicationLayout implements OnDestroy {
     if (quickMenu && !quickMenu.contains(event.target as Node)) quickMenu.open = false;
   }
   @HostListener('document:keydown.escape') closeMenuOnEscape(): void {
-    if (this.profileMenu?.nativeElement) this.profileMenu.nativeElement.open = false;
+    if (this.profileMenu?.nativeElement?.open) this.closeProfileMenu();
     if (this.quickMenu?.nativeElement?.open) { this.quickMenu.nativeElement.open = false; this.quickMenu.nativeElement.querySelector('summary')?.focus(); }
+  }
+  closeProfileMenu(): void {
+    const menu = this.profileMenu?.nativeElement;
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
   }
   closeQuickMenu(): void { if (this.quickMenu?.nativeElement) this.quickMenu.nativeElement.open = false; }
 }

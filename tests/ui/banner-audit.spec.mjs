@@ -24,7 +24,8 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
   const measurements = [];
   for (const [route, label] of pages) {
     await page.goto(`/${route}`);
-    await expect(page).toHaveURL(new RegExp(`/${route}$`));
+    // Sur mobile, /account ouvre directement Profil.
+    await expect(page).toHaveURL(new RegExp(`/${route === 'account' && testInfo.project.name === 'mobile' ? 'account/profile' : route}$`));
     await expect(page.locator('main').first()).toBeVisible();
     const isAccount = route.startsWith('account');
     if (isAccount) {

@@ -71,7 +71,13 @@ export class App implements OnInit, OnDestroy {
   readonly isDashboardRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/dashboard'; });
   readonly isGroupsRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/groups'; });
   readonly isBalancesRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/balances'; });
-  readonly isAccountRoute = computed(() => { this.routeEvent(); return /^\/account(\/|$)/.test(this.router.url.split(/[?#]/)[0]); });
+  /** Section ouverte dans Mon compte (`/account` affiche Profil), ou texte vide ailleurs. */
+  readonly accountSection = computed(() => {
+    this.routeEvent();
+    const match = /^\/account(?:\/([^/]*))?$/.exec(this.router.url.split(/[?#]/)[0]);
+    return match ? match[1] || 'profile' : '';
+  });
+  readonly isAccountRoute = computed(() => !!this.accountSection());
   readonly qrText = computed(() => qrInvitationText[language()]);
   readonly authRedirect = computed(() => {
     if (!this.routeEvent()) return null;

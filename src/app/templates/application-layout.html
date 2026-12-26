@@ -79,11 +79,16 @@
                   <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-pop-coral font-black text-white"
                         aria-hidden="true">{{ userInitial }}</span>
                 </summary>
-                <div class="absolute right-0 top-full z-50 mt-2 min-w-44 max-[195px]:min-w-0 max-[195px]:w-[calc(100vw-2rem)] rounded-2xl border border-pop-border bg-white p-2 shadow-xl">
-                  <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
-                     routerLink="/account/profile">{{ t('navAccount') }}</a>
-                  <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
-                     routerLink="/account/preferences">{{ t('preferences') }}</a>
+                <div class="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] min-w-44 overflow-y-auto max-[195px]:min-w-0 max-[195px]:w-[calc(100vw-2rem)] rounded-2xl border border-pop-border bg-white p-2 shadow-xl">
+                  @for (section of accountSections; track section) {
+                    <a class="flex min-h-11 items-center rounded-xl px-3 text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
+                       [class.md:hidden]="section === 'security' || section === 'data'"
+                       [class.max-md:bg-pop-lavender]="accountSection === section"
+                       [class.max-md:text-pop-primary-dark]="accountSection === section"
+                       [routerLink]="['/account', section]"
+                       [attr.aria-current]="accountSection === section ? 'page' : null"
+                       (click)="closeProfileMenu()">{{ accountText(section) }}</a>
+                  }
                   <button class="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-bold hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                           type="button"
                           (click)="logoutDialog.open()">{{ t('logout') }}</button>
