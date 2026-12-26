@@ -37,12 +37,18 @@
                                                       [explicitMessage]="displayMessage(message())" /> }
           </label>
           <label class="block text-sm font-bold">{{ text('date') }}
-            <input appUiControl
+            <input #dateInput
+                   appUiControl
                    class="mt-2 w-full"
                    type="date"
                    name="settlementDate"
                    [(ngModel)]="date"
+                   (ngModelChange)="dateError.set(false)"
+                   [attr.aria-invalid]="dateError() ? 'true' : null"
+                   [attr.aria-describedby]="dateError() ? 'settlement-date-error' : null"
                    required />
+            @if (dateError()) { <app-control-errors errorId="settlement-date-error"
+                                                    [explicitMessage]="text('dateInvalid')" /> }
           </label>
           @if (recipientId && previewAmount()) {
             <div class="rounded-2xl border border-pop-border bg-pop-lavender p-4 text-sm"

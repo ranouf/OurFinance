@@ -23,6 +23,7 @@ import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-ser
 import { formatMinor, formatMinorExact, minorDigits } from '../../shared/utils/currency';
 import { type CustomCategory, categories } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
+import { isCalendarDate } from '../../shared/utils/calendar-date';
 import { language, locale, t } from '../../shared/utils/i18n';
 import { localDateIso } from '../../shared/components/ui-period-range/ui-period-range-model';
 import { type ExpenseDraft, parseMinor, prepareExpense } from './expense-draft';
@@ -404,11 +405,6 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       try { parseMinor(row.value, this.draft.currency); return false; } catch { return true; }
     });
   }
-  private validDate(value: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-  }
   async save(): Promise<void> {
     if (!this.service || !this.user || !this.selectedGroupId || this.busy()) return;
     this.preview(); if (!this.previewRows().length) return;
@@ -417,7 +413,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       queueMicrotask(() => this.descriptionInput?.nativeElement.focus());
       return;
     }
-    if (!this.validDate(this.draft.date)) {
+    if (!isCalendarDate(this.draft.date)) {
       this.dateError.set(true);
       queueMicrotask(() => this.dateInput?.nativeElement.focus());
       return;

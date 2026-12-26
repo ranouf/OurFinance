@@ -237,6 +237,36 @@ test('B3 · une personne débitrice voit le restant et ne peut enregistrer plus 
   await expect(form.getByText('Le montant dépasse le remboursement conseillé.')).toBeVisible();
 });
 
+test('B3 · un remboursement sans date explique le refus et n’envoie rien', async ({ page }, testInfo) => {
+  await login(page, 'alex@example.invalid');
+  const requests = [];
+  await page.route('https://worker.invalid/groups/famille/settlements', async route => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ status: 201, json: { settlementId: body.idempotencyKey } });
+  });
+  await page.goto(testInfo.project.name === 'desktop' ? '/balances' : '/balances?view=form');
+  const form = page.locator('app-settlement-form');
+  await form.locator('#settlement-recipient').click();
+  await expect(form.getByRole('option')).toHaveCount(2);
+  await form.getByRole('option').last().click();
+  await form.locator('[name=settlementAmount]').fill('2,50');
+  const date = form.locator('[name=settlementDate]');
+  await date.fill('');
+  await form.locator('button[type=submit]').click();
+  await expect(date).toHaveAttribute('aria-invalid', 'true');
+  await expect(date).toHaveAttribute('aria-describedby', 'settlement-date-error');
+  await expect(form.getByText('Choisissez une date valide.')).toBeVisible();
+  await expect(date).toBeFocused();
+  await expect(form.locator('[name=settlementAmount]')).toHaveValue('2,50');
+  expect(requests).toEqual([]);
+  await date.fill('2026-11-20');
+  await expect(form.getByText('Choisissez une date valide.')).toHaveCount(0);
+  await form.locator('button[type=submit]').click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toMatchObject({ date: '2026-11-20', amountMinor: 250 });
+});
+
 test('B4 · un remboursement partiel actualise les soldes, le dashboard et l’historique', async ({ page }, testInfo) => {
   const groupId = `repayment-${crypto.randomUUID()}`;
   const id = `ui-repayment-${crypto.randomUUID()}`;
