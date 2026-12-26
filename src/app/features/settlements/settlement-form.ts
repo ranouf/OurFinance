@@ -13,6 +13,7 @@ import { ExpenseService } from '../../core/firebase/expense-service';
 import { BalanceService } from '../../core/firebase/balance-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { type SettlementRequest, SettlementService } from '../../core/firebase/settlement-service';
+import { isCalendarDate } from '../../shared/utils/calendar-date';
 import { t } from '../../shared/utils/i18n';
 import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 import { formatMinorExact } from '../../shared/utils/currency';
@@ -30,6 +31,7 @@ import { repaymentInputAmount } from '../balances/repayment-prefill';
 })
 export class SettlementForm implements OnChanges {
   @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('dateInput') private dateInput?: ElementRef<HTMLInputElement>;
   recipientOptions(): DropdownOption[] { return [{ value: '', label: this.text('chooseMember') }, ...this.recipients().map(member => ({ value: member.userId, label: this.memberLabel(member.userId) }))]; }
   @Output() readonly saved = new EventEmitter<void>();
   @Output() readonly closeRequested = new EventEmitter<void>();
@@ -48,6 +50,7 @@ export class SettlementForm implements OnChanges {
   readonly busy = signal(false);
   readonly message = signal('');
   readonly amountError = signal(false);
+  readonly dateError = signal(false);
   readonly messageVariant = signal<'error' | 'success'>('error');
   readonly text = settlementText;
   readonly t = t;
@@ -117,7 +120,7 @@ export class SettlementForm implements OnChanges {
     const context = `${groupId}:${this.user?.uid ?? ''}`;
     if (context !== this.loadedContext) {
       this.loadedContext = context;
-      this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false);
+      this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false); this.dateError.set(false);
       this.pendingKey = undefined; this.pendingBody = undefined;
     }
     const group = this.groups.find(item => item.id === groupId);
@@ -140,7 +143,7 @@ export class SettlementForm implements OnChanges {
   async save(): Promise<void> {
     if (!this.settlementService || !this.user || !this.selectedGroupId || this.busy()) return;
     this.messageVariant.set('error');
-    this.amountError.set(false);
+    this.amountError.set(false); this.dateError.set(false);
     if (!this.recipients().some(member => member.userId === this.recipientId)) { this.message.set('Choisissez un membre actif.'); return; }
     let amountMinor: number;
     try { amountMinor = parseMinor(this.amount, this.currency); }
@@ -148,6 +151,7 @@ export class SettlementForm implements OnChanges {
     if (amountMinor <= 0) { this.rejectAmount('Montant positif requis.'); return; }
     const suggested = this.suggested().find(row => row.toUserId === this.recipientId)?.amountMinor;
     if (suggested !== undefined && BigInt(amountMinor) > suggested) { this.rejectAmount('Le montant dépasse le remboursement conseillé.'); return; }
+    if (!isCalendarDate(this.date)) { this.message.set(''); this.dateError.set(true); this.dateInput?.nativeElement.focus(); return; }
     const content = { date: this.date, currency: this.currency, amountMinor, fromUserId: this.user.uid, toUserId: this.recipientId };
     const serialized = JSON.stringify(content);
     if (serialized !== this.pendingBody) this.pendingKey = undefined;
