@@ -226,3 +226,32 @@ test('PUB · connexion et invitation suivent sur téléphone le gabarit de l’a
     expect(card, route).toMatchObject({ left: 16, radius: '24px', background: 'rgb(255, 255, 255)' });
   }
 });
+
+test('I1 · refuser une invitation est un bouton distinct, sous les deux autres choix', async ({ page }) => {
+  await page.route('https://worker.invalid/qr-invitations/preview', route => route.fulfill({
+    json: { groupName: 'Groupe invité', currency: 'CAD', expiresAt: '2030-01-01T00:00:00Z' },
+  }));
+  const check = async names => {
+    const boxes = [];
+    const fills = [];
+    for (const name of names) {
+      const button = page.locator('main').getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      boxes.push(await button.boundingBox());
+      fills.push(await button.evaluate(element => getComputedStyle(element).backgroundColor));
+    }
+    expect(new Set(fills).size).toBe(3);
+    for (let i = 1; i < 3; i++) {
+      expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y + boxes[i - 1].height);
+      expect(Math.abs(boxes[i].width - boxes[0].width)).toBeLessThan(1);
+      expect(Math.abs(boxes[i].height - boxes[0].height)).toBeLessThan(1);
+    }
+  };
+  await page.goto(`/join#invite=${fictionalToken}`);
+  await check(['Se connecter', 'Créer un compte', 'Pas maintenant']);
+  // L'invitation en attente ramènerait à /join après la connexion.
+  await page.evaluate(() => sessionStorage.clear());
+  await login(page);
+  await page.goto(`/join#invite=${fictionalToken}`);
+  await check(['Rejoindre le groupe', 'Changer de compte', 'Pas maintenant']);
+});

@@ -7,6 +7,7 @@ export const uiButtonVariants = [
   'secondary',
   'outline',
   'ghost',
+  'soft',
   'danger',
 ] as const;
 export type UiButtonVariant = (typeof uiButtonVariants)[number];

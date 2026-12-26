@@ -133,7 +133,7 @@ Ne pas inventer dix nouveaux violets arbitraires à chaque composant. Le **corai
 
 | Composant | Variants et états | Aspect exact attendu |
 |---|---|---|
-| `UiButton` | `primary`, `coral`, `secondary`, `outline`, `ghost`, `danger` ; `sm/md/lg` ; normal, hover, focus, disabled, loading | Boutons **compacts**, alignés sur une ligne, arrondi 8–10 ; primary violet plein, CTA corail plein **texte foncé**, secondary lavande, outline blanc + trait fin, ghost sans bordure, danger rose pâle + texte rouge |
+| `UiButton` | `primary`, `coral`, `secondary`, `outline`, `ghost`, `soft`, `danger` ; `sm/md/lg` ; normal, hover, focus, disabled, loading | Boutons **compacts**, alignés sur une ligne, arrondi 8–10 ; primary violet plein, CTA corail plein **texte foncé**, secondary lavande, outline blanc + trait fin, ghost sans bordure, soft lavande plein sans bordure (refuser ou remettre à plus tard, sous un bouton secondary), danger rose pâle + texte rouge |
 | `UiQuickAction` / `UiQuickActionGroup` | `coral`, `lavender`, `lavender-strong` ; compact/default ; hover, focus, disabled, loading | **Trois boutons d’action rapide spécifiques au Dashboard**, avec icône, texte sur deux lignes et ombre douce ; voir la capture exacte ci-dessous. Ne pas les réduire à trois `UiButton` ordinaires. |
 | `UiAlert` | `info`/`success`/`warning`/`danger` (noms Bootstrap) ; fermable ou non ; action facultative | **Bandes horizontales pastel**, hauteur contrôlée, icône gauche, message au centre, fermeture à droite ; pas des boîtes massives à grosse bordure |
 | `UiBadge` | nouveau, actif, en attente, urgent ; neutre | Pastille couleur pastel, texte en gras foncé, arrondi très ample |
