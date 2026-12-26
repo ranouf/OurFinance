@@ -22,15 +22,15 @@ import { qrInvitationText } from './qr-invitation-text';
           @if (user.email) { <div class="flex justify-between gap-3 py-3"><dt>{{ text().joinAs }}</dt><dd class="break-all text-right font-bold">{{ user.email }}</dd></div> }
           <div class="flex justify-between gap-3 py-3"><dt>{{ text().expires }}</dt><dd class="text-right font-bold">{{ formatDate(group.expiresAt) }}</dd></div>
         </dl>
-        <div class="mt-5 flex flex-wrap gap-3">
-          <app-ui-button variant="primary" [mobileBlock]="true" type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button>
-          <app-ui-button variant="secondary" [mobileBlock]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button>
-        </div>
       } @else if (!busy()) {
         <app-ui-alert variant="error" class="mt-4 block">{{ text()[errorKey()] }}</app-ui-alert>
-        @if (!unusable()) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="load()">{{ text().retry }}</app-ui-button> }
       }
-      <app-ui-button variant="ghost" class="mt-5" type="button" [disabled]="accepting()" (click)="changeAccount.emit()"><span class="underline">{{ text().changeAccount }}</span></app-ui-button>
+      <div class="mt-5 grid gap-3">
+        @if (preview()) { <app-ui-button variant="primary" [block]="true" type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button> }
+        @else if (!busy() && !unusable()) { <app-ui-button variant="outline" [block]="true" type="button" (click)="load()">{{ text().retry }}</app-ui-button> }
+        <app-ui-button variant="secondary" [block]="true" type="button" [disabled]="accepting()" (click)="changeAccount.emit()">{{ text().changeAccount }}</app-ui-button>
+        @if (preview()) { <app-ui-button variant="soft" [block]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button> }
+      </div>
       @if (message()) { <app-ui-alert [variant]="messageKey() === 'done' ? 'success' : 'info'" class="mt-3 block">{{ message() }}</app-ui-alert> }
     </section>
   `,
