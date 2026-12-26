@@ -10,28 +10,28 @@ import { qrInvitationText } from './qr-invitation-text';
 @Component({
   selector: 'app-invite-acceptance-card', imports: [LucideDynamicIcon, UiButton, UiAlert],
   template: `
-    <section class="rounded-3xl border border-pop-border bg-white p-6 shadow-sm sm:p-8" [attr.aria-label]="text().received">
-      <span class="flex size-14 items-center justify-center rounded-2xl bg-pop-lavender text-pop-primary-dark" aria-hidden="true"><svg lucideIcon="mail" [size]="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span>
-      <p class="mt-4 font-extrabold text-pop-primary">{{ text().received }}</p>
-      @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ text().loading }}</app-ui-alert> }
+    <section class="md:rounded-3xl md:border md:border-pop-border md:bg-white md:p-8 md:shadow-sm" [attr.aria-label]="text().received">
+      <span class="hidden size-14 items-center justify-center rounded-2xl bg-pop-lavender text-pop-primary-dark md:flex" aria-hidden="true"><svg lucideIcon="mail" [size]="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span>
+      <p class="font-extrabold text-pop-primary-dark md:mt-4 md:text-pop-primary">{{ text().received }}</p>
+      @if (busy()) { <app-ui-alert variant="info" class="mt-4 block">{{ text().loading }}</app-ui-alert> }
       @if (preview(); as group) {
         <h2 class="mt-4 break-words text-3xl font-black text-pop-text">{{ group.groupName }}</h2>
         <p class="mt-2 text-sm text-pop-muted">{{ text().singleUse }}</p>
-        <dl class="mt-5 divide-y divide-pop-border rounded-2xl border border-pop-border px-4 text-sm">
+        <dl class="mt-5 divide-y divide-pop-border rounded-2xl border border-pop-border bg-white px-4 text-sm">
           <div class="flex justify-between gap-3 py-3"><dt>{{ text().currency }}</dt><dd class="text-right font-bold">{{ group.currency }}</dd></div>
           @if (user.email) { <div class="flex justify-between gap-3 py-3"><dt>{{ text().joinAs }}</dt><dd class="break-all text-right font-bold">{{ user.email }}</dd></div> }
           <div class="flex justify-between gap-3 py-3"><dt>{{ text().expires }}</dt><dd class="text-right font-bold">{{ formatDate(group.expiresAt) }}</dd></div>
         </dl>
         <div class="mt-5 flex flex-wrap gap-3">
-          <app-ui-button variant="primary"  type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button>
-          <app-ui-button variant="secondary"  type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button>
+          <app-ui-button variant="primary" [mobileBlock]="true" type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button>
+          <app-ui-button variant="secondary" [mobileBlock]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button>
         </div>
       } @else if (!busy()) {
-        <app-ui-alert variant="error" class="mt-4">{{ text()[errorKey()] }}</app-ui-alert>
+        <app-ui-alert variant="error" class="mt-4 block">{{ text()[errorKey()] }}</app-ui-alert>
         @if (!unusable()) { <app-ui-button variant="outline" class="mt-3" type="button" (click)="load()">{{ text().retry }}</app-ui-button> }
       }
       <app-ui-button variant="ghost" class="mt-5" type="button" [disabled]="accepting()" (click)="changeAccount.emit()"><span class="underline">{{ text().changeAccount }}</span></app-ui-button>
-      @if (message()) { <app-ui-alert [variant]="messageKey() === 'done' ? 'success' : 'info'" class="mt-3">{{ message() }}</app-ui-alert> }
+      @if (message()) { <app-ui-alert [variant]="messageKey() === 'done' ? 'success' : 'info'" class="mt-3 block">{{ message() }}</app-ui-alert> }
     </section>
   `,
 })

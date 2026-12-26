@@ -7,5 +7,6 @@ import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
   imports: [RouterOutlet],
   providers: [provideOurFinanceIcons()],
   templateUrl: './public-layout.html',
+  styleUrl: './public-layout.css',
 })
 export class PublicLayout {}
