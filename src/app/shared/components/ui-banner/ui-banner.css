@@ -140,9 +140,13 @@
   }
 }
 @media (max-width: 767px) {
-  /* Même place réservée au-dessus et au-dessous, quel que soit l'objet qui dépasse. */
+  /*
+   * 20 px entre le bandeau et ses voisins, comme entre les cartes (mt-5, gap-5) : 4 px viennent de
+   * l'en-tête au-dessus, 20 px du contenu au-dessous. Au-delà de 400 px de large, l'écart suit la
+   * taille de l'objet qui dépasse (4 % de la largeur) pour qu'il ne recouvre aucun champ.
+   */
   :host(:not(.banner-xl)) {
-    padding-block: 6%;
+    padding-block: max(1rem, 4%) max(0rem, 4% - 1rem);
   }
   :host(:not(.banner-xl)) .banner {
     display: flex;
@@ -198,9 +202,13 @@
   }
 }
 @media (max-width: 1279px) {
-  /* Même place réservée au-dessus et au-dessous, quel que soit l'objet qui dépasse. */
+  /*
+   * 20 px entre le bandeau et ses voisins, comme entre les cartes (mt-5, gap-5) : 4 px viennent de
+   * l'en-tête au-dessus, 20 px du contenu au-dessous. Au-delà de 400 px de large, l'écart suit la
+   * taille de l'objet qui dépasse (4 % de la largeur) pour qu'il ne recouvre aucun champ.
+   */
   :host(.banner-xl) {
-    padding-block: 6%;
+    padding-block: max(1rem, 4%) max(0rem, 4% - 1rem);
   }
   :host(.banner-xl) .banner {
     display: flex;
@@ -253,5 +261,11 @@
     background: transparent;
     box-shadow: none;
     color: white;
+  }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  /* Le gabarit ajoute 8 px au-dessus du contenu à partir de 640 px. */
+  :host(.banner-xl) {
+    padding-top: max(0.5rem, 4% - 0.5rem);
   }
 }
