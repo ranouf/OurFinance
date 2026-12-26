@@ -1,0 +1,6 @@
+/* Sur téléphone, les pages publiques reprennent le fond lilas de l'app connectée. */
+@media (max-width: 767px) {
+  .public-shell {
+    background: linear-gradient(115deg, #efe9ff 0%, #ebe3fc 48%, #f4eafa 100%);
+  }
+}

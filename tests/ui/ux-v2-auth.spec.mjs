@@ -21,6 +21,9 @@ test('connexion et récupération gardent des champs accessibles', async ({ page
   await expect(page.getByRole('heading', { name: /Bienvenue/i })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /Adresse courriel/i })).toBeVisible();
   await expect(page.getByLabel('Mot de passe', { exact: true })).toBeVisible();
+  // Le cadre du mot de passe porte l'œil : il garde l'aspect du champ courriel.
+  const look = element => { const style = getComputedStyle(element); return [style.backgroundColor, style.borderTopColor, style.borderTopLeftRadius]; };
+  expect(await page.locator('span:has(> #login-password)').evaluate(look)).toEqual(await page.locator('#login-email').evaluate(look));
   await page.getByRole('button', { name: /Mot de passe oublié/i }).click();
   await expect(page.getByRole('heading', { name: /Réinitialiser le mot de passe/i })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /Adresse courriel/i })).toBeVisible();
@@ -165,4 +168,61 @@ test('une adhésion achevée après l’ouverture d’un autre lien reste annonc
   await acceptRoute.fulfill({ json: { groupId: 'famille' } });
   await expect(page.getByText(/Vous avez rejoint le groupe de l’invitation précédente/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Second groupe' })).toBeVisible();
+});
+
+test('PUB · connexion et invitation suivent sur téléphone le gabarit de l’app : fond lilas, scène, une seule carte blanche', async ({ page }) => {
+  const { width } = page.viewportSize();
+  const phone = width < 768;
+  const states = [
+    { route: '/login', heading: /Bienvenue/i, scene: 'login', split: true },
+    { route: `/join#invite=${fictionalToken}`, heading: /Un groupe vous attend/i, scene: 'invitation', split: true },
+    { route: '/join#invite=bad', heading: /lien d’invitation n’est pas valide/i, scene: 'invitation', split: true },
+    { route: '/join', heading: /Aucune invitation en attente/i, scene: 'invitation', split: false },
+  ];
+  for (const { route, heading, scene, split } of states) {
+    await page.goto('/login');
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto('about:blank');
+    await page.goto(route);
+    const title = page.getByRole('heading', { name: heading });
+    await expect(title, route).toBeVisible();
+    await expect(title, route).not.toContainText('👋');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+
+    // Sur téléphone, un seul ancêtre du titre dessine un cadre : pas de carte dans la carte.
+    const frames = await title.evaluate(element => {
+      let count = 0;
+      for (let node = element; node && !node.matches('.pop-app-shell'); node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.borderTopWidth !== '0px' || /[1-9]\d*px/.test(style.boxShadow)) count++;
+      }
+      return count;
+    });
+    if (phone) {
+      expect(frames, route).toBe(1);
+      expect(await page.locator('.public-shell').evaluate(element => getComputedStyle(element).backgroundImage), route).toContain('linear-gradient');
+    } else expect(frames, route).toBeGreaterThan(0);
+
+    const art = page.locator('app-public-scene .scene-art');
+    if (!phone && !split) { await expect(art, route).toBeHidden(); continue; }
+    await expect(art, route).toBeVisible();
+    await expect.poll(() => art.locator('img').evaluate(image => image.complete && image.naturalWidth > 0 && image.currentSrc), route)
+      .toContain(`/illustrations/${scene}-`);
+    const overhang = page.locator('app-public-scene .scene-overhang');
+    if (!phone) { await expect(overhang, route).toBeHidden(); continue; }
+    const box = await art.boundingBox();
+    const layer = await overhang.boundingBox();
+    expect(Math.round(box.x), route).toBe(16);
+    expect(Math.round(box.width), route).toBe(width - 32);
+    expect(await art.evaluate(element => getComputedStyle(element).borderTopLeftRadius), route).toBe('24px');
+    expect((box.y - layer.y) / box.height, route).toBeCloseTo(110 / 814, 2);
+    // La carte blanche commence 20 px sous la scène, comme sous les bandeaux des pages connectées.
+    const card = await title.evaluate(element => {
+      let node = element;
+      while (getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement;
+      return { top: node.getBoundingClientRect().top, left: node.getBoundingClientRect().left, radius: getComputedStyle(node).borderTopLeftRadius, background: getComputedStyle(node).backgroundColor };
+    });
+    expect(Math.abs(card.top - (box.y + box.height) - 20), route).toBeLessThan(1);
+    expect(card, route).toMatchObject({ left: 16, radius: '24px', background: 'rgb(255, 255, 255)' });
+  }
 });

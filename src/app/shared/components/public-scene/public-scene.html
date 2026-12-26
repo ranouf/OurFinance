@@ -1,0 +1,19 @@
+<div class="flex min-h-11 items-center gap-1.5 md:gap-2 md:bg-white md:px-5 md:py-4 lg:hidden">
+  <img src="/illustrations/ourfinance-mark.svg"
+       width="34"
+       height="34"
+       alt="" />
+  <span class="text-base font-black text-pop-primary-dark md:text-xl md:tracking-tight md:text-pop-text">ourfinance<span class="md:text-pop-sun">.</span></span>
+</div>
+<div class="scene"
+     aria-hidden="true">
+  <picture class="scene-art">
+    <source media="(min-width: 1024px)"
+            [srcset]="desktopSrc" />
+    <img [src]="mobileSrc"
+         alt=""
+         fetchpriority="high" />
+  </picture>
+  <div class="scene-overhang"
+       [style.background-image]="'url(' + overhangSrc + ')'"></div>
+</div>

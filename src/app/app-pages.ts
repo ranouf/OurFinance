@@ -34,6 +34,7 @@ import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
 import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
 import { UiBanner } from './shared/components/ui-banner/ui-banner';
+import { PublicScene } from './shared/components/public-scene/public-scene';
 import { AuthPageTemplate } from './templates/auth-page-template';
 import { UiMetricCard } from './shared/components/ui-metric-card/ui-metric-card';
 import { compactCurrencyIdentity } from './shared/utils/currency';
@@ -446,24 +447,24 @@ export class GroupsPage implements OnDestroy {
 export class StatisticsPage { readonly app = inject(App); readonly t = t; }
 
 @Component({
-  imports: [InviteAcceptanceCard, LoginPage, UiButton, UiAlert],
+  imports: [InviteAcceptanceCard, LoginPage, UiButton, UiAlert, PublicScene],
   template: `
     @if (app.inviteJoinedNotice(); as notice) { <app-ui-alert variant="success" class="mx-auto mb-4 block max-w-5xl">{{ t(notice) }}</app-ui-alert> }
     @if (app.auth?.user(); as user) {
       @if (user.emailVerified && app.pendingInvite() && app.workerUrl) {
-        <div class="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-white shadow-[0_18px_50px_#30275214] lg:grid lg:min-h-[620px] lg:grid-cols-[1.08fr_1fr]">
-          <picture class="block overflow-hidden bg-pop-primary"><source media="(min-width: 1024px)" srcset="/illustrations/cafe-hero.webp" /><img class="h-52 w-full object-cover object-center lg:h-full" src="/illustrations/cafe-hero.webp" alt="" /></picture>
-          <div class="flex items-center p-4 sm:p-8"><app-invite-acceptance-card class="block w-full" [user]="user" [workerUrl]="app.workerUrl" [token]="app.pendingInvite()!" (joined)="app.onQrJoined($event)" (declined)="app.declineInvite()" (changeAccount)="app.logout()" (invalidated)="app.invalidateInvite($event)" /></div>
+        <div class="mx-auto max-w-5xl max-md:max-w-md md:overflow-hidden md:rounded-3xl md:bg-white md:shadow-[0_18px_50px_#30275214] lg:grid lg:min-h-[620px] lg:grid-cols-[1.08fr_1fr]">
+          <app-public-scene scene="invitation" />
+          <div class="max-md:mt-5 max-md:rounded-3xl max-md:border max-md:border-pop-border max-md:bg-white max-md:p-5 max-md:shadow-sm md:flex md:items-center md:p-8"><app-invite-acceptance-card class="block w-full" [user]="user" [workerUrl]="app.workerUrl" [token]="app.pendingInvite()!" (joined)="app.onQrJoined($event)" (declined)="app.declineInvite()" (changeAccount)="app.logout()" (invalidated)="app.invalidateInvite($event)" /></div>
         </div>
       } @else if (app.pendingInvite() && !user.emailVerified) {
         <app-login-page />
       } @else if (app.inviteTerminalError(); as reason) {
-        <section class="mx-auto mt-6 max-w-xl rounded-3xl border border-pop-border bg-white p-6 shadow-sm" role="alert"><h1 class="text-2xl font-black">{{ app.qrText()[reason] }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button></section>
+        <app-public-scene class="mx-auto max-w-md" scene="invitation" [mobileOnly]="true" /><section class="mx-auto mt-5 max-w-md rounded-3xl border border-pop-border bg-white p-5 shadow-sm md:mt-6 md:max-w-xl md:p-6" role="alert"><h1 class="text-2xl font-black">{{ app.qrText()[reason] }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button></section>
       } @else if (app.invalidInvite() || app.inviteStorageUnavailable()) {
-        <section class="mx-auto mt-6 max-w-xl rounded-3xl border border-pop-border bg-white p-6 shadow-sm" role="alert"><h1 class="text-2xl font-black">{{ app.inviteStorageUnavailable() ? t('invitationStorageUnavailable') : t('invitationLinkInvalid') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button></section>
-      } @else { <section class="mx-auto mt-6 max-w-xl rounded-3xl border border-pop-border bg-white p-6 shadow-sm" role="status"><h1 class="text-2xl font-black">{{ t('invitationMissing') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="goBack()">{{ t('navHome') }}</app-ui-button></section> }
+        <app-public-scene class="mx-auto max-w-md" scene="invitation" [mobileOnly]="true" /><section class="mx-auto mt-5 max-w-md rounded-3xl border border-pop-border bg-white p-5 shadow-sm md:mt-6 md:max-w-xl md:p-6" role="alert"><h1 class="text-2xl font-black">{{ app.inviteStorageUnavailable() ? t('invitationStorageUnavailable') : t('invitationLinkInvalid') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button></section>
+      } @else { <app-public-scene class="mx-auto max-w-md" scene="invitation" [mobileOnly]="true" /><section class="mx-auto mt-5 max-w-md rounded-3xl border border-pop-border bg-white p-5 shadow-sm md:mt-6 md:max-w-xl md:p-6" role="status"><h1 class="text-2xl font-black">{{ t('invitationMissing') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="goBack()">{{ t('navHome') }}</app-ui-button></section> }
     } @else if (app.pendingInvite() || app.invalidInvite() || app.inviteStorageUnavailable()) { <app-login-page /> }
-    @else { <section class="mx-auto mt-6 max-w-xl rounded-3xl border border-pop-border bg-white p-6 shadow-sm" role="status"><h1 class="text-2xl font-black">{{ t('invitationMissing') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="goBack()">{{ t('connection') }}</app-ui-button></section> }
+    @else { <app-public-scene class="mx-auto max-w-md" scene="invitation" [mobileOnly]="true" /><section class="mx-auto mt-5 max-w-md rounded-3xl border border-pop-border bg-white p-5 shadow-sm md:mt-6 md:max-w-xl md:p-6" role="status"><h1 class="text-2xl font-black">{{ t('invitationMissing') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="goBack()">{{ t('connection') }}</app-ui-button></section> }
   `,
 })
 export class JoinPage {
