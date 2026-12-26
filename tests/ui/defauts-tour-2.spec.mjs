@@ -117,7 +117,12 @@ test('A3 · sans réseau, l’accueil ne propose pas de créer un premier groupe
   const firestore = url => url.host === firestoreHost();
   await page.route(firestore, route => route.abort());
   await page.reload();
-  await expect(page.getByText('Liste des groupes indisponible.').first()).toBeVisible({ timeout: 20_000 });
+  const unavailable = page.getByText('Liste des groupes indisponible.').first();
+  await expect(unavailable).toBeVisible({ timeout: 20_000 });
+  // Visible ne suffit pas : l'en-tête flottant de l'accueil pouvait recouvrir le message.
+  const message = await unavailable.boundingBox();
+  const picker = await page.locator('header').getByText('Aucun groupe disponible.').first().boundingBox();
+  expect(message.y).toBeGreaterThan(picker.y + picker.height);
   await expect(page.getByText(/premier groupe/i)).toHaveCount(0);
   await page.unroute(firestore);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));

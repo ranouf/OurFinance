@@ -46,7 +46,7 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
   imports: [LucideDynamicIcon, UiButton, UiAlert, UiButtonLinkDirective, UiControlDirective, UiMoreLinkDirective, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate, UiBanner],
   template: `
     <app-auth-page-template [showBanner]="false">
-    <div class="dashboard-page relative">
+    <div class="dashboard-page relative" [class.xl:pt-14]="app.groupsBusy() || app.groupsError() || !app.selectedGroup()">
       <header class="dashboard-greeting mb-[.9rem] sm:hidden" [class.max-sm:hidden]="!!app.selectedGroup()"><h1 class="text-[clamp(2rem,4vw,3rem)] font-[1000] leading-[1.05] text-pop-text">{{ t('dashboardHello') }} !</h1><p class="mt-[.35rem] text-[clamp(.95rem,1.35vw,1.15rem)] font-extrabold text-pop-text">{{ t('dashboardIntro') }}</p></header>
       @if (app.groupsBusy()) {
         <app-ui-alert variant="info" class="mt-6">{{ t('loadingGroupList') }}</app-ui-alert>
