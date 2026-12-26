@@ -26,6 +26,7 @@
                                   variant="peach" />
             </div>
           }
+          @if (updatedNotice()) { <div class="mb-5"><app-ui-alert variant="success">{{ expenseText('updated') }}</app-ui-alert></div> }
           <div class="grid gap-5 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.6fr)] xl:items-start"
                [style.grid-template-columns]="detailOpen() ? 'minmax(0, 1fr)' : null">
             <div class="min-w-0 xl:order-2"><app-expense-history [groups]="app.groups()"
@@ -49,8 +50,8 @@
                                                                                                                      [categoryRevision]="app.categoryRevision()"
                                                                                                                      [editing]="app.editingExpense()"
                                                                                                                      (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                                                     (saved)="app.onExpenseSaved(); closeEditor()"
-                                                                                                                     (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
+                                                                                                                     (saved)="onSaved()"
+                                                                                                                     (editCancelled)="app.expenseDraftActive.set(false); closeEditor()" /></div> }
           </div>
 
         } @else { <p class="rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card">{{ t('noGroups') }}</p> }
@@ -70,6 +71,6 @@
                                                                                               [categoryRevision]="app.categoryRevision()"
                                                                                               [editing]="app.editingExpense()"
                                                                                               (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                              (saved)="app.onExpenseSaved(); closeEditor()"
+                                                                                              (saved)="onSaved()"
                                                                                               (editCancelled)="requestCloseEditor()" /> }
     }

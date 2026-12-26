@@ -317,12 +317,12 @@ test('D3 · modifier recharge les montants et la répartition enregistrés', asy
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(navigation.y + 1);
     await expect(editor.getByRole('button', { name: 'Enregistrer les modifications' })).toBeVisible();
     await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
-    await expect(form.locator('[name=mobileAmount]')).toHaveValue('10.01');
+    await expect(form.locator('[name=mobileAmount]')).toHaveValue('10,01');
     await expect(form.getByRole('listitem').filter({ hasText: 'Moi' })).toContainText('5,01');
     await expect(form.getByRole('listitem').filter({ hasText: /Autre membre/ })).toContainText('5,00');
   } else {
     await expect(form.locator('[name=description]')).toHaveValue('Repas de recette');
-    await expect(form.locator('[name=amount]')).toHaveValue('10.01');
+    await expect(form.locator('[name=amount]')).toHaveValue('10,01');
     await expect(form.locator('[name=date]')).toHaveValue('2026-11-19');
     await form.getByRole('button', { name: 'Changer la répartition' }).click();
     await expect(form.getByRole('heading', { name: 'Changer la répartition' })).toBeVisible();
@@ -350,6 +350,7 @@ test('D3 · enregistrer une édition conserve le groupe et les parts affichées'
   await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
   await expect(form.getByRole('dialog', { name: 'Modifier la dépense' })).toHaveCount(0);
   await expect(form.getByRole('region', { name: 'Modifier la dépense' })).toHaveCount(0);
+  await expect(page.getByText('Dépense modifiée.')).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0].method).toBe('PATCH');
   expect(requests[0].body).toMatchObject({ description: 'Repas de recette modifié', currency: 'CAD', amountMinor: 1001 });

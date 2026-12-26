@@ -50,6 +50,23 @@ test('D1 · une part invalide n’accuse pas le montant total', async ({ page })
   await expect(form.locator('[name=amount]')).not.toHaveAttribute('aria-invalid', 'true');
 });
 
+test('D3 · après une modification, « Ajouter une dépense » ouvre un formulaire vide', async ({ page }) => {
+  test.skip(width(page) >= 1024, 'Panneau mobile');
+  await login(page);
+  await page.route('https://worker.invalid/groups/famille/expenses/repas', route => route.fulfill({ status: 204 }));
+  await page.goto('/expenses');
+  await page.locator('#expense-repas summary').click();
+  const form = page.locator('app-expense-form');
+  await expect(form.locator('[name=mobileDescription]')).toHaveValue('Repas de recette');
+  await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect(form.getByRole('dialog', { name: 'Modifier la dépense' })).toHaveCount(0);
+  await expect(page.getByText('Dépense modifiée.')).toBeVisible();
+  await page.getByRole('button', { name: 'Actions rapides' }).click();
+  await page.getByRole('link', { name: 'Ajouter une dépense' }).click();
+  await expect(form.getByRole('dialog', { name: 'Ajouter une dépense' })).toBeVisible();
+  await expect(form.locator('[name=mobileDescription]')).toHaveValue('');
+});
+
 test('I1 · une invitation inutilisable laisse revenir dans l’app', async ({ page }) => {
   await login(page);
   await page.route('https://worker.invalid/qr-invitations/preview', route => route.fulfill({ status: 409, json: { error: 'already_member' } }));

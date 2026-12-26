@@ -114,8 +114,6 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   private createdExpenseId = '';
   private editedExpenseSaved = false;
   private storedContent = '';
-  /** Confirmation d'une modification, affichée une fois le formulaire vidé pour la dépense suivante. */
-  private messageAfterLoad = '';
   private categoryService?: CategoryService;
   private pendingKey?: string;
   private pendingBody?: string;
@@ -262,7 +260,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     this.draftDirty.set(false);
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
-    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.mobileStep.set('form'); this.desktopStep.set('form'); this.desktopSplitBefore = undefined; this.previousSplitUsed.set(false); this.message.set(this.messageAfterLoad); this.messageAfterLoad = ''; this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
+    this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.mobileStep.set('form'); this.desktopStep.set('form'); this.desktopSplitBefore = undefined; this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
     this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
@@ -464,8 +462,8 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
       // Le prochain enregistrement est une nouvelle dépense, pas une reprise de celle-ci.
       this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
-      this.message.set(wasEditing ? 'updated' : 'saved'); this.draft.description = ''; this.draft.amount = ''; this.previewRows.set([]); this.draftDirty.set(false); this.draftChanged.emit(false); this.saved.emit();
-      if (wasEditing) { this.messageAfterLoad = 'updated'; this.editCancelled.emit(); }
+      this.message.set(wasEditing ? '' : 'saved'); this.draft.description = ''; this.draft.amount = ''; this.previewRows.set([]); this.draftDirty.set(false); this.draftChanged.emit(false); this.saved.emit();
+      if (wasEditing) this.editCancelled.emit();
     } catch (error) {
       if (this.selectedGroupId !== requestGroup || this.user?.uid !== requestUser || this.groupRequestId !== requestGeneration) return;
       this.pendingUncertain = error instanceof ExpenseCreateUncertainError || error instanceof ExpenseCreateConflictError;
