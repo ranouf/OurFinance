@@ -10,5 +10,5 @@ export class UiMetricCard {
   @Input({ required: true }) label = '';
   @Input({ required: true }) value = '';
   @Input() icon = '';
-  @Input() variant: 'lavender' | 'mint' | 'peach' = 'lavender';
+  @Input() variant: 'surface' | 'mint' | 'peach' = 'surface';
 }

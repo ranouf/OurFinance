@@ -23,10 +23,10 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
   selector: 'app-restore-panel',
   imports: [UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
-    <section class="rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="t('restoreHeading')">
+    <section class="rounded-3xl border border-pop-border bg-white p-5 text-pop-text shadow-pop-card md:p-7" [attr.aria-label]="t('restoreHeading')">
       <div class="mb-5"><ng-content /></div>
       <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ t('restoreHeading') }}</h2>
-      <p class="mt-2 text-sm text-slate-700">{{ t('restoreBundleHelp') }}</p>
+      <p class="mt-1 text-sm text-pop-muted">{{ t('restoreBundleHelp') }}</p>
 @if (!ownedGroups().length && !outcomePending()) {
         <p class="mt-4 text-sm">{{ t('restoreOwnerOnly') }}</p>
       } @else {
@@ -42,8 +42,8 @@ interface GroupRestorePlan { readonly groupId: string; readonly archive: Uint8Ar
           <app-ui-alert variant="warning" class="block" role="status">{{ t('restoreReceiptCheckUnavailable') }}</app-ui-alert>
         }
         @if (uploadGate() === 'ready') {
-        <label class="block text-sm font-medium">{{ t('restoreFile') }}
-          <input #restoreFileInput appUiControl class="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark" type="file" [disabled]="outcomePending() || busy() || batchBusy()"
+        <label class="block text-sm font-bold">{{ t('restoreFile') }}
+          <input #restoreFileInput appUiControl class="mt-1 block w-full min-w-0 rounded-pop-control border border-pop-border p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark" type="file" [disabled]="outcomePending() || busy() || batchBusy()"
             accept=".zip,application/zip" [attr.aria-invalid]="message() === 'restoreInvalid' ? 'true' : null" [attr.aria-describedby]="message() === 'restoreInvalid' ? 'restoreFeedback' : null" (change)="selectFile($event)" />
         </label>
         }

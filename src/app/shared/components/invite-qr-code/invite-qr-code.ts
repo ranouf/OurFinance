@@ -9,8 +9,8 @@ import { QRCodeComponent } from 'angularx-qrcode';
       <qrcode [qrdata]="link" [width]="compact ? (qrWidth() < 200 ? 120 : 144) : qrWidth()" [margin]="4" [errorCorrectionLevel]="'M'" [ariaLabel]="label" />
     </div>
     <div class="mt-3 flex flex-wrap justify-center gap-2">
-      @if (showCopy) { <button class="min-h-11 rounded-xl bg-pop-primary px-4 py-2 font-bold text-white" type="button" (click)="copy()">{{ copyLabel }}</button> }
-      @if (shareLabel && canShare()) { <button class="min-h-11 rounded-xl border border-pop-primary px-4 py-2 font-bold text-pop-primary-dark" type="button" (click)="share()">{{ shareLabel }}</button> }
+      @if (showCopy) { <button class="min-h-11 rounded-pop-control bg-pop-primary px-4 py-2 text-sm font-extrabold text-white" type="button" (click)="copy()">{{ copyLabel }}</button> }
+      @if (shareLabel && canShare()) { <button class="min-h-11 rounded-pop-control border border-pop-primary bg-white px-4 py-2 text-sm font-extrabold text-pop-primary-dark" type="button" (click)="share()">{{ shareLabel }}</button> }
     </div>
     @if (message()) { <p class="mt-2 text-center text-sm" role="status">{{ message() }}</p> }
   `,

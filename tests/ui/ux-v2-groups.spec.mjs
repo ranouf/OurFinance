@@ -101,6 +101,17 @@ test('G1 · une icône et une couleur choisies peuvent être effacées', async (
   const clearIcon = page.locator('#metadata-icon-listbox').getByRole('option', { name: 'Aucun' });
   await clearIcon.scrollIntoViewIfNeeded();
   await expect(clearIcon).toBeInViewport();
+  // La liste reste collée à son champ et s'arrête avant la barre du bas.
+  const iconField = await page.locator('#metadata-icon').boundingBox();
+  const iconPanel = await page.locator('#metadata-icon ~ [data-dropdown-panel]').boundingBox();
+  const underField = iconPanel.y - (iconField.y + iconField.height);
+  const overField = iconField.y - (iconPanel.y + iconPanel.height);
+  expect(Math.max(underField, overField)).toBeGreaterThanOrEqual(4);
+  expect(Math.max(underField, overField)).toBeLessThanOrEqual(12);
+  if (page.viewportSize().width < 1024) {
+    const bar = await page.locator('nav[data-bottom-bar]').boundingBox();
+    expect(iconPanel.y + iconPanel.height).toBeLessThanOrEqual(bar.y);
+  }
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-metadata-icon-${testInfo.project.name}.png`) });
@@ -235,9 +246,9 @@ test('G1 · la fiche du groupe actif s’ouvre directement et conserve la sélec
   await expect(page.locator('#group-detail h2').first()).toContainText('Famille recette');
   await expect(page.locator('#group-detail h2 img[src="/flags/ca.svg"]')).toBeVisible();
   if (page.viewportSize().width >= 1280) {
-    await expect(page.locator('app-ui-metric-card')).toHaveCount(3);
+    await expect(page.locator('app-ui-metric-card').filter({ visible: true })).toHaveCount(3);
     const banner = await page.locator('app-ui-banner').boundingBox();
-    const metrics = await page.locator('app-ui-metric-card').first().boundingBox();
+    const metrics = await page.locator('app-ui-metric-card').filter({ visible: true }).first().boundingBox();
     expect(metrics.y - (banner.y + banner.height)).toBeGreaterThanOrEqual(16);
     await expect(page.locator('app-ui-section-navigation').getByRole('button', { name: 'Créer un groupe' })).toHaveCount(0);
     const title = await page.locator('#group-detail h2').first().boundingBox();
@@ -323,6 +334,23 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
       await expect(tabLocator.nth(1)).toHaveAttribute('aria-selected', 'true');
       await expect(underline).toHaveAttribute('style', /translateX\(100%\)/);
     }
+    if (page.viewportSize().width < 1024) {
+      // Les onglets ne bougent pas, et le contenu commence toujours à la même distance sous eux.
+      const starts = [];
+      for (const name of ['Aperçu', 'Membres', 'Catégories', 'Paramètres']) {
+        await selectGroupSection(page, name);
+        await expect(detail.locator('#group-panel').locator('h2, app-ui-metric-card').filter({ visible: true }).first()).toBeVisible();
+        starts.push(await detail.evaluate(section => {
+          const top = section.getBoundingClientRect().top;
+          const tabs = section.querySelector('[role="tablist"]').getBoundingClientRect();
+          const starts = [...section.querySelectorAll('#group-panel :is(h2, app-ui-metric-card > *)')]
+            .filter(element => element.offsetHeight).map(element => element.getBoundingClientRect().top);
+          return { tabs: tabs.top - top, gap: Math.min(...starts) - tabs.bottom };
+        }));
+      }
+      expect(Math.max(...starts.map(item => item.tabs)) - Math.min(...starts.map(item => item.tabs))).toBeLessThan(2);
+      expect(Math.max(...starts.map(item => item.gap)) - Math.min(...starts.map(item => item.gap))).toBeLessThan(2);
+    }
     for (const [name, id, content] of [
       ['Aperçu', 'overview', 'app-activity-history'],
       ['Membres', 'members', 'app-group-lifecycle-panel'],
@@ -380,7 +408,24 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
             }
             await expect(menu).toHaveCount(0);
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-mobile.png`), fullPage: true });
-            await detail.getByRole('tab', { name: 'Paramètres' }).click();
+            // Chaque écran a une sortie visible vers le début de Paramètres, sans rien envoyer.
+            const exit = detail.getByRole('button', { name: /^(Annuler|← Paramètres)$/ });
+            if (section === 'customize') await detail.locator('#metadata-name').fill('Nom non enregistré');
+            await exit.click();
+            await expect(menu).toBeVisible();
+            await expect(detail.getByRole('tab', { name: 'Paramètres' })).toHaveAttribute('aria-selected', 'true');
+            await expect(detail.locator('h2').first()).not.toContainText('Nom non enregistré');
+            if (section === 'customize') {
+              await menu.getByRole('button', { name: new RegExp(name) }).click();
+              await expect(detail.locator('#metadata-name')).not.toHaveValue('Nom non enregistré');
+              await exit.click();
+            }
+            if (section === 'archive') {
+              await menu.getByRole('button', { name: new RegExp(name) }).click();
+              await detail.getByRole('button', { name: 'Archiver le groupe' }).click();
+              await exit.click();
+              await expect(detail.getByRole('tab', { name: 'Paramètres' })).toBeVisible();
+            }
             await expect(menu).toBeVisible();
           }
         } else {
@@ -402,6 +447,12 @@ test('G1 · les quatre sections du groupe sont visibles sans cartes imbriquées'
             if (process.env.PR_UI_CAPTURE_DIR) await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `groups-settings-${section}-desktop.png`), fullPage: true });
           }
           await expect(detail.getByRole('button', { name: 'Archiver le groupe' })).toBeVisible();
+          await detail.getByRole('button', { name: 'Annuler', exact: true }).click();
+          await expect(settingsTabs.first()).toHaveAttribute('aria-selected', 'true');
+          await expect(detail.locator('app-group-metadata-panel')).toBeVisible();
+          await detail.locator('#metadata-name').fill('Nom non enregistré');
+          await detail.getByRole('button', { name: 'Annuler', exact: true }).click();
+          await expect(detail.locator('#metadata-name')).not.toHaveValue('Nom non enregistré');
         }
       }
       if (process.env.PR_UI_CAPTURE_DIR) {

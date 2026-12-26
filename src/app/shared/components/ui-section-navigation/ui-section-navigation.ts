@@ -16,7 +16,7 @@ export interface SectionNavigationItem {
          [class.border]="!embedded"
          [class.border-pop-border]="!embedded"
          [class.bg-white]="!embedded"
-         [class.shadow-sm]="!embedded"
+         [class.shadow-pop-card]="!embedded"
          [attr.aria-label]="ariaLabel">
       @for (item of items; track item.id) {
         @if (item.href) {

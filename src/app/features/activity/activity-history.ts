@@ -2,7 +2,7 @@ import { FieldComponent } from '../../shared/components/field/field.component';
 import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
 import { groupDropdownOptions } from '../../shared/components/dropdown/dropdown-options';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
-import { UiButton } from '../../shared/components/ui-button/ui-button';
+import { UiMoreLinkDirective } from '../../shared/components/ui-link/ui-link.directives';
 import { UiActivityItem } from '../../shared/components/ui-activity-item/ui-activity-item';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,24 +18,20 @@ import { formatActivityDate } from './activity-date';
 
 @Component({
   selector: 'app-activity-history',
-  imports: [FieldComponent, DropdownComponent, UiAlert, UiButton, UiActivityItem, FormsModule],
+  imports: [FieldComponent, DropdownComponent, UiAlert, UiMoreLinkDirective, UiActivityItem, FormsModule],
   template: `
-    <div class="mt-6" [attr.aria-label]="t('groupActivity')">
+    <div [attr.aria-label]="t('groupActivity')">
       <div class="flex items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold">{{ t('groupActivity') }}</h2>
+        <h2 class="text-lg font-extrabold tracking-tight">{{ t('groupActivity') }}</h2>
         @if (canShowMore()) {
-          <app-ui-button variant="ghost"
-                         size="sm"
-                         type="button"
-                         [disabled]="busy()"
-                         (click)="showAll()">{{ t('viewAll') }} →</app-ui-button>
+          <button appUiMoreLink type="button" [disabled]="busy()" (click)="showAll()">{{ t('viewAll') }} →</button>
         }
       </div>
       @if (showGroupSelector) { <app-field class="mt-4" controlId="activityGroup" [label]="t('group')"><app-dropdown controlId="activityGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="activityGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="onGroupChange()" /></app-field> }
       @if (selectedGroupId) {
         @if (busy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingActivity') }}</app-ui-alert> }
         @if (entries().length) {
-          <ol class="mt-4 divide-y divide-pop-border">
+          <ol class="mt-2 divide-y divide-pop-border">
             @for (entry of visibleEntries(); track entry.id) {
               <li><app-ui-activity-item [entry]="entry"
                                         [groupId]="selectedGroupId"
@@ -43,7 +39,7 @@ import { formatActivityDate } from './activity-date';
                                         [date]="date(entry)" /></li>
             }
           </ol>
-        } @else if (!busy() && !message()) { <p class="mt-4 text-sm text-slate-600">{{ t('noActivity') }}</p> }
+        } @else if (!busy() && !message()) { <p class="mt-4 text-sm text-pop-muted">{{ t('noActivity') }}</p> }
       }
       @if (message(); as key) { <app-ui-alert variant="error" class="mt-4">{{ t(key) }}</app-ui-alert> }
     </div>

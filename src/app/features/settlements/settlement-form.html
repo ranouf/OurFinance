@@ -1,7 +1,7 @@
 <app-ui-section [title]="text('title')"
                 size="large"
                 contentGap="none">
-      @if (showClose) { <button class="absolute right-4 top-4 flex size-11 shrink-0 items-center justify-center rounded-full bg-pop-background text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary"
+      @if (showClose) { <button class="absolute right-4 top-4 flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border bg-white text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary"
                                 type="button"
                                 [attr.aria-label]="t('closeDialog')"
                                 (click)="closeRequested.emit()">×</button> }
@@ -17,7 +17,7 @@
                           required />
           </app-field>
           <label class="block text-sm font-bold">{{ text('amount') }}
-            <span class="mt-2 flex min-h-12 items-center rounded-xl border border-pop-border bg-white px-3 focus-within:outline-2 focus-within:outline-pop-primary">
+            <span class="mt-2 flex min-h-12 items-center rounded-pop-control border border-pop-border bg-white px-3 shadow-pop-field focus-within:outline-2 focus-within:outline-pop-primary">
               <input #amountInput
                      appUiControl
                      [plain]="true"

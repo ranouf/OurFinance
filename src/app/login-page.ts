@@ -13,12 +13,12 @@ import { t } from './shared/utils/i18n';
   template: `
     <div class="login-page mx-auto max-w-5xl max-md:max-w-md md:overflow-hidden md:rounded-[1.7rem] md:bg-white md:shadow-[0_18px_50px_#30275214] lg:grid lg:min-h-[690px] lg:grid-cols-[1.08fr_1fr]">
       <app-public-scene [scene]="app.pendingInvite() || app.invalidInvite() || app.inviteStorageUnavailable() ? 'invitation' : 'login'" />
-      <div class="max-md:mt-5 max-md:rounded-3xl max-md:border max-md:border-pop-border max-md:bg-white max-md:p-5 max-md:shadow-sm md:px-10 md:py-7 lg:flex lg:flex-col lg:justify-center lg:px-14">
+      <div class="max-md:mt-5 max-md:rounded-3xl max-md:border max-md:border-pop-border max-md:bg-white max-md:p-5 max-md:shadow-pop-card md:px-10 md:py-7 lg:flex lg:flex-col lg:justify-center lg:px-14">
         <div class="mb-7 hidden items-center gap-2 lg:flex"><img src="/illustrations/ourfinance-mark.svg" width="41" height="41" alt="" /><span class="text-2xl font-black tracking-tight text-pop-text">ourfinance<span class="text-pop-sun">.</span></span></div>
         @if (app.invalidInvite() || app.inviteStorageUnavailable()) {
-          <section class="md:rounded-3xl md:border md:border-pop-border md:bg-white md:p-6 md:shadow-sm" role="alert"><h1 class="text-2xl font-black">{{ app.inviteStorageUnavailable() ? t('invitationStorageUnavailable') : t('invitationLinkInvalid') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button></section>
+          <section class="md:rounded-3xl md:border md:border-pop-border md:bg-white md:p-6 md:shadow-pop-card" role="alert"><h1 class="text-2xl font-black">{{ app.inviteStorageUnavailable() ? t('invitationStorageUnavailable') : t('invitationLinkInvalid') }}</h1><app-ui-button variant="secondary" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button></section>
         } @else if (app.pendingInvite() && !app.auth?.user() && !showInviteAuth()) {
-          <section class="md:rounded-3xl md:border md:border-pop-border md:bg-white md:p-7 md:shadow-sm" [attr.aria-label]="app.qrText().received">
+          <section class="md:rounded-3xl md:border md:border-pop-border md:bg-white md:p-7 md:shadow-pop-card" [attr.aria-label]="app.qrText().received">
             <span class="hidden size-14 items-center justify-center rounded-2xl bg-pop-lavender text-pop-primary-dark md:flex" aria-hidden="true"><svg lucideIcon="mail" [size]="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span>
             <p class="font-extrabold text-pop-primary-dark md:mt-4">{{ app.qrText().received }}</p>
             <h1 class="mt-2 text-2xl font-black leading-tight md:text-3xl">{{ t('inviteGuestHeading') }}</h1>

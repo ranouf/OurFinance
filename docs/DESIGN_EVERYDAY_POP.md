@@ -79,6 +79,8 @@ Le [catalogue visuel interactif Everyday Pop V2](ui-kit/README.md) fournit trois
 | Fond corail pâle | `#FFF0E9` |
 | Fond menthe pâle | `#E4F4EA` |
 
+**Cadres posés sur le fond de page (demande du propriétaire du 26 décembre 2026) :** pas de cadre lilas sur le fond lilas. Le fond réel des pages connectées est le dégradé de `application-layout.css` (`#EFE9FF` → `#EBE3FC` → `#F4EAFA`), plus soutenu que le `#F6F5FF` du tableau : `pop-lavender` y disparaît. Une carte, une tuile, un message ou un bouton secondaire posé directement sur ce fond utilise `pop-surface` avec une bordure `pop-border` (`app-ui-card`, `app-ui-section`, `app-ui-metric-card` en variante `surface`). Le corail pâle et le menthe pâle restent possibles pour une valeur qui a ce sens. `pop-lavender` est réservé à l’intérieur des cartes blanches : icône, badge, sélection, encart secondaire. L’alerte `info` suit le bleu ciel de la planche « Fondations & actions ».
+
 - Typographie recommandée : **Nunito Sans** ou police libre arrondie équivalente avec couverture FR/EN/JA ; fallback système et police japonaise adaptée. Aucun téléchargement de police propriétaire.
 - Arrondis : `12px` contrôles, `16–20px` cartes, `24px` grandes surfaces, `9999px` pills.
 - Ombres : très douces, limitées aux cartes principales et popovers ; pas de bordures épaisses partout.

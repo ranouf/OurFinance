@@ -16,6 +16,37 @@ test('les lignes de groupe sont dans le sélecteur, pas dans Accueil', async ({ 
   await expect(page.locator('#group-detail')).toContainText('Voyage recette');
 });
 
+test('la liste des groupes s’ouvre juste sous son champ, à la même largeur', async ({ page }) => {
+  test.setTimeout(60000);
+  await login(page);
+  for (const route of ['/dashboard', '/groups', '/expenses', '/balances', '/statistics']) {
+    await page.goto(route);
+    const picker = page.locator('#header-group');
+    const list = page.locator('#header-group-listbox');
+    await expect(picker).toContainText('recette');
+    await picker.click();
+    await expect(list).toBeVisible();
+    const field = await picker.boundingBox();
+    const panel = await page.locator('app-dropdown [data-dropdown-panel]').boundingBox();
+    expect(panel.y - (field.y + field.height), `${route} : sous le champ`).toBeGreaterThanOrEqual(4);
+    expect(panel.y - (field.y + field.height), `${route} : sous le champ`).toBeLessThanOrEqual(12);
+    expect(Math.abs(panel.x - field.x), `${route} : aligné`).toBeLessThan(2);
+    expect(Math.abs(panel.width - field.width), `${route} : même largeur`).toBeLessThan(2);
+    // La ligne choisie est teintée d'un bord à l'autre de la liste, sans cadre blanc au milieu.
+    const chosen = list.getByRole('option', { selected: true });
+    await expect(chosen).toHaveCSS('background-color', 'rgb(236, 232, 255)');
+    await expect(chosen.locator('app-ui-group-card > div')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // Toucher à côté referme la liste.
+    await page.mouse.click(2, 2);
+    await expect(list).toHaveCount(0);
+  }
+  await page.locator('#header-group').press('ArrowDown');
+  await expect(page.locator('#header-group-listbox')).toBeVisible();
+  await page.locator('#header-group').press('Escape');
+  await expect(page.locator('#header-group-listbox')).toHaveCount(0);
+  await expect(page.locator('#header-group')).toBeFocused();
+});
+
 test('le sélecteur générique change de groupe dans l’en-tête', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
   await login(page);

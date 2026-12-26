@@ -21,6 +21,13 @@ test('H1 · les liens de l’Accueil ont une cible tactile de 44 px', async ({ p
     expect(box?.width, 'largeur de la cible tactile').toBeGreaterThanOrEqual(44);
     expect(box?.height, 'hauteur de la cible tactile').toBeGreaterThanOrEqual(44);
   }
+  // « Tout voir » a le même style sur toutes les cartes.
+  const styles = await page.locator('main a').filter({ hasText: /Tout voir/, visible: true }).evaluateAll(items => items.map(item => {
+    const { fontSize, fontWeight, color, height } = getComputedStyle(item);
+    return [fontSize, fontWeight, color, height].join(' ');
+  }));
+  expect(styles.length).toBeGreaterThan(1);
+  expect(new Set(styles).size, styles.join(' | ')).toBe(1);
 });
 
 test('H1 · le logo et le menu du profil offrent une cible tactile de 44 px', async ({ page }, testInfo) => {

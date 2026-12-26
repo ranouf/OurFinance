@@ -1,9 +1,9 @@
 @if (hasData() || data.members.length) {
       <div class="mt-5 flex flex-col gap-5 xl:flex-row">
         @if (hasData()) {
-        <section class="min-w-0 flex-1 rounded-2xl border border-pop-border bg-pop-surface p-5"
+        <section class="min-w-0 flex-1 rounded-3xl border border-pop-border bg-pop-surface p-5 shadow-pop-card"
                  [attr.aria-label]="text('byCategory')">
-          <h4 class="text-lg font-extrabold">{{ text('byCategory') }}</h4>
+          <h4 class="text-lg font-extrabold tracking-tight">{{ text('byCategory') }}</h4>
           <div class="mt-4 flex flex-col items-center gap-4 min-[360px]:flex-row">
             <svg class="h-28 w-28 max-w-full shrink-0 sm:h-44 sm:w-44"
                  viewBox="0 0 100 100"
@@ -49,9 +49,9 @@
         </section>
         }
 
-        <section class="min-w-0 flex-1 rounded-2xl border border-pop-border bg-pop-surface p-5"
+        <section class="min-w-0 flex-1 rounded-3xl border border-pop-border bg-pop-surface p-5 shadow-pop-card"
                  [attr.aria-label]="text('paidOwed')">
-          <h4 class="text-lg font-extrabold">{{ text('paidOwed') }}</h4>
+          <h4 class="text-lg font-extrabold tracking-tight">{{ text('paidOwed') }}</h4>
           <p class="mt-1 text-xs text-pop-muted">{{ text('balanceNote') }}</p>
           <div class="mt-4 space-y-4">
             @for (member of data.members; track member.userId) {
@@ -70,9 +70,9 @@
         </section>
       </div>
       @if (hasData()) {
-      <section class="mt-5 rounded-2xl border border-pop-border bg-pop-surface p-5"
+      <section class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-5 shadow-pop-card"
                [attr.aria-label]="text('spendingTrend')">
-        <h4 class="text-lg font-extrabold">{{ text('spendingTrend') }}</h4>
+        <h4 class="text-lg font-extrabold tracking-tight">{{ text('spendingTrend') }}</h4>
         <svg class="mt-4 h-40 w-full"
              viewBox="0 0 300 120"
              preserveAspectRatio="none"

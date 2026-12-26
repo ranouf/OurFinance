@@ -19,18 +19,18 @@ import { type MessageKey, language, t } from '../../shared/utils/i18n';
   selector: 'app-category-manager',
   imports: [FieldComponent, DropdownComponent, UiControlDirective, UiAlert, UiButton, FormsModule],
   template: `
-    <div class="mt-6" [attr.aria-label]="t('groupCategories')">
-      <h2 class="text-lg font-semibold">{{ t('groupCategories') }}</h2>
-      <p class="mt-1 text-sm text-slate-600">{{ t('categoryIntro') }}</p>
-      @if (groups.length > 1) { <app-field class="mt-4" controlId="categoryGroup" [label]="t('group')"><app-dropdown controlId="categoryGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="categoryGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="loadGroup()" /></app-field> }
+    <div [attr.aria-label]="t('groupCategories')">
+      <h2 class="text-lg font-extrabold tracking-tight">{{ t('groupCategories') }}</h2>
+      <p class="mt-1 text-sm text-pop-muted">{{ t('categoryIntro') }}</p>
+      @if (groups.length > 1) { <app-field class="mt-4 block" controlId="categoryGroup" [label]="t('group')"><app-dropdown controlId="categoryGroup" [options]="groupDropdownOptions(groups, t('chooseGroup'), false)" name="categoryGroup" [(ngModel)]="selectedGroupId" (ngModelChange)="loadGroup()" /></app-field> }
       @if (selectedGroupId) {
         <app-field class="mt-4 block" controlId="managed-category" [label]="t('customCategory')">
           <app-dropdown controlId="managed-category" name="managedCategory" [options]="managedCategoryOptions()" [(ngModel)]="selectedId" (ngModelChange)="selectCategory()" />
         </app-field>
-        <label class="mt-3 block text-sm font-medium">{{ t('categoryName') }}
-          <input appUiControl class="mt-1 w-full" name="categoryName" [(ngModel)]="draft.name" maxlength="40" />
-        </label>
-        <div class="mt-3 grid grid-cols-2 gap-3 max-[240px]:grid-cols-1">
+        <app-field class="mt-4 block" controlId="category-name" [label]="t('categoryName')">
+          <input appUiControl id="category-name" name="categoryName" [(ngModel)]="draft.name" maxlength="40" />
+        </app-field>
+        <div class="mt-4 grid grid-cols-2 gap-3 max-[240px]:grid-cols-1">
           <app-field class="block" controlId="category-icon" [label]="t('categoryIcon')">
             <app-dropdown controlId="category-icon" name="categoryIcon" [options]="iconOptions()" [(ngModel)]="draft.iconId" />
           </app-field>
@@ -38,14 +38,14 @@ import { type MessageKey, language, t } from '../../shared/utils/i18n';
             <app-dropdown controlId="category-color" name="categoryColor" [options]="colorOptions()" [(ngModel)]="draft.color" />
           </app-field>
         </div>
-        <p class="mt-3 text-sm"><span class="rounded-md px-2 py-1" [class]="colorClass(draft.color)">{{ previewIcon() }} {{ draft.name || t('categoryPreview') }}</span></p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <app-ui-button variant="primary"  type="button" [disabled]="busy() || !selectedGroupActive() || !draft.name.trim()" (click)="save()">{{ selectedId ? t('saveCategory') : t('createCategory') }}</app-ui-button>
+        <p class="mt-4 text-sm"><span class="inline-flex rounded-full px-3 py-1.5 font-bold" [class]="colorClass(draft.color)">{{ previewIcon() }} {{ draft.name || t('categoryPreview') }}</span></p>
+        <div class="mt-4 flex gap-2 max-sm:flex-col">
+          <app-ui-button variant="primary" [mobileBlock]="true" type="button" [disabled]="busy() || !selectedGroupActive() || !draft.name.trim()" (click)="save()">{{ selectedId ? t('saveCategory') : t('createCategory') }}</app-ui-button>
           @if (selectedId) {
-            <app-ui-button variant="secondary"  type="button" [disabled]="busy() || !selectedGroupActive()" (click)="toggleArchive()">{{ selected()?.status === 'archived' ? t('reactivateCategory') : t('archiveCategory') }}</app-ui-button>
+            <app-ui-button variant="secondary" [mobileBlock]="true" type="button" [disabled]="busy() || !selectedGroupActive()" (click)="toggleArchive()">{{ selected()?.status === 'archived' ? t('reactivateCategory') : t('archiveCategory') }}</app-ui-button>
           }
         </div>
-        @if (items().length) { <p class="mt-3 text-sm text-slate-600">{{ items().length }} {{ t(items().length === 1 ? 'categoryCountOne' : 'categoryCountMany') }}</p> }
+        @if (items().length) { <p class="mt-3 text-sm text-pop-muted">{{ items().length }} {{ t(items().length === 1 ? 'categoryCountOne' : 'categoryCountMany') }}</p> }
       }
       @if (message(); as key) { <app-ui-alert [variant]="key === 'categorySaved' || key === 'categoryManagerArchived' || key === 'categoryManagerReactivated' ? 'success' : 'error'" class="mt-4">{{ t(key) }}</app-ui-alert> }
     </div>

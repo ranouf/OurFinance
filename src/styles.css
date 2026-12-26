@@ -15,6 +15,11 @@
   --color-pop-lavender: #ece8ff;
   --color-pop-peach: #fff0e9;
   --color-pop-mint-soft: #e4f4ea;
+  --radius-pop-control: 10px;
+  --shadow-pop-field: 0 4px 12px #6455ec14;
+  --shadow-pop-card: 0 4px 16px #3027520f;
+  --shadow-pop-popover: 0 16px 36px #30275230;
+  --shadow-pop-sheet: 0 -16px 48px #30275224;
 }
 
 :root {
@@ -65,14 +70,6 @@ button:disabled {
 }
 .dashboard-summary-grid > section {
   min-height: 18rem;
-  border: 0;
-  border-radius: 1.5rem;
-  padding: 1.3rem;
-  box-shadow: 0 9px 20px #5136a527;
-}
-.dashboard-summary-grid h2 {
-  color: #291365;
-  font-weight: 900;
 }
 .dashboard-page .dashboard-action {
   min-height: 5.7rem;

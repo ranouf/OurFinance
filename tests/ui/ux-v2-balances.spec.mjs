@@ -58,7 +58,7 @@ test('B1 · la page utilise le groupe courant et colore créances et dettes', as
   const summary = content.locator('app-balance-summary');
   const metricCards = summary.locator('.balance-metrics app-ui-metric-card');
   await expect(metricCards).toHaveCount(3);
-  await expect(metricCards.first().locator(':scope > div')).toHaveClass(/bg-pop-lavender/);
+  await expect(metricCards.first().locator(':scope > div')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const metricTops = await metricCards.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().top));
   expect(Math.max(...metricTops) - Math.min(...metricTops)).toBeLessThan(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

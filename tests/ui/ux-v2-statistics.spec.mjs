@@ -65,6 +65,9 @@ test('S1 · les chiffres du serveur concordent entre KPI, anneau et comparaison'
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await expect(page.locator('app-balance-summary, app-settlement-form, app-settlement-history')).toHaveCount(0);
   await expect(summary.getByText('10,01', { exact: false }).first()).toBeVisible();
+  const kpis = summary.locator('dl').first().locator(':scope > div');
+  await expect(kpis).toHaveCount(4);
+  for (const index of [0, 3]) await expect(kpis.nth(index)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   if (process.env.PR_UI_CAPTURE_DIR) {
     await mkdir(process.env.PR_UI_CAPTURE_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, `statistics-${testInfo.project.name}.png`), fullPage: true });

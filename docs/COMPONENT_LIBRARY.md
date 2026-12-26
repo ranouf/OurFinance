@@ -15,7 +15,7 @@ Les composants présentent les données et émettent des événements. Les appel
 - Utiliser `app-ui-mobile-sheet` pour le cadre des parcours modaux mobiles, `app-ui-section` pour les panneaux récurrents, et `app-ui-progress-bar` pour les états de progression. Les transitions entre étapes et les calculs restent dans le composant métier.
 - Dans le HTML, garder le premier attribut sur la ligne d'ouverture puis chaque attribut suivant sur sa propre ligne, aligné avec le premier. Vérifier avec `npm run lint:html-attributes`, ainsi que lint, Prettier et l'ordre des imports avant de publier.
 
-`app-dropdown` ouvre sa liste sous le champ. Chaque option peut fournir une icône Lucide avec un ton (`violet`, `coral`, `mint`, `sky`, `amber`) ou un drapeau avec `flag` ; la galerie illustre cinq catégories aux couleurs distinctes et les devises CAD, EUR et JPY avec leurs drapeaux. `UiIconBadge` partage les mêmes tons avec les cartes de groupe et la liste de dépenses. Le modèle garde une seule sélection ; les variantes à sélection multiple d’Emprez ne sont pas reprises ici.
+`app-dropdown` ouvre sa liste juste sous le champ, à la même largeur, sur mobile comme sur ordinateur. La liste défile à l'intérieur quand elle est longue, s'arrête avant la barre de navigation du bas (`data-bottom-bar`), suit le champ au défilement et se ferme s'il quitte l'écran, si l'on touche à côté, avec Échap ou avec le bouton Retour du téléphone. Elle ne passe au-dessus du champ que si la place manque réellement en dessous. La ligne choisie est teintée d'un bord à l'autre de la liste. Chaque option peut fournir une icône Lucide avec un ton (`violet`, `coral`, `mint`, `sky`, `amber`) ou un drapeau avec `flag` ; la galerie illustre cinq catégories aux couleurs distinctes et les devises CAD, EUR et JPY avec leurs drapeaux. `UiIconBadge` partage les mêmes tons avec les cartes de groupe et la liste de dépenses. Le modèle garde une seule sélection ; les variantes à sélection multiple d’Emprez ne sont pas reprises ici.
 
 Le sélecteur générique `UiPeriodRange` expose `range` (`start`, `end` inclusifs au format ISO et `unit`) et `rangeChange`. Il s'ouvre sur l'unité déjà appliquée, ou sur **Jour** par défaut, et propose **Jour**, **Mois** et **Année**. Un seul choix définit une période unique ; un second choix définit une plage. Un mois ou une année s'étend à ses dates de début et de fin. Le panneau s'ouvre sous le champ, se repositionne lors du défilement et se ferme si son champ quitte la vue ; les bornes ont une couleur forte et les dates intermédiaires restent surlignées. `translationPrefix` permet à un hôte de fournir ses libellés via `ngx-translate` ; la galerie emploie `gallery.period`. Le composant reste indépendant des statistiques et n'est utilisé par aucune page métier dans cette PR.
 
@@ -28,3 +28,11 @@ Le sélecteur générique `UiPeriodRange` expose `range` (`start`, `end` inclusi
 - Comparer aux références de `docs/ui-kit/README.md` et consigner tout écart visuel dans le PR avant une adoption par les pages.
 
 Les pages peuvent adopter progressivement ces composants après validation visuelle de la bibliothèque.
+
+## Règles communes aux pages
+
+- **« Tout voir »** : toujours `appUiMoreLink` (lien ou bouton), aligné à droite du titre de la carte. Un lien qui a l'apparence d'un bouton utilise `appUiButtonLink`.
+- **Cartes** : `rounded-3xl`, bordure `pop-border`, ombre `shadow-pop-card`, fond blanc quand elles sont posées sur le fond de page. Champs et boutons : `rounded-pop-control` ; listes ouvertes : `shadow-pop-popover`.
+- **Titre dans une carte** : `text-lg font-extrabold tracking-tight`, sans marge haute.
+- **Page Groupes** : rien ne s'affiche entre le nom du groupe et les onglets, et chaque onglet commence à 20 px sous eux.
+- **Écran ouvert depuis Paramètres** : action principale puis « Annuler », empilées sur toute la largeur sur téléphone et côte à côte au-delà. « Annuler » rend les valeurs enregistrées, n'envoie rien et ramène au début de Paramètres.

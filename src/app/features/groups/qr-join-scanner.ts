@@ -16,7 +16,7 @@ const copy = {
       <h3 class="font-black">{{ text().title }}</h3>
       <p class="mt-1 text-sm" role="status">{{ status() === 'starting' ? text().starting : status() === 'active' ? text().active : status() === 'invalid' ? text().invalid : text().unavailable }}</p>
       <video #preview class="mt-3 aspect-square w-full rounded-xl bg-pop-text object-cover" [class.hidden]="status() === 'unavailable'" autoplay muted playsinline [attr.aria-label]="text().title"></video>
-      <button class="mt-3 min-h-11 rounded-xl bg-white px-4 text-sm font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="status() === 'active' || status() === 'starting' ? stop() : start()">{{ status() === 'active' || status() === 'starting' ? text().stop : text().retry }}</button>
+      <button class="mt-3 min-h-11 rounded-pop-control bg-white px-4 text-sm font-extrabold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="status() === 'active' || status() === 'starting' ? stop() : start()">{{ status() === 'active' || status() === 'starting' ? text().stop : text().retry }}</button>
     </section>
   `,
 })
