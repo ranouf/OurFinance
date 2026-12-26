@@ -21,6 +21,9 @@ test('connexion et récupération gardent des champs accessibles', async ({ page
   await expect(page.getByRole('heading', { name: /Bienvenue/i })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /Adresse courriel/i })).toBeVisible();
   await expect(page.getByLabel('Mot de passe', { exact: true })).toBeVisible();
+  // Le cadre du mot de passe porte l'œil : il garde l'aspect du champ courriel.
+  const look = element => { const style = getComputedStyle(element); return [style.backgroundColor, style.borderTopColor, style.borderTopLeftRadius]; };
+  expect(await page.locator('span:has(> #login-password)').evaluate(look)).toEqual(await page.locator('#login-email').evaluate(look));
   await page.getByRole('button', { name: /Mot de passe oublié/i }).click();
   await expect(page.getByRole('heading', { name: /Réinitialiser le mot de passe/i })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /Adresse courriel/i })).toBeVisible();
