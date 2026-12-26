@@ -17,7 +17,9 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await capture(page, testInfo.project.name, 'profile-menu');
   await page.locator('header details').getByRole('link', { name: 'Profil', exact: true }).click();
   await expect(page).toHaveURL(/\/account\/profile$/);
+  const hasNavigation = (page.viewportSize()?.width ?? 0) >= 768;
   await page.goto('/account');
+  await expect(page).toHaveURL(hasNavigation ? /\/account$/ : /\/account\/profile$/);
   const account = page.locator('main').first();
   const art = account.locator('app-ui-banner .banner-art img');
   await expect(art).toBeVisible();
@@ -25,17 +27,18 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   const expectedArt = (page.viewportSize()?.width ?? 0) >= 1280 ? 'account-park-desktop.webp' : 'account-park-mobile-landscape.webp';
   expect(await art.evaluate(image => new URL(image.currentSrc).pathname)).toContain(expectedArt);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await expect(account.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
-  await expect(account.getByRole('navigation', { name: 'Mon compte' }).getByRole('link')).toHaveCount(4);
-  const currentSection = account.getByRole('navigation', { name: 'Mon compte' }).locator('[aria-current="page"]');
-  if ((page.viewportSize()?.width ?? 0) < 768) await expect(currentSection).toHaveCount(0);
-  else await expect(currentSection).toHaveText('Profil');
-  if (['tablette', 'mobile'].includes(testInfo.project.name)) await capture(page, testInfo.project.name, 'index');
-  if ((page.viewportSize()?.width ?? 0) < 768) await expect(account.locator('app-profile-panel')).toBeHidden();
-  await account.getByRole('link', { name: 'Profil', exact: true }).click();
-  await expect(page).toHaveURL(/\/account\/profile$/);
   await expect(account.locator('#profile-name')).toBeVisible();
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
+  const navigation = account.getByRole('navigation', { name: 'Mon compte' });
+  if (hasNavigation) {
+    await expect(navigation).toBeVisible();
+    await expect(navigation.getByRole('link')).toHaveCount(4);
+    await expect(navigation.locator('[aria-current="page"]')).toHaveText('Profil');
+    await navigation.getByRole('link', { name: 'Profil', exact: true }).click();
+    await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(account.locator('#profile-name')).toBeVisible();
+  } else await expect(navigation).toHaveCount(0);
+  if (['tablette', 'mobile'].includes(testInfo.project.name)) await capture(page, testInfo.project.name, 'index');
+  if (hasNavigation) {
     for (const section of ['profile', 'preferences', 'security', 'data']) {
       await page.goto(`/account/${section}`);
       if (page.viewportSize().width >= 1024) await expect(account.locator('app-ui-banner h1')).toBeVisible();
@@ -112,6 +115,71 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
     }
     await capture(page, testInfo.project.name, view);
   }
+});
+
+test('A1 · sur mobile, le menu de l’avatar ouvre chaque section de Mon compte', async ({ page }, testInfo) => {
+  test.setTimeout(60000);
+  await login(page);
+  const mobile = page.viewportSize().width < 768;
+  const menu = page.locator('header details');
+  const avatar = menu.locator('summary');
+  const links = menu.getByRole('link');
+  await avatar.click();
+  await expect(links).toHaveText(mobile ? ['Profil', 'Préférences', 'Sécurité', 'Données'] : ['Profil', 'Préférences']);
+  await expect(menu.getByRole('button', { name: 'Déconnexion', exact: true })).toBeVisible();
+  await expect(menu.locator('[aria-current="page"]')).toHaveCount(0);
+  await capture(page, testInfo.project.name, 'avatar-menu');
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toHaveAttribute('open');
+  await expect(avatar).toBeFocused();
+  if (mobile) {
+    for (const [label, path, content] of [
+      ['Profil', 'profile', '#profile-name'],
+      ['Préférences', 'preferences', '#profile-language'],
+      ['Sécurité', 'security', 'app-profile-panel section'],
+      ['Données', 'data', 'app-import-panel'],
+    ]) {
+      await avatar.click();
+      await links.filter({ hasText: label }).click();
+      await expect(page).toHaveURL(new RegExp(`/account/${path}$`));
+      await expect(menu).not.toHaveAttribute('open');
+      await expect(page.locator('main app-ui-banner h1')).toHaveText(label);
+      await expect(page.locator('main').first().locator(content).first()).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Mon compte' })).toHaveCount(0);
+      await expect(page.locator('main a[href="/account"]')).toHaveCount(0);
+      await avatar.click();
+      await expect(menu.locator('[aria-current="page"]')).toHaveText(label);
+      const box = await menu.locator(':scope > div').boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+      await page.keyboard.press('Escape');
+    }
+    // Au clavier : l'avatar s'ouvre avec Entrée, puis Tab parcourt les sections.
+    await avatar.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(links.filter({ hasText: 'Profil' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(avatar).toBeFocused();
+  }
+});
+
+test('A1 · passer de l’ordinateur au mobile garde la saisie en cours dans Profil', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop');
+  await login(page);
+  await page.goto('/account');
+  await expect(page.locator('main app-ui-banner h1')).toHaveText('Mon compte');
+  await page.locator('#profile-name').fill('Saisie en cours');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('main app-ui-banner h1')).toHaveText('Profil');
+  await expect(page.getByRole('navigation', { name: 'Mon compte' })).toHaveCount(0);
+  await expect(page.locator('#profile-name')).toHaveValue('Saisie en cours');
+  await page.locator('header details summary').click();
+  await expect(page.locator('header details [aria-current="page"]')).toHaveText('Profil');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole('navigation', { name: 'Mon compte' })).toBeVisible();
+  await expect(page.locator('#profile-name')).toHaveValue('Saisie en cours');
 });
 
 test('A1 · le titre du bandeau Compte reste dans son illustration sur mobile', async ({ page }, testInfo) => {

@@ -10,6 +10,7 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
         <app-ui-banner mobileBreakpoint="xl"
                        [desktopSrc]="desktopSrc"
                        [mobileSrc]="mobileSrc"
+                       [mobileOverhangSrc]="mobileOverhangSrc"
                        [variant]="textPosition"
                        [desktopWidth]="desktopWidth"
                        [desktopHeight]="desktopHeight"
@@ -19,9 +20,8 @@ import { UiBanner } from '../shared/components/ui-banner/ui-banner';
           <p class="mt-1 hidden max-w-56 text-sm leading-snug sm:block xl:max-w-none">{{ bannerIntro }}</p>
         </app-ui-banner>
       }
-      <div [class.mt-5]="artOverhang !== 'cart' && artOverhang !== 'scooter'"
-           [class.mt-8]="artOverhang === 'cart'"
-           [class.mt-10]="artOverhang === 'scooter'"
+      <div class="mt-5"
+           [class.xl:mt-8]="artOverhang === 'cart'"
            [class.xl:mt-14]="artOverhang === 'scooter'"
            [class.max-sm:mt-0]="!showBanner"><ng-content /></div>
     </div>
@@ -32,6 +32,7 @@ export class AuthPageTemplate {
   @Input() bannerIntro = '';
   @Input() desktopSrc = '';
   @Input() mobileSrc = '';
+  @Input() mobileOverhangSrc = '';
   @Input() textPosition: 'stacked' | 'overlay-left' | 'overlay-right' = 'stacked';
   @Input() desktopWidth = 1205;
   @Input() desktopHeight = 247;

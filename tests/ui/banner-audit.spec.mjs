@@ -24,7 +24,8 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
   const measurements = [];
   for (const [route, label] of pages) {
     await page.goto(`/${route}`);
-    await expect(page).toHaveURL(new RegExp(`/${route}$`));
+    // Sur mobile, /account ouvre directement Profil.
+    await expect(page).toHaveURL(new RegExp(`/${route === 'account' && testInfo.project.name === 'mobile' ? 'account/profile' : route}$`));
     await expect(page.locator('main').first()).toBeVisible();
     const isAccount = route.startsWith('account');
     if (isAccount) {
@@ -68,12 +69,14 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
         return /dashboard-welcome|groups-welcome|expenses-checkout|balances-scooter|statistics-family|account-park/.test(source) && element.getBoundingClientRect().width > 0;
       });
       const box = image?.getBoundingClientRect();
-      const zone = main.querySelector('app-ui-banner .banner-art')?.getBoundingClientRect();
+      // Sur ordinateur, le bandeau mobile de l'Accueil est dans la page mais masqué.
+      const zone = [...main.querySelectorAll('app-ui-banner .banner-art')]
+        .map(element => element.getBoundingClientRect()).find(rect => rect.width > 0);
       const mainBox = main.getBoundingClientRect();
       return { mainX: mainBox.x, mainY: mainBox.y, mainWidth: mainBox.width,
         title: [...main.querySelectorAll('app-ui-banner h1')].map(element => ({
           size: getComputedStyle(element).fontSize, weight: getComputedStyle(element).fontWeight,
-          inside: element.getBoundingClientRect().top >= zone.top && element.getBoundingClientRect().bottom <= zone.bottom,
+          inside: !!zone && element.getBoundingClientRect().top >= zone.top && element.getBoundingClientRect().bottom <= zone.bottom,
         })),
         zoneY: zone?.y ?? null,
         zoneHeight: zone?.height ?? null,

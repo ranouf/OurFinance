@@ -11,6 +11,9 @@
   aspect-ratio: 1205 / 247;
   pointer-events: none;
 }
+.banner-overhang {
+  display: none;
+}
 .banner-art img {
   position: absolute;
   top: 50%;
@@ -137,97 +140,132 @@
   }
 }
 @media (max-width: 767px) {
+  /*
+   * 20 px entre le bandeau et ses voisins, comme entre les cartes (mt-5, gap-5) : 4 px viennent de
+   * l'en-tête au-dessus, 20 px du contenu au-dessous. Au-delà de 400 px de large, l'écart suit la
+   * taille de l'objet qui dépasse (4 % de la largeur) pour qu'il ne recouvre aucun champ.
+   */
+  :host(:not(.banner-xl)) {
+    padding-block: max(1rem, 4%) max(0rem, 4% - 1rem);
+  }
   :host(:not(.banner-xl)) .banner {
     display: flex;
     align-items: center;
-    min-height: 120px;
-    aspect-ratio: 1942 / 809;
+    aspect-ratio: 3;
     color: white;
   }
   :host(:not(.banner-xl)) .banner-art {
     position: absolute;
     inset: 0;
     height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: 1.5rem;
     pointer-events: none;
   }
   :host(:not(.banner-xl)) .banner-art img {
     top: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    max-width: none;
+    object-fit: fill;
     transform: none;
+  }
+  :host(:not(.banner-xl)) .banner-overhang {
+    position: absolute;
+    inset: -17.1875% 0;
+    display: block;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    pointer-events: none;
   }
   :host(:not(.banner-xl)) .banner-copy {
     position: relative;
     z-index: 1;
     width: 42%;
     margin: 0;
-    padding: 0.7rem 0.2rem 0.7rem 0.9rem;
+    padding: 0 0.2rem 0 0.9rem;
   }
-  :host(:not(.banner-xl)) .overlay-right .banner-copy,
-  :host(:not(.banner-xl)) .overlay-left .banner-copy {
+  :host(:not(.banner-xl)) .overlay-left .banner-copy,
+  :host(:not(.banner-xl)) .overlay-right .banner-copy {
     top: auto;
+    left: auto;
     right: auto;
+    width: 42%;
+    padding: 0 0.2rem 0 0.9rem;
     transform: none;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
+    color: white;
   }
 }
 @media (max-width: 1279px) {
+  /*
+   * 20 px entre le bandeau et ses voisins, comme entre les cartes (mt-5, gap-5) : 4 px viennent de
+   * l'en-tête au-dessus, 20 px du contenu au-dessous. Au-delà de 400 px de large, l'écart suit la
+   * taille de l'objet qui dépasse (4 % de la largeur) pour qu'il ne recouvre aucun champ.
+   */
+  :host(.banner-xl) {
+    padding-block: max(1rem, 4%) max(0rem, 4% - 1rem);
+  }
   :host(.banner-xl) .banner {
     display: flex;
     align-items: center;
-    min-height: 120px;
-    aspect-ratio: 1942 / 809;
+    aspect-ratio: 3;
     color: white;
   }
   :host(.banner-xl) .banner-art {
     position: absolute;
     inset: 0;
     height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: 1.5rem;
     pointer-events: none;
   }
   :host(.banner-xl) .banner-art img {
     top: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    max-width: none;
+    object-fit: fill;
     transform: none;
   }
-  :host(.scooter-overflow) .banner-art img {
-    top: -6%;
-    height: 118%;
-    object-fit: fill;
-  }
-  :host(.giraffe-overflow) .banner-art {
-    border-radius: 1.5rem;
-    background: #6836cb;
-  }
-  :host(.giraffe-overflow) .banner-art img {
-    mask-image: linear-gradient(to right, transparent 0%, transparent 20%, #000 45%);
-  }
-  :host(.cart-overflow) .banner-art img {
-    object-fit: cover;
+  :host(.banner-xl) .banner-overhang {
+    position: absolute;
+    inset: -17.1875% 0;
+    display: block;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    pointer-events: none;
   }
   :host(.banner-xl) .banner-copy {
     position: relative;
     z-index: 1;
     width: 42%;
     margin: 0;
-    padding: 0.7rem 0.2rem 0.7rem 0.9rem;
+    padding: 0 0.2rem 0 0.9rem;
   }
   :host(.banner-xl) .overlay-left .banner-copy,
   :host(.banner-xl) .overlay-right .banner-copy {
     top: auto;
     left: auto;
     right: auto;
-    transform: none;
     width: 42%;
-    padding: 0.7rem 0.2rem 0.7rem 0.9rem;
+    padding: 0 0.2rem 0 0.9rem;
+    transform: none;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
     color: white;
+  }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  /* Le gabarit ajoute 8 px au-dessus du contenu à partir de 640 px. */
+  :host(.banner-xl) {
+    padding-top: max(0.5rem, 4% - 0.5rem);
   }
 }

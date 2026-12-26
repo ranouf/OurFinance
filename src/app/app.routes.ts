@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { accountIndexGuard } from './features/account/account-index-guard';
 import type { ExpensesPage } from './features/expenses/expenses-page';
 import { galleryRoutes } from './gallery/gallery.routes';
 
@@ -41,6 +42,7 @@ export const routes: Routes = [
       {
         path: 'account',
         loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
+        canActivate: [accountIndexGuard],
       },
       {
         path: 'account/:section',

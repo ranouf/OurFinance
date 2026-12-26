@@ -70,5 +70,6 @@
       }
       @if (message()) { <div class="mt-4"><app-ui-alert variant="error" >{{ message() }}</app-ui-alert></div> }
       @if (mode === 'members' && group.status === 'archived') { <a class="mt-4 inline-flex min-h-11 items-center font-bold text-pop-primary-dark underline"
-                                                                   routerLink="/account">{{ text().exportHistory }}</a> }
+                                                                   routerLink="/account/data"
+                                                                   [queryParams]="{ view: 'export', exportGroup: group.id }">{{ text().exportHistory }}</a> }
     </app-ui-section>

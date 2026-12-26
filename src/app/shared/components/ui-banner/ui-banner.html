@@ -15,4 +15,9 @@
          alt=""
          fetchpriority="high" />
   </picture>
+  @if (mobileOverhangSrc) {
+    <div class="banner-overhang"
+         aria-hidden="true"
+         [style.background-image]="'url(' + mobileOverhangSrc + ')'"></div>
+  }
 </header>

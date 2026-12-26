@@ -1,20 +1,16 @@
 <app-auth-page-template desktopSrc="/illustrations/account-park-desktop.webp"
                         mobileSrc="/illustrations/account-park-mobile-landscape.webp"
-                        [bannerTitle]="explicitSection() ? text(section()) : text('title')"
+                        mobileOverhangSrc="/illustrations/account-park-mobile-landscape-overhang.webp"
+                        [bannerTitle]="text(titleKey())"
                         [bannerIntro]="text('intro')">
   <main class="text-pop-text">
-  <a class="mb-3 inline-flex min-h-11 items-center font-bold text-pop-primary-dark md:hidden"
-     [class.max-md:hidden]="!explicitSection()"
-     routerLink="/account">← {{ text('back') }}</a>
   <div class="grid gap-5 md:grid-cols-[minmax(190px,240px)_minmax(0,1fr)]">
-    <div class="account-navigation"
-         [class.max-md:hidden]="explicitSection()">
+    <div class="account-navigation max-md:hidden">
       <app-ui-section-navigation [items]="sectionNavigationItems()"
-                                 [activeId]="activeSection()"
+                                 [activeId]="section()"
                                  [ariaLabel]="text('title')" />
     </div>
-    <div class="account-detail min-w-0"
-         [class.max-md:hidden]="!explicitSection()">
+    <div class="account-detail min-w-0">
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @switch (section()) {
           @case ('profile') { <app-profile-panel mode="profile"

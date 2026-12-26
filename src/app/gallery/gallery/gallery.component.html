@@ -105,11 +105,13 @@
   <section class="gallery-panel space-y-3">
     <h2 class="text-lg font-bold">{{ ('gallery.kit.example' | translate) }}</h2>
     <app-ui-banner desktopSrc="/illustrations/expenses-checkout-desktop.webp"
-                   mobileSrc="/illustrations/expenses-checkout-mobile-landscape.png"
+                   mobileSrc="/illustrations/expenses-checkout-mobile-spaced.webp"
+                   mobileOverhangSrc="/illustrations/expenses-checkout-mobile-spaced-overhang.webp"
                    mobileBreakpoint="xl"><h3 class="text-xl font-black">{{ t('navExpenses') }}</h3></app-ui-banner>
     <app-ui-banner variant="overlay-right"
                    desktopSrc="/illustrations/balances-scooter-desktop-v2.webp"
                    mobileSrc="/illustrations/balances-scooter-mobile-landscape.webp"
+                   mobileOverhangSrc="/illustrations/balances-scooter-mobile-landscape-overhang.webp"
                    [desktopWidth]="2159"
                    [desktopHeight]="728"><h3 class="text-xl font-black">{{ t('settleAction') }}</h3></app-ui-banner>
   </section>

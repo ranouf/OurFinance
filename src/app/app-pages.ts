@@ -33,12 +33,13 @@ import { CategoryManager } from './features/categories/category-manager';
 import { ExpenseHistory } from './features/expenses/expense-history';
 import { StatisticsSummary } from './features/statistics/statistics-summary';
 import { codeInviteUrl, validateInviteLink } from './core/firebase/pending-invite';
+import { UiBanner } from './shared/components/ui-banner/ui-banner';
 import { AuthPageTemplate } from './templates/auth-page-template';
 import { UiMetricCard } from './shared/components/ui-metric-card/ui-metric-card';
 import { compactCurrencyIdentity } from './shared/utils/currency';
 
 @Component({
-  imports: [LucideDynamicIcon, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate],
+  imports: [LucideDynamicIcon, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate, UiBanner],
   template: `
     <app-auth-page-template [showBanner]="false">
     <div class="dashboard-page relative">
@@ -49,9 +50,10 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
         <app-ui-alert variant="error" class="mt-6">{{ t('groupsUnavailable') }}</app-ui-alert>
         <app-ui-button variant="outline" type="button" class="mt-3" (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button>
       } @else if (app.selectedGroup(); as group) {
-        <section class="dashboard-mobile-hero relative overflow-hidden rounded-3xl sm:hidden" [attr.aria-label]="t('dashboardHello')">
-          <img class="block h-auto w-full" src="/illustrations/dashboard-welcome-mobile-landscape.webp" alt="" />
-          <div class="absolute inset-y-0 left-0 flex w-[43%] flex-col justify-center pl-[6%] text-white"><h1 class="text-[clamp(1.3rem,6vw,1.9rem)] font-black leading-[1.02]">{{ t('dashboardHello') }} !</h1><p class="mt-2 text-[clamp(.6rem,2.5vw,.9rem)] font-semibold leading-snug">{{ t('dashboardIntro') }}</p></div>
+        <section class="dashboard-mobile-hero sm:hidden" [attr.aria-label]="t('dashboardHello')">
+          <app-ui-banner mobileBreakpoint="xl" desktopSrc="/illustrations/dashboard-welcome-desktop-v5.webp" mobileSrc="/illustrations/dashboard-welcome-mobile-landscape.webp" mobileOverhangSrc="/illustrations/dashboard-welcome-mobile-landscape-overhang.webp">
+            <h1 class="text-[clamp(1.3rem,6vw,1.9rem)] font-black leading-[1.02]">{{ t('dashboardHello') }} !</h1><p class="mt-2 text-[clamp(.6rem,2.5vw,.9rem)] font-semibold leading-snug">{{ t('dashboardIntro') }}</p>
+          </app-ui-banner>
         </section>
         <section class="dashboard-cloud relative mt-3 hidden flex-col gap-3 text-white sm:mt-5 sm:grid sm:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] sm:gap-4 xl:mt-[3.75rem] xl:block" [attr.aria-label]="t('myBalance')">
           <div class="flex justify-center sm:items-center xl:hidden">

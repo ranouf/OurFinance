@@ -32,7 +32,7 @@ test('H1 · le logo et le menu du profil offrent une cible tactile de 44 px', as
   expect(logoBox?.height).toBeGreaterThanOrEqual(44);
   await page.locator('header details summary').click();
   const actions = page.locator('header details a, header details button');
-  await expect(actions).toHaveCount(3);
+  await expect(actions).toHaveCount(5);
   await page.screenshot({ path: testInfo.outputPath('profile-menu-touch-targets.png') });
   for (const action of await actions.all()) {
     const box = await action.boundingBox();

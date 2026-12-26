@@ -2,9 +2,9 @@
 
 ## Routes proposées pour la validation UX
 
-Le menu Compte devient un ensemble de sections stables, plutôt qu’une longue page de panneaux. `/account` ouvre Profil par défaut. Les sous-routes proposées sont `/account/profile`, `/account/preferences`, `/account/security`, `/account/activity` et `/account/data`. Les quatre parcours de données restent dans `/account/data` avec une navigation locale Importer, Exporter, Sauvegarder et Restaurer ; un retour à Données reste visible sur mobile. Les anciens liens à ancres (`#activity`, `#import-expenses`, `#export-history`) doivent rediriger vers la section équivalente pour préserver les parcours existants.
+Le menu Compte devient un ensemble de sections stables, plutôt qu’une longue page de panneaux. `/account` ouvre Profil par défaut. Les sous-routes proposées sont `/account/profile`, `/account/preferences`, `/account/security`, `/account/activity` et `/account/data`. Les quatre parcours de données restent dans `/account/data` avec une navigation locale Importer, Exporter, Sauvegarder et Restaurer . Les anciens liens à ancres (`#activity`, `#import-expenses`, `#export-history`) doivent rediriger vers la section équivalente pour préserver les parcours existants.
 
-Sur desktop, le menu secondaire occupe une colonne fixe et le contenu sélectionné apparaît dans un panneau. Sur mobile, `/account` présente la liste des sections ; chacune ouvre un écran dédié avec un retour. Le menu global conserve son entrée Profil. Aucun écran ne doit charger ni exposer les données d’un autre groupe pendant un changement de sélection.
+Sur desktop, le menu secondaire occupe une colonne fixe et le contenu sélectionné apparaît dans un panneau. Sur mobile (moins de 768 px, décision du 25 décembre 2026), le menu de l’avatar liste Profil, Préférences, Sécurité et Données ; chacune ouvre son écran dédié. Il n’y a plus de page de liste ni de lien de retour, et `/account` ouvre Profil. Sur desktop, le menu de l’avatar garde Profil et Préférences. Aucun écran ne doit charger ni exposer les données d’un autre groupe pendant un changement de sélection.
 
 ## Inventaire à préserver
 

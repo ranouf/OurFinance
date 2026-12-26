@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
@@ -10,6 +10,7 @@ import { ProfilePanel } from '../profile/profile-panel';
 import { ExportPanel } from '../import-export/export-panel';
 import { ImportPanel } from '../import-export/import-panel';
 import { RestorePanel } from '../import-export/restore-panel';
+import { accountNavigationQuery } from './account-index-guard';
 import { accountText } from './account-text';
 
 type AccountSection = 'profile' | 'preferences' | 'security' | 'data';
@@ -19,7 +20,7 @@ const dataViews: readonly DataView[] = ['import', 'export', 'backup', 'restore']
 const visibleDataViews: readonly DataView[] = ['import', 'backup', 'restore'];
 
 @Component({
-  imports: [RouterLink, UiAlert, UiTabs, AuthPageTemplate, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
+  imports: [UiAlert, UiTabs, AuthPageTemplate, UiSectionNavigation, ProfilePanel, ExportPanel, ImportPanel, RestorePanel],
   templateUrl: './account-page.html',
 })
 export class AccountPage {
@@ -31,9 +32,10 @@ export class AccountPage {
   private readonly fragment = toSignal(this.route.fragment, { initialValue: this.route.snapshot.fragment });
   readonly explicitSection = computed(() => sections.includes(this.params().get('section') as AccountSection));
   readonly section = computed<AccountSection>(() => this.explicitSection() ? this.params().get('section') as AccountSection : 'profile');
-  private readonly detailQuery = window.matchMedia('(min-width: 768px)');
+  private readonly detailQuery = window.matchMedia(accountNavigationQuery);
   private readonly detailBesideNavigation = signal(this.detailQuery.matches);
-  readonly activeSection = computed<AccountSection | ''>(() => this.explicitSection() || this.detailBesideNavigation() ? this.section() : '');
+  /** Sans menu à côté, `/account` se présente comme la page Profil, même après un changement de largeur. */
+  readonly titleKey = computed<AccountSection | 'title'>(() => this.explicitSection() || !this.detailBesideNavigation() ? this.section() : 'title');
   readonly view = computed<DataView>(() => dataViews.includes(this.query().get('view') as DataView) ? this.query().get('view') as DataView : 'import');
   readonly exportGroupId = computed(() => this.query().get('exportGroup') ?? this.app.selectedGroupId());
   readonly text = accountText;
