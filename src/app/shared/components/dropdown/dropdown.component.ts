@@ -208,7 +208,15 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
   }
 
   @HostListener('window:resize')
-  onResize(): void { if (this.open()) this.place(true); }
+  onResize(): void {
+    const field = this.trigger();
+    if (!this.open() || !field) return;
+    // Écran tourné ou réduit : le champ revient en vue au lieu de laisser sa liste se fermer.
+    const bounds = field.getBoundingClientRect();
+    const viewBottom = Math.min(document.documentElement.clientHeight, this.bottomBarTop());
+    if (bounds.top < 0 || bounds.bottom > viewBottom) field.scrollIntoView({ block: 'center', behavior: 'instant' });
+    this.place(true);
+  }
 
   /** Le bouton Retour du téléphone change de page : la liste ne doit pas rester ouverte par-dessus. */
   @HostListener('window:popstate')

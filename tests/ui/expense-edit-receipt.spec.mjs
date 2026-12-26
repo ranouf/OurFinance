@@ -164,7 +164,7 @@ test('Un reçu déjà enregistré apparaît dans l’étape dédiée', async ({ 
       await form.getByRole('button', { name: 'Supprimer le reçu' }).first().click();
     }
     await expect(form.getByRole('button', { name: 'Supprimer le reçu' })).toHaveCount(1);
-    await expect(form.locator('button.bg-rose-600')).toBeVisible();
+    await expect(form.locator('button.bg-red-700')).toBeVisible();
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'mobile') await page.screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-delete-mobile.png') });
     if (process.env.PR_UI_CAPTURE_DIR && testInfo.project.name === 'desktop') await form.getByRole('region', { name: 'Modifier la dépense' }).screenshot({ path: join(process.env.PR_UI_CAPTURE_DIR, 'expense-existing-receipt-delete-desktop.png') });
   } finally {
