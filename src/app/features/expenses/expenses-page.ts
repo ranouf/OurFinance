@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
 import { AuthPageTemplate } from '../../templates/auth-page-template';
+import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiMetricCard } from '../../shared/components/ui-metric-card/ui-metric-card';
 import { t } from '../../shared/utils/i18n';
 import { ExpenseForm } from './expense-form';
@@ -10,7 +11,7 @@ import { ExpenseHistory } from './expense-history';
 import { expenseText } from './expense-text';
 
 @Component({
-  imports: [ExpenseForm, ExpenseHistory, AuthPageTemplate, UiMetricCard],
+  imports: [ExpenseForm, ExpenseHistory, AuthPageTemplate, UiAlert, UiMetricCard],
   templateUrl: './expenses-page.html',
 })
 export class ExpensesPage implements OnDestroy {
@@ -22,6 +23,8 @@ export class ExpensesPage implements OnDestroy {
   readonly showEditor = signal(this.route.snapshot.queryParamMap.get('action') === 'add');
   readonly isDesktop = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
   readonly detailOpen = signal(false);
+  /** Le formulaire se ferme après une modification : la confirmation est donc portée par la page. */
+  readonly updatedNotice = signal(false);
   monthlyShare(): string {
     const group = this.app.selectedGroup();
     return group ? this.app.formatDashboardMinor(this.app.monthlyOwedMinor()) : '';
@@ -40,17 +43,26 @@ export class ExpensesPage implements OnDestroy {
   }
   openEditor(): void {
     this.editorTrigger = document.activeElement as HTMLElement;
+    this.updatedNotice.set(false);
     this.showEditor.set(true);
   }
   async requestCloseEditor(): Promise<void> {
     if (!await this.app.confirmLeaveExpensePage()) return;
     this.closeEditor();
   }
+  onSaved(): void {
+    const edited = !!this.app.editingExpense();
+    this.app.onExpenseSaved();
+    this.closeEditor();
+    this.updatedNotice.set(edited);
+  }
   closeEditor(): void {
     this.showEditor.set(false);
+    // Sans cela, « Ajouter une dépense » rouvrirait sur téléphone la dernière dépense modifiée.
+    this.app.editingExpense.set(undefined);
     void this.router.navigate([], { relativeTo: this.route, queryParams: { action: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.editorTrigger?.focus();
   }
-  ngOnDestroy(): void { window.matchMedia('(min-width: 1280px)').removeEventListener('change', this.onWidthChange); this.app.expenseDraftActive.set(false); }
+  ngOnDestroy(): void { window.matchMedia('(min-width: 1280px)').removeEventListener('change', this.onWidthChange); this.app.expenseDraftActive.set(false); this.app.editingExpense.set(undefined); }
 }
 

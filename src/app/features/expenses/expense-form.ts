@@ -24,6 +24,7 @@ import { formatMinor, formatMinorExact, minorDigits } from '../../shared/utils/c
 import { type CustomCategory, categories } from '../../shared/utils/categories';
 import { categoryLabel } from '../../shared/utils/category-label';
 import { language, locale, t } from '../../shared/utils/i18n';
+import { localDateIso } from '../../shared/components/ui-period-range/ui-period-range-model';
 import { type ExpenseDraft, parseMinor, prepareExpense } from './expense-draft';
 import { formatBasisPoints, splitDraftFeedback } from './expense-split-feedback';
 import { expenseImpact } from './expense-impact';
@@ -148,14 +149,20 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     this.customCategories.set(items);
     if (!this.availableCategories().some(category => category.id === this.draft.categoryId)) this.draft.categoryId = 'other';
   }
-  private emptyDraft(): ExpenseDraft { return { description: '', amount: '', currency: 'CAD', date: new Date().toISOString().slice(0, 10), categoryId: 'other', payerId: '', multiplePayers: false, paymentRows: [], kind: 'equal', rows: [] }; }
+  private emptyDraft(): ExpenseDraft { return { description: '', amount: '', currency: 'CAD', date: localDateIso(new Date()), categoryId: 'other', payerId: '', multiplePayers: false, paymentRows: [], kind: 'equal', rows: [] }; }
   private decimal(amount: number): string {
     const digits = minorDigits(this.draft.currency);
     const absolute = Math.abs(amount);
     const scale = 10 ** digits;
-    return `${amount < 0 ? '-' : ''}${Math.floor(absolute / scale)}${digits ? '.' + String(absolute % scale).padStart(digits, '0') : ''}`;
+    return `${amount < 0 ? '-' : ''}${Math.floor(absolute / scale)}${digits ? (locale().startsWith('fr') ? ',' : '.') + String(absolute % scale).padStart(digits, '0') : ''}`;
   }
-  clearValues(): void { this.previewRows.set([]); this.draft.rows.forEach(row => row.value = ''); }
+  clearValues(): void { this.previewRows.set([]); this.draft.rows.forEach(row => row.value = ''); this.clearSplitMessage(); }
+  /** Une erreur corrigée ne reste pas affichée ; une création incertaine garde sa consigne. */
+  clearSplitMessage(): void { if (!this.pendingUncertain) this.message.set(''); }
+  amountChanged(): void {
+    this.previewRows.set([]);
+    if (this.amountError()) { this.amountError.set(''); this.clearSplitMessage(); }
+  }
   memberInitials(userId: string): string { return this.memberLabel(userId).trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toLocaleUpperCase() ?? '').join(''); }
   openParticipants(): void { this.participantSelection.set(this.draft.rows.filter(row => row.selected).map(row => row.userId)); this.mobileStep.set('participants'); }
   toggleParticipant(userId: string): void {
@@ -376,7 +383,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'splitInvalid';
       this.message.set(message);
-      if (message === 'Montant invalide pour cette devise' || message === 'Montant trop élevé' || this.invalidAmount()) {
+      if (this.invalidAmount()) {
         this.amountError.set(message === 'Montant ou payeur invalide' ? 'positiveAmount' : message);
         queueMicrotask(() => this.amountInput?.nativeElement.focus());
         return;
@@ -453,7 +460,9 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       }
       if (this.selectedGroupId !== requestGroup || this.user?.uid !== requestUser || this.groupRequestId !== requestGeneration) return;
       this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
-      this.message.set(wasEditing ? 'updated' : 'saved'); this.draft.description = ''; this.draft.amount = ''; this.previewRows.set([]); this.draftDirty.set(false); this.draftChanged.emit(false); this.saved.emit();
+      // Le prochain enregistrement est une nouvelle dépense, pas une reprise de celle-ci.
+      this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
+      this.message.set(wasEditing ? '' : 'saved'); this.draft.description = ''; this.draft.amount = ''; this.previewRows.set([]); this.draftDirty.set(false); this.draftChanged.emit(false); this.saved.emit();
       if (wasEditing) this.editCancelled.emit();
     } catch (error) {
       if (this.selectedGroupId !== requestGroup || this.user?.uid !== requestUser || this.groupRequestId !== requestGeneration) return;

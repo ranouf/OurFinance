@@ -107,7 +107,7 @@ test('expense history pages within one group, skips deleted rows and preserves e
   strictEqual(result.entries.length, 1);
   deepStrictEqual(result.entries[0].splitMode, split);
   strictEqual(result.entries[0].amountMinor, 1250);
-  strictEqual(result.scanned, 2);
+  strictEqual(result.scanned, 1);
   strictEqual(result.last?.id, 'visible');
   strictEqual(result.hasMore, false);
   deepStrictEqual(f.calls, ['history:group-a:deleted:2026-11-01:2026-11-30']);

@@ -26,7 +26,7 @@
       </div>
     }
   }
-  @if (app.groupsBusy()) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
+  @if (app.groupsBusy() && !app.groups().length) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
   @else if (app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert><app-ui-button variant="outline"
                                                                                                                          type="button"
                                                                                                                          (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button> }
@@ -355,8 +355,13 @@
             <app-text-input controlId="group-name"
                             name="groupName"
                             [(ngModel)]="app.groupName"
+                            (ngModelChange)="createNameError.set(false)"
+                            [invalid]="createNameError()"
+                            [describedBy]="createNameError() ? 'group-name-error' : ''"
                             [maxLength]="80"
                             [required]="true" />
+            @if (createNameError()) { <app-control-errors errorId="group-name-error"
+                                                          [explicitMessage]="t('groupNameRequired')" /> }
           </app-field>
           <div class="block"><app-field controlId="group-currency"
                                         [label]="t('groupCurrency')">
@@ -459,6 +464,7 @@
                    spellcheck="false"
                    [value]="inviteLink"
                    (input)="inviteLink = $any($event.target).value.toUpperCase(); inviteLinkError.set(false)"
+                   (paste)="pasteInvitation($event)"
                    [attr.aria-invalid]="inviteLinkError()"
                    required />
           </div>

@@ -176,6 +176,8 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
 
   onKeydown(event: KeyboardEvent): void {
     if (this.disabled) return;
+    // Échap ferme la liste seule : sans cela, la fenêtre qui la contient se fermerait avec elle.
+    if (event.key === 'Escape' && this.open()) { event.preventDefault(); event.stopPropagation(); }
     if (event.key === 'Escape' || event.key === 'Tab') { this.close(); return; }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -199,7 +201,7 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
   onSearchKeydown(event: KeyboardEvent): void {
     event.stopPropagation();
     if (event.key === 'Enter') event.preventDefault();
-    if (event.key === 'Escape') { this.close(); this.trigger()?.focus(); }
+    if (event.key === 'Escape') { event.preventDefault(); this.close(); this.trigger()?.focus(); }
   }
 
   @HostListener('document:click', ['$event'])

@@ -7,7 +7,7 @@
                         [desktopHeight]="728"
                         [bannerTitle]="text('title')"
                         [bannerIntro]="text('intro')">
-  <main class="text-pop-text">
+  <div class="text-pop-text">
   @if (app.firebaseApp && app.auth?.user(); as user) {
     @if (app.groups().length) {
       <div class="mt-5 grid gap-5 max-lg:mt-4 lg:grid-cols-[1.15fr_.85fr]">
@@ -45,7 +45,7 @@
       </div>
     } @else { <div class="mt-5"><app-ui-alert variant="info" >{{ text('noGroup') }}</app-ui-alert></div> }
   }
-  </main>
+  </div>
 </app-auth-page-template>
 <dialog #settlementDialog
         class="fixed inset-x-0 bottom-[var(--pop-bottom-bar,4.125rem)] top-auto m-0 max-h-[calc(100dvh-var(--pop-bottom-bar,4.125rem)-1rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] border-b border-pop-border bg-white p-0 text-pop-text shadow-pop-sheet backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_var(--pop-bottom-bar,4.125rem)_0)] sm:inset-0 sm:border-b-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,40rem)] sm:rounded-3xl sm:bg-pop-background sm:p-4 lg:hidden"

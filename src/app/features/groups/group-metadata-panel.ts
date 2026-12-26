@@ -1,5 +1,5 @@
 import { categoryDropdownIcon } from '../../shared/utils/category-dropdown-options';
-import { Component, EventEmitter, Input, OnChanges, Output, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
@@ -46,7 +46,13 @@ export class GroupMetadataPanel implements OnChanges {
   color = '';
   description = '';
 
-  ngOnChanges(): void { this.reset(); }
+  ngOnChanges(changes: SimpleChanges): void {
+    // Le groupe relu après l'enregistrement garde la confirmation à l'écran.
+    const previous = changes['group']?.previousValue as Group | undefined;
+    const confirmation = previous?.id === this.group.id && !this.failed() ? this.message() : '';
+    this.reset();
+    this.message.set(confirmation);
+  }
   /** Rend les valeurs enregistrées du groupe, sans rien envoyer. */
   cancel(): void {
     if (this.busy()) return;

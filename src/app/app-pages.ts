@@ -1,5 +1,6 @@
 import { LucideDynamicIcon } from '@lucide/angular';
 import { FieldComponent } from './shared/components/field/field.component';
+import { ControlErrorsComponent } from './shared/components/control-errors/control-errors.component';
 import { DropdownComponent, type DropdownOption } from './shared/components/dropdown/dropdown.component';
 import { currencyDropdownOptions } from './shared/components/dropdown/dropdown-options';
 import { UiGroupCard } from './shared/components/ui-group-card/ui-group-card';
@@ -113,7 +114,7 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
             @else if (app.balanceError()) { <app-ui-alert variant="error" class="mt-4">{{ t('balancesUnavailable') }}</app-ui-alert> }
             @else if (!app.dashboardCategories().length) { <p class="mt-4 text-sm text-pop-muted">{{ t('noRecentExpenses') }}</p> }
             @else { <div class="mt-4 flex flex-wrap items-center gap-4 sm:flex-nowrap"><div class="flex size-28 shrink-0 items-center justify-center rounded-full" [style.background]="app.dashboardDonut()" role="img" [attr.aria-label]="t('byCategory')"><div class="flex size-16 flex-col items-center justify-center rounded-full bg-white px-1 text-center"><strong class="text-[11px] font-black leading-tight">{{ app.monthlySpent() }}</strong><small class="text-[9px] text-pop-muted">{{ t('totalLabel') }}</small></div></div><ul class="min-w-0 flex-1 text-xs">
-              @for (item of app.dashboardCategories().slice(0, 4); track item.id; let i = $index) { <li class="flex min-h-7 items-center gap-1.5 border-b border-pop-border/60"><span aria-hidden="true">{{ categoryIcon(item.id) }}</span><span class="min-w-0 flex-1 truncate">{{ app.dashboardCategoryLabel(item) }}</span><strong>{{ categoryPercent(item.amountMinor) }} %</strong></li> }
+              @for (item of app.dashboardCategories().slice(0, 4); track item.id; let i = $index) { <li class="flex min-h-7 items-center gap-1.5 border-b border-pop-border/60"><span aria-hidden="true">{{ item.icon || categoryIcon(item.id) }}</span><span class="min-w-0 flex-1 truncate">{{ app.dashboardCategoryLabel(item) }}</span><strong>{{ categoryPercent(item.amountMinor) }} %</strong></li> }
               @if (hasOtherCategories()) { <li class="flex min-h-7 items-center gap-1.5"><span class="size-2 shrink-0 rounded-full bg-pop-border" aria-hidden="true"></span><span class="min-w-0 flex-1 truncate">{{ t('otherCategories') }}</span><strong>{{ categoryPercent(otherCategoryAmount()) }} %</strong></li> }
             </ul></div> }
           </section>
@@ -197,7 +198,7 @@ export class DashboardPage {
 }
 
 @Component({
-  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, UiMetricCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory, AuthPageTemplate],
+  imports: [LucideDynamicIcon, FieldComponent, DropdownComponent, InputComponent, TextInputComponent, UiGroupCard, UiMetricCard, TextareaComponent, UiButton, UiAlert, UiSectionNavigation, UiTabs, FormsModule, RouterLink, GroupCurrencyPanel, GroupLifecyclePanel, GroupMetadataPanel, QrInvitationPanel, QrJoinScanner, CategoryManager, ExpenseHistory, ActivityHistory, AuthPageTemplate, ControlErrorsComponent],
   templateUrl: './groups-page.html',
 })
 export class GroupsPage implements OnDestroy {
@@ -350,8 +351,10 @@ export class GroupsPage implements OnDestroy {
   }
   inviteLink = '';
   readonly inviteLinkError = signal(false);
+  readonly createNameError = signal(false);
   openCreate(): void {
     if (this.createDialog?.nativeElement.open) return;
+    this.createNameError.set(false); this.app.groupCreateFailed.set(false);
     this.createTrigger = document.activeElement as HTMLElement;
     this.showCreate.set(true);
     if (this.createDialog) this.createDialog.nativeElement.showModal();
@@ -394,9 +397,19 @@ export class GroupsPage implements OnDestroy {
   }
   joinFromLink(event: Event): void {
     event.preventDefault();
+    this.openInvitation(this.inviteLink.trim());
+  }
+  /** Les six cases coupent un lien collé : il est lu en entier ici, et un code garde le collage habituel. */
+  pasteInvitation(event: ClipboardEvent): void {
+    const text = event.clipboardData?.getData('text').trim() ?? '';
+    if (!/^https?:\/\//i.test(text)) return;
+    event.preventDefault();
+    this.openInvitation(text);
+  }
+  private openInvitation(value: string): void {
     try {
-      const input = this.inviteLink.trim().toUpperCase();
-      const link = /^[A-F0-9]{6}$/.test(input) ? codeInviteUrl(window.location.origin, input) : validateInviteLink(this.inviteLink.trim(), window.location.origin);
+      const code = value.toUpperCase();
+      const link = /^[A-F0-9]{6}$/.test(code) ? codeInviteUrl(window.location.origin, code) : validateInviteLink(value, window.location.origin);
       window.location.assign(link);
     }
     catch { this.inviteLinkError.set(true); }
@@ -421,6 +434,11 @@ export class GroupsPage implements OnDestroy {
   }
   private focusDetail(): void { setTimeout(() => document.getElementById('group-detail')?.focus(), 0); }
   async createGroup(): Promise<void> {
+    if (!this.app.groupName.trim()) {
+      this.createNameError.set(true); this.app.groupCreateFailed.set(false);
+      document.getElementById('group-name')?.focus();
+      return;
+    }
     const createdGroupId = await this.app.createGroup();
     if (!createdGroupId) return;
     this.detailGroupId.set('');

@@ -80,7 +80,7 @@ export class ApplicationLayout implements OnDestroy {
     const query = this.searchQuery.toLocaleLowerCase();
     return [
       { kind: 'expenses', title: t('navExpenses'), emptyLabel: t('noSearchExpenses'), options: this.searchOptions() },
-      { kind: 'groups', title: t('navGroups'), emptyLabel: t('noGroups'), options: this.groups.filter(group => group.name.toLocaleLowerCase().includes(query)).map(group => ({ id: group.id, title: group.name, detail: group.currency, icon: '⌂' })) },
+      { kind: 'groups', title: t('navGroups'), emptyLabel: t('noSearchGroups'), options: this.groups.filter(group => group.name.toLocaleLowerCase().includes(query)).map(group => ({ id: group.id, title: group.name, detail: group.currency, icon: '⌂' })) },
       { kind: 'participants', title: t('searchParticipants'), emptyLabel: t('noSearchParticipants'), options: this.participantOptions() },
     ];
   }

@@ -47,11 +47,11 @@
             @if (from) { <button type="button"
                                  class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                  [attr.aria-label]="text('removeFilter') + ' ' + text('from')"
-                                 (click)="removeFilter('from')">{{ text('from') }} : {{ from }} ×</button> }
+                                 (click)="removeFilter('from')">{{ text('from') }} : {{ filterDate(from) }} ×</button> }
             @if (to) { <button type="button"
                                class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                [attr.aria-label]="text('removeFilter') + ' ' + text('to')"
-                               (click)="removeFilter('to')">{{ text('to') }} : {{ to }} ×</button> }
+                               (click)="removeFilter('to')">{{ text('to') }} : {{ filterDate(to) }} ×</button> }
             @if (selectedCategoryId) { <button type="button"
                                                class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                                [attr.aria-label]="text('removeFilter') + ' ' + text('category')"

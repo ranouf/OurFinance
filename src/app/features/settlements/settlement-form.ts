@@ -18,6 +18,7 @@ import { unnamedMemberLabel } from '../../shared/utils/unnamed-member';
 import { formatMinorExact } from '../../shared/utils/currency';
 import { locale } from '../../shared/utils/i18n';
 import { suggestTransfers } from '../../shared/utils/suggested-transfers';
+import { localDateIso } from '../../shared/components/ui-period-range/ui-period-range-model';
 import { parseMinor } from '../expenses/expense-draft';
 import { settlementMessage, settlementText } from './settlement-text';
 import { repaymentInputAmount } from '../balances/repayment-prefill';
@@ -56,7 +57,7 @@ export class SettlementForm implements OnChanges {
   recipientId = '';
   amount = '';
   currency = 'CAD';
-  date = new Date().toISOString().slice(0, 10);
+  date = localDateIso(new Date());
   private expenseService?: ExpenseService;
   private balanceService?: BalanceService;
   private settlementService?: SettlementService;

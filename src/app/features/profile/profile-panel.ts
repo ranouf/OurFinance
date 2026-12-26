@@ -100,6 +100,7 @@ export class ProfilePanel implements OnChanges {
   async save(): Promise<void> {
     const user = this.user;
     if (!user || !this.service || this.busy()) return;
+    if (!this.displayName.trim() || this.displayName.trim().length > 80) { this.message.set('profileNameRequired'); return; }
     this.busy.set(true); this.message.set(null);
     try {
       await this.service.save(user, { displayName: this.displayName, preferredLanguage: this.preferredLanguage, timeZone: this.timeZone });

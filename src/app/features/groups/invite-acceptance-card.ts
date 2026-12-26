@@ -29,7 +29,7 @@ import { qrInvitationText } from './qr-invitation-text';
         @if (preview()) { <app-ui-button variant="primary" [block]="true" type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button> }
         @else if (!busy() && !unusable()) { <app-ui-button variant="outline" [block]="true" type="button" (click)="load()">{{ text().retry }}</app-ui-button> }
         <app-ui-button variant="secondary" [block]="true" type="button" [disabled]="accepting()" (click)="changeAccount.emit()">{{ text().changeAccount }}</app-ui-button>
-        @if (preview()) { <app-ui-button variant="soft" [block]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button> }
+        <app-ui-button variant="soft" [block]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button>
       </div>
       @if (message()) { <app-ui-alert [variant]="messageKey() === 'done' ? 'success' : 'info'" class="mt-3 block">{{ message() }}</app-ui-alert> }
     </section>
