@@ -124,3 +124,14 @@ test('lots natifs exacts : mapping explicite et identifiants stables, y compris 
     netImpactsExact: { alex: '50.75', camille: '-50.75' } });
   await rejects(prepareNativeImportBatches(source, 'groupe-source', 'groupe-cible', 'CAD', mapping));
 });
+
+test('l’aperçu ignore les lignes vides et signale les longueurs que le Worker refuse', () => {
+  const mapping = { sourceId: 'id', groupId: 'group', date: 'date', description: 'description', amountMinor: 'minor', currency: 'currency' };
+  const line = (id: string, description: string) => `${id},Vacances 2026,2026-11-16,${description},100,CAD`;
+  const read = (...lines: string[]) => previewMappedCsv(['id,group,date,description,minor,currency', ...lines].join('\n'), mapping, new Set());
+  const blank = read(line('a', 'Repas'), ',,,,,', '', line('b', 'Train'), '  ');
+  deepStrictEqual([blank.records.length, blank.errors.length], [2, 0]);
+  const limits = read(line('i'.repeat(128), 'd'.repeat(160)), line('j'.repeat(129), 'Repas'), line('k', 'd'.repeat(161)));
+  strictEqual(limits.records.length, 1);
+  deepStrictEqual(limits.errors.map(error => error.slice(0, 7)), ['Ligne 3', 'Ligne 4']);
+});

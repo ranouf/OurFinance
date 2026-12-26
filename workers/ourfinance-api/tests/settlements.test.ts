@@ -23,7 +23,7 @@ test('settlement parser rejects missing records, unsafe IDs and invalid dates', 
 
 async function fixture(revoked = false, conflict = false, groupCurrency = 'CAD', options: {
   groupStatus?: string; currencyLocked?: boolean; beginStatus?: number; missingTransaction?: boolean;
-  readStatus?: number; rollbackThrows?: boolean;
+  readStatus?: number; rollbackThrows?: boolean; existing?: Record<string, unknown>;
 } = {}) {
   const { privateKey } = await generateKeyPair('RS256', { extractable: true });
   const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'test@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
@@ -39,6 +39,7 @@ async function fixture(revoked = false, conflict = false, groupCurrency = 'CAD',
     if (url.includes('?transaction=')) {
       reads.push(url);
       if (options.readStatus) return Response.json({}, { status: options.readStatus });
+      if (url.includes('/settlements/')) return options.existing ? Response.json({ fields: options.existing }) : Response.json({}, { status: 404 });
       return Response.json({ fields: { status: { stringValue: url.includes('/members/bob') && revoked ? 'revoked' : url.includes('/groups/g1?') ? options.groupStatus ?? 'active' : 'active' },
         currencyCode: { stringValue: groupCurrency }, ...(options.currencyLocked ? { currencyLockedAt: { stringValue: '2026-11-18' } } : {}) } });
     }
@@ -51,7 +52,7 @@ async function fixture(revoked = false, conflict = false, groupCurrency = 'CAD',
 test('transaction checks both active members and atomically records transfer plus activity', async () => {
   const f = await fixture();
   strictEqual(await createSettlement(input, 'alice', 'g1', f.env, f.transport), input.idempotencyKey);
-  strictEqual(f.reads.length, 3);
+  strictEqual(f.reads.length, 4);
   const commit = f.committed();
   strictEqual(commit.transaction, 'txn');
   strictEqual(commit.writes.length, 3);
@@ -68,6 +69,19 @@ test('revoked recipient prevents any settlement write', async () => {
   await rejects(createSettlement(input, 'alice', 'g1', f.env, f.transport), (error: unknown) => error instanceof SettlementError && error.status === 403);
   strictEqual(f.committed(), undefined);
   strictEqual(f.rollbacks(), 1);
+});
+
+test('une réponse perdue puis renvoyée confirme le même remboursement sans second enregistrement', async () => {
+  const existing = { createdBy: { stringValue: 'alice' }, toUserId: { stringValue: 'bob' }, date: { stringValue: input.date },
+    currency: { stringValue: 'CAD' }, amountMinor: { integerValue: '51' } };
+  // Le destinataire a pu quitter le groupe entre les deux envois.
+  const same = await fixture(true, false, 'CAD', { existing });
+  strictEqual(await createSettlement(input, 'alice', 'g1', same.env, same.transport), input.idempotencyKey);
+  strictEqual(same.committed(), undefined);
+  const other = await fixture(false, false, 'CAD', { existing: { ...existing, amountMinor: { integerValue: '52' } } });
+  await rejects(createSettlement(input, 'alice', 'g1', other.env, other.transport),
+    (error: unknown) => error instanceof SettlementError && error.status === 409 && error.code === 'idempotency_conflict');
+  strictEqual(other.committed(), undefined);
 });
 
 test('commit conflict is returned and its transaction is rolled back', async () => {

@@ -19,14 +19,16 @@
           @case ('preferences') { <app-profile-panel mode="preferences"
                                                      [user]="user"
                                                      [firebaseApp]="app.firebaseApp"
-                                                     (preferencesSaved)="app.profileTimeZone.set($event.timeZone)" /> }
+                                                     (preferencesSaved)="app.onProfileSaved($event.timeZone)" /> }
           @case ('security') {
             <app-profile-panel mode="security"
                                [user]="user"
                                [firebaseApp]="app.firebaseApp" />
           }
           @case ('data') {
-            @if (!app.groups().length) {
+            @if (!app.groups().length && app.groupsBusy()) { <app-ui-alert variant="info">{{ t('loadingGroupList') }}</app-ui-alert> }
+            @else if (!app.groups().length && app.groupsError()) { <app-ui-alert variant="error">{{ t('groupsUnavailable') }}</app-ui-alert> }
+            @else if (!app.groups().length) {
               <section class="rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7">
                 <app-ui-tabs [tabs]="dataTabs()"
                              [active]="view()"

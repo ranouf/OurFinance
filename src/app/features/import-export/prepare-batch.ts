@@ -64,7 +64,7 @@ export function prepareImportBatch(
   batchId: string,
 ): PreparedImportBatch {
   if (preview.version !== 1 || preview.errors.length || preview.duplicateIds.length ||
-      !documentId.test(sourceGroupId) || !documentId.test(targetGroupId) || !batchIdPattern.test(batchId) ||
+      !sourceGroupId.trim() || !documentId.test(targetGroupId) || !batchIdPattern.test(batchId) ||
       preview.records.length < 1 || preview.records.length > 10 ||
       preview.records.some(record => record.groupId !== sourceGroupId)) throw new Error('Aperçu incomplet ou groupe ambigu');
   if (!Intl.supportedValuesOf('currency').includes(targetCurrency)) throw new Error('Devise du groupe cible invalide');

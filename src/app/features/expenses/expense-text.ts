@@ -24,6 +24,7 @@ const messages = {
     noResults: 'Aucune dépense correspondante.', emptyHistory: 'Aucune dépense enregistrée dans ce groupe.', categoriesUnavailable: 'Filtres indisponibles.', historyUnavailable: 'Historique indisponible.',
     deleted: 'Dépense supprimée de l’historique.', deleteFailed: 'Suppression impossible', membersUnavailable: 'Membres ou préférence indisponibles.',
     splitInvalid: 'Répartition invalide', descriptionRequired: 'Description requise', saved: 'Dépense enregistrée.', updated: 'Dépense modifiée.', saveFailed: 'Enregistrement impossible', expenseStoredReceiptPending: 'La dépense est déjà enregistrée. Réessayez le reçu sans modifier les champs.',
+    expenseNotFound: 'Cette dépense est introuvable ou a été supprimée.', expenseStoredReceiptFailed: 'La dépense est enregistrée, mais pas son reçu. Réessayez, ou retirez le reçu.', changedElsewhere: 'Cette dépense a changé entre-temps. Rouvrez-la avant de la modifier.', requestRefused: 'Opération refusée', serviceUnavailable: 'Le service est momentanément indisponible. Réessayez dans un instant.', emailUnverified: 'Confirmez votre adresse courriel avant de continuer.',
     comments: 'Commentaires', newComment: 'Nouveau commentaire', publishComment: 'Publier le commentaire', otherMember: 'Autre membre',
     noComments: 'Aucun commentaire.', moreComments: 'Afficher 20 commentaires de plus', commentsUnavailable: 'Commentaires indisponibles.',
     commentTooLong: 'Commentaire trop long.', commentPublished: 'Commentaire publié.', commentPublishedRefreshFailed: 'Commentaire publié, mais la liste est indisponible. Actualisez-la avant de réessayer.', commentFailed: 'Publication impossible.',
@@ -69,6 +70,7 @@ const messages = {
     noResults: 'No matching expenses.', emptyHistory: 'No expenses recorded in this group.', categoriesUnavailable: 'Filters unavailable.', historyUnavailable: 'History unavailable.',
     deleted: 'Expense removed from history.', deleteFailed: 'Could not delete expense', membersUnavailable: 'Members or preference unavailable.',
     splitInvalid: 'Invalid split', descriptionRequired: 'Description required', saved: 'Expense saved.', updated: 'Expense updated.', saveFailed: 'Could not save expense', expenseStoredReceiptPending: 'The expense was saved. Retry the receipt without changing the fields.',
+    expenseNotFound: 'This expense could not be found or was deleted.', expenseStoredReceiptFailed: 'The expense is saved, but its receipt is not. Try again, or remove the receipt.', changedElsewhere: 'This expense has changed in the meantime. Reopen it before editing.', requestRefused: 'Request refused', serviceUnavailable: 'The service is temporarily unavailable. Try again shortly.', emailUnverified: 'Confirm your email address before continuing.',
     comments: 'Comments', newComment: 'New comment', publishComment: 'Post comment', otherMember: 'Another member',
     noComments: 'No comments yet.', moreComments: 'Show 20 more comments', commentsUnavailable: 'Comments unavailable.',
     commentTooLong: 'Comment is too long.', commentPublished: 'Comment posted.', commentPublishedRefreshFailed: 'Comment posted, but the list is unavailable. Refresh it before trying again.', commentFailed: 'Could not post comment.',
@@ -114,6 +116,7 @@ const messages = {
     noResults: '該当する支出はありません。', emptyHistory: 'このグループにはまだ支出が登録されていません。', categoriesUnavailable: 'フィルターを利用できません。', historyUnavailable: '履歴を取得できません。',
     deleted: '支出を履歴から除外しました。', deleteFailed: '支出を削除できません', membersUnavailable: 'メンバーまたは設定を取得できません。',
     splitInvalid: '分け方が無効です', descriptionRequired: '内容を入力してください', saved: '支出を保存しました。', updated: '支出を更新しました。', saveFailed: '支出を保存できません', expenseStoredReceiptPending: '支出は保存済みです。内容を変更せず領収書を再試行してください。',
+    expenseNotFound: 'この支出は見つからないか、削除されています。', expenseStoredReceiptFailed: '支出は保存されましたが、領収書は保存されていません。再試行するか、領収書を外してください。', changedElsewhere: 'この支出はその間に変更されました。開き直してから編集してください。', requestRefused: '操作が拒否されました', serviceUnavailable: 'サービスは一時的に利用できません。しばらくしてから再試行してください。', emailUnverified: '続ける前にメールアドレスを確認してください。',
     comments: 'コメント', newComment: '新しいコメント', publishComment: 'コメントを投稿', otherMember: '他のメンバー',
     noComments: 'コメントはまだありません。', moreComments: 'さらに20件のコメントを表示', commentsUnavailable: 'コメントを取得できません。',
     commentTooLong: 'コメントが長すぎます。', commentPublished: 'コメントを投稿しました。', commentPublishedRefreshFailed: 'コメントを投稿しましたが、一覧を取得できません。再投稿する前に一覧を更新してください。', commentFailed: 'コメントを投稿できません。',
@@ -161,7 +164,15 @@ const sourceErrors: Readonly<Record<string, ExpenseTextKey>> = {
   'Participants invalides ou dupliqués': 'invalidMembers',
   'Participant hors du groupe': 'outsideGroup',
   'Somme incohérente': 'inconsistentSum',
+  'Adresse courriel non confirmée': 'emailUnverified',
+  'Image trop volumineuse (maximum 2 Mo).': 'receiptTooLarge',
+  'Choisissez une image PNG ou JPEG.': 'receiptInvalidType',
 };
 export function expenseMessage(value: string): string {
-  return value in messages.fr ? expenseText(value as ExpenseTextKey) : sourceErrors[value] ? expenseText(sourceErrors[value]) : value;
+  if (value in messages.fr) return expenseText(value as ExpenseTextKey);
+  if (sourceErrors[value]) return expenseText(sourceErrors[value]);
+  if (/ désactivée?s? sur cet environnement$/.test(value)) return expenseText('serviceUnavailable');
+  if (value === 'Modification refusée (HTTP 409)') return expenseText('changedElsewhere');
+  const refused = /^(?:Création refusée|Modification refusée|Reçu indisponible|Commentaire refusé|Enregistrement refusé) \(HTTP (\d{3})\)$/.exec(value);
+  return refused ? `${expenseText('requestRefused')} (HTTP ${refused[1]})` : value;
 }

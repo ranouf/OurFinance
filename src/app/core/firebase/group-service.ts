@@ -9,6 +9,7 @@ import {
   getCountFromServer,
   getDoc,
   getDocs,
+  getDocsFromServer,
   getFirestore,
   query,
   where,
@@ -27,7 +28,8 @@ const readGroupMembers = (app: FirebaseApp, groupId: string) =>
   getDocs(collection(getFirestore(app), 'groups', groupId, 'members'));
 
 const firestoreGroupRepository: GroupRepository = {
-  memberships: async (app, uid) => (await getDocs(collection(getFirestore(app), 'users', uid, 'groupMemberships'))).docs.map(item => item.id),
+  // Hors ligne, getDocs rend une liste vide sans erreur : l'app proposerait de créer un premier groupe.
+  memberships: async (app, uid) => (await getDocsFromServer(collection(getFirestore(app), 'users', uid, 'groupMemberships'))).docs.map(item => item.id),
   group: (app, groupId) => getDoc(doc(getFirestore(app), 'groups', groupId)),
   memberCount: async (app, groupId) => (await getCountFromServer(query(
     collection(getFirestore(app), 'groups', groupId, 'members'), where('status', '==', 'active')))).data().count,

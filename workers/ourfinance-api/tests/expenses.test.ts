@@ -232,6 +232,29 @@ test('expense updates reject changed group, member, author, revision and categor
     strictEqual(commits, 0, scenario);
   }
 });
+test('un membre retiré garde sa part quand l’auteur corrige la dépense, sans pouvoir être ajouté ailleurs', async () => {
+  const { privateKey } = await generateKeyPair('RS256', { extractable: true });
+  const env = { FIREBASE_PROJECT_ID: 'ourfinance-test', FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'ourfinance-test', client_email: 'test@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) }) };
+  const entries = (users: string[]) => ({ arrayValue: { values: users.map(userId => ({ mapValue: { fields: { userId: { stringValue: userId }, amountMinor: { integerValue: '1' } } } })) } });
+  for (const [allocated, revoked, allowed] of [[['alice', 'bob'], 'bob', true], [['alice'], 'bob', false], [['alice', 'bob'], 'alice', false]] as const) {
+    let commits = 0;
+    const transport = (async (resource: string | URL | Request) => {
+      const url = String(resource);
+      if (url.includes('oauth2.googleapis.com')) return Response.json({ access_token: 'service-token' });
+      if (url.endsWith(':beginTransaction')) return Response.json({ transaction: 'txn' });
+      if (url.endsWith(':rollback')) return Response.json({});
+      if (url.endsWith(':commit')) { commits++; return Response.json({}); }
+      if (url.includes('/expenses/')) return Response.json({ fields: { createdBy: { stringValue: 'alice' }, revision: { integerValue: '0' }, categoryId: { stringValue: 'other' }, payments: entries(['alice']), allocations: entries([...allocated]) } });
+      if (url.includes('/members/')) return Response.json({ fields: { status: { stringValue: url.includes(`/members/${revoked}`) ? 'revoked' : 'active' } } });
+      return Response.json({ fields: { status: { stringValue: 'active' }, currencyCode: { stringValue: 'CAD' } } });
+    }) as typeof fetch;
+    const change = mutateExpense({ ...input, expectedRevision: 0 }, 'alice', 'g1', input.idempotencyKey, 'PATCH', env, withBatchGet(transport));
+    if (allowed) await change;
+    else await rejects(change, (error: unknown) => error instanceof ExpenseError && error.code === 'member_inactive');
+    strictEqual(commits, allowed ? 1 : 0);
+  }
+});
+
 test('expense transaction reads active group/members and atomically writes expense, preference, activity', async () => {
   const { privateKey } = await generateKeyPair('RS256', { extractable: true });
   const service = JSON.stringify({ project_id: 'ourfinance-test', client_email: 'test@ourfinance-test.iam.gserviceaccount.com', private_key: await exportPKCS8(privateKey) });

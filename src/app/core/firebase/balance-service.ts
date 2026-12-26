@@ -1,5 +1,5 @@
 import type { FirebaseApp } from 'firebase/app';
-import { type DocumentData, type QuerySnapshot, collection, getDocs, getFirestore } from 'firebase/firestore';
+import { type DocumentData, type QuerySnapshot, collection, getDocsFromServer, getFirestore } from 'firebase/firestore';
 import { type ExpenseLedgerEntry, type ImportedImpactLedgerEntry, type LedgerTotal, type SettlementLedgerEntry, calculateBalances } from '../../shared/utils/ledger';
 import { minorDigits } from '../../shared/utils/currency';
 
@@ -9,10 +9,11 @@ export interface BalanceRepository {
   importedRecords(app: FirebaseApp, groupId: string): Promise<QuerySnapshot<DocumentData>>;
 }
 
+/** Lecture serveur : hors ligne, un cache vide afficherait un solde nul au lieu d'une erreur. */
 const firestoreBalanceRepository: BalanceRepository = {
-  expenses: (app, groupId) => getDocs(collection(getFirestore(app), 'groups', groupId, 'expenses')),
-  settlements: (app, groupId) => getDocs(collection(getFirestore(app), 'groups', groupId, 'settlements')),
-  importedRecords: (app, groupId) => getDocs(collection(getFirestore(app), 'groups', groupId, 'importedRecords')),
+  expenses: (app, groupId) => getDocsFromServer(collection(getFirestore(app), 'groups', groupId, 'expenses')),
+  settlements: (app, groupId) => getDocsFromServer(collection(getFirestore(app), 'groups', groupId, 'settlements')),
+  importedRecords: (app, groupId) => getDocsFromServer(collection(getFirestore(app), 'groups', groupId, 'importedRecords')),
 };
 
 /** Historical exact fractions below a currency's smallest unit remain intact in storage, outside spendable balances. */

@@ -159,7 +159,30 @@ export class ExpenseService {
     if (!user.emailVerified) throw new Error('Adresse courriel non confirmée');
     const url = new URL(`/groups/${encodeURIComponent(groupId)}/expenses/${encodeURIComponent(expenseId)}`, this.workerUrl);
     if (url.protocol !== 'https:') throw new Error('URL Worker non sécurisée');
-    const response = await this.transport(url, { method, headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!response.ok) throw new Error(response.status === 503 ? 'Modification des dépenses désactivée sur cet environnement' : `Modification refusée (HTTP ${response.status})`);
+    const headers = { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' };
+    let response: Response;
+    try { response = await this.transport(url, { method, headers, body: JSON.stringify(body) }); }
+    catch (error) {
+      if (await this.mutationApplied(user, groupId, expenseId, method, body)) return;
+      throw error;
+    }
+    if (response.ok) return;
+    if ((response.status === 409 || response.status >= 500) && await this.mutationApplied(user, groupId, expenseId, method, body)) return;
+    throw new Error(response.status === 503 ? 'Modification des dépenses désactivée sur cet environnement' : `Modification refusée (HTTP ${response.status})`);
+  }
+
+  /** Une réponse perdue ou un nettoyage de reçu échoué peut suivre une écriture réussie : le document fait foi. */
+  private async mutationApplied(user: User, groupId: string, expenseId: string, method: 'PATCH' | 'DELETE', body: object): Promise<boolean> {
+    const read = this.repository.expenseById ?? firestoreExpenseRepository.expenseById!;
+    let data: DocumentData | undefined;
+    try { data = (await read(this.app, groupId, expenseId)).data(); } catch { return false; }
+    if (!data || data['createdBy'] !== user.uid) return false;
+    if (method === 'DELETE') return data['deleted'] === true;
+    const sent = body as Partial<ExpenseFingerprintInput> & { expectedRevision?: number };
+    const samePayments = (stored: unknown): boolean => Array.isArray(stored) && stored.length === sent.payments?.length &&
+      sent.payments.every((item, index) => stored[index]?.userId === item.userId && stored[index]?.amountMinor === item.amountMinor);
+    return data['deleted'] !== true && Number(data['revision'] ?? 0) === (sent.expectedRevision ?? NaN) + 1 &&
+      data['description'] === sent.description && data['date'] === sent.date && data['categoryId'] === sent.categoryId &&
+      data['amountMinor'] === sent.amountMinor && data['splitSnapshotJson'] === JSON.stringify(sent.splitMode) && samePayments(data['payments']);
   }
 }

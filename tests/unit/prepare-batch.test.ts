@@ -45,3 +45,8 @@ test('reports source currencies that do not match the target group without conve
   throws(() => prepareImportBatch(mixed, 'groupe-test', 'target_group', 'CAD', memberMapping, batchId), /JPY.*groupe/);
   throws(() => prepareImportBatch(preview, 'groupe-test', 'target_group', 'JPY', memberMapping, batchId), /CAD.*groupe/);
 });
+
+test('un nom de groupe source lisible, avec espaces et accents, reste importable', () => {
+  const named = { ...preview, records: preview.records.map(record => ({ ...record, groupId: 'Été 2026 à Gaspé' })) };
+  strictEqual(prepareImportBatch(named, 'Été 2026 à Gaspé', 'target_group', 'CAD', memberMapping, batchId).body.records.length, preview.records.length);
+});

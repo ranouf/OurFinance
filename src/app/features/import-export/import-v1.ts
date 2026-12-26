@@ -31,13 +31,16 @@ export function previewMappedCsv(csv: string, mapping: Record<'sourceId' | 'grou
   const records: ImportRecordV1[] = [], duplicateIds: string[] = [], errors: string[] = [];
   const seen = new Set(existingIds);
   rows.forEach((row, position) => {
+    // Un tableur ajoute souvent des lignes vides à la fin du fichier.
+    if (row.every(cell => !cell.trim())) return;
     const read = (key: keyof typeof index) => row[index[key]]?.trim() ?? '';
     const sourceId = read('sourceId');
     const date = read('date');
     const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : null;
     const amount = read('amountMinor');
     const currency = read('currency');
-    if (row.length !== headers.length || !sourceId || !read('groupId') || !read('description') ||
+    // Mêmes limites que le Worker : une ligne qu'il refuserait est signalée dès l'aperçu.
+    if (row.length !== headers.length || !sourceId || sourceId.length > 128 || !read('groupId') || !read('description') || read('description').length > 160 ||
         !parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date ||
         !Intl.supportedValuesOf('currency').includes(currency) || !/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
       errors.push(`Ligne ${position + 2} : champs requis ou montant invalide`); return;

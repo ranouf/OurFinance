@@ -60,9 +60,18 @@ export async function createSettlement(value: unknown, uid: string, groupId: str
     if (status(group) !== 'active') throw new SettlementError(403, 'group_inactive');
     const groupFields = group?.['fields'] as Record<string, { stringValue?: string }> | undefined;
     if ((groupFields?.['currencyCode']?.stringValue ?? groupFields?.['currency']?.stringValue) !== input.currency) throw new SettlementError(400, 'currency_mismatch');
-    for (const memberId of [uid, input.toUserId]) {
-      if (status(await read(`groups/${groupId}/members/${memberId}`)) !== 'active') throw new SettlementError(403, 'member_inactive');
+    if (status(await read(`groups/${groupId}/members/${uid}`)) !== 'active') throw new SettlementError(403, 'member_inactive');
+    // Une réponse perdue ne doit ni dupliquer ni refuser un remboursement déjà enregistré.
+    const existing = await read(`groups/${groupId}/settlements/${input.idempotencyKey}`);
+    if (existing) {
+      const fields = existing['fields'] as Record<string, { stringValue?: string; integerValue?: string }> | undefined;
+      const same = fields?.['createdBy']?.stringValue === uid && fields['toUserId']?.stringValue === input.toUserId &&
+        fields['date']?.stringValue === input.date && fields['currency']?.stringValue === input.currency &&
+        fields['amountMinor']?.integerValue === String(input.amountMinor);
+      if (!same) throw new SettlementError(409, 'idempotency_conflict');
+      return input.idempotencyKey;
     }
+    if (status(await read(`groups/${groupId}/members/${input.toUserId}`)) !== 'active') throw new SettlementError(403, 'member_inactive');
     const now = new Date().toISOString();
     const settlementId = input.idempotencyKey;
     const create = (path: string, fields: Record<string, unknown>) => ({ update: { name: `${root}/${path}`, fields }, currentDocument: { exists: false } });

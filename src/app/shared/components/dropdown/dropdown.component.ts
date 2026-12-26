@@ -101,6 +101,8 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
     document.addEventListener('scroll', this.follow, true);
     window.visualViewport?.addEventListener('resize', this.follow);
     this.revealActiveOption();
+    // Au clavier et à la souris, la recherche reçoit la saisie ; au doigt, le clavier virtuel masquerait la liste.
+    if (this.searchable && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('[data-dropdown-panel] input')?.focus({ preventScroll: true }));
   }
 
   private close(): void {
@@ -200,8 +202,10 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
   onSearch(event: Event): void { this.searchTerm.set((event.target as HTMLInputElement).value); this.activeIndex.set(0); }
   onSearchKeydown(event: KeyboardEvent): void {
     event.stopPropagation();
-    if (event.key === 'Enter') event.preventDefault();
     if (event.key === 'Escape') { event.preventDefault(); this.close(); this.trigger()?.focus(); }
+    else if (event.key === 'Enter' && !this.filteredOptions().length) event.preventDefault();
+    // Les flèches et Entrée agissent sur la liste ; l'espace reste une lettre de la recherche.
+    else if (event.key !== ' ') this.onKeydown(event);
   }
 
   @HostListener('document:click', ['$event'])

@@ -258,11 +258,14 @@ export class GroupsPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly actionParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly targetCategoryId = computed(() => this.actionParams().get('category') ?? '');
+  /** Lien direct déjà appliqué : une relecture des groupes ne doit pas y ramener. */
+  private appliedDetailLink = '';
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
     this.groupSearch.set(params.get('search') ?? '');
     this.detailOpen.set(!params.get('search') && params.get('view') !== 'members');
     const action = params.get('action');
+    if (params.get('view') !== 'detail') this.appliedDetailLink = '';
     if (action === 'create') { this.openCreate(); this.showJoin.set(false); return; }
     if (action === 'join') { this.closeCreate(); this.openJoin(); return; }
     if (action === 'invite') {
@@ -276,8 +279,11 @@ export class GroupsPage implements OnDestroy {
     }
     if (params.get('view') === 'detail') {
       const groupId = params.get('group');
+      const link = `${groupId}|${params.get('tab') ?? ''}`;
+      if (link === this.appliedDetailLink) return;
       const group = this.app.groups().find(item => item.id === groupId);
       if (group) {
+        this.appliedDetailLink = link;
         if (group.status === 'archived') this.openArchived(group.id);
         else untracked(() => this.openGroup(group.id));
         if (params.get('tab') === 'members') this.tab.set('members');
@@ -288,7 +294,11 @@ export class GroupsPage implements OnDestroy {
   private lastSelectedGroupId = '';
   private readonly selectionEffect = effect(() => {
     const selected = this.app.selectedGroupId();
-    if (this.lastSelectedGroupId && selected !== this.lastSelectedGroupId) this.detailGroupId.set('');
+    if (this.lastSelectedGroupId && selected !== this.lastSelectedGroupId) {
+      this.detailGroupId.set('');
+      // Après un archivage, l'écran « Archivage » viserait sinon le groupe suivant.
+      if (untracked(() => this.activeSettingsView()) === 'archive') { this.settingsTab.set('customize'); this.mobileSettingsView.set('menu'); }
+    }
     this.lastSelectedGroupId = selected;
   });
   openInvite(groupId: string): void {
@@ -302,10 +312,10 @@ export class GroupsPage implements OnDestroy {
   });
   private async loadMemberSearch(query: string, groups: readonly { id: string; name: string }[]): Promise<void> {
     const user = this.app.auth?.user();
-    const firebaseApp = this.app.firebaseApp;
-    if (!user || !firebaseApp) return;
-    const { loadSearchableMemberProfiles } = await import('./core/firebase/member-search-service');
-    const lists = await Promise.all(groups.map(async group => (await loadSearchableMemberProfiles(firebaseApp, group.id).catch(() => []))
+    const workerUrl = this.app.workerUrl;
+    if (!user || !workerUrl) return;
+    const { loadSharedMemberProfiles } = await import('./core/firebase/member-profile-service');
+    const lists = await Promise.all(groups.map(async group => (await loadSharedMemberProfiles(workerUrl, group.id, user).catch(() => []))
       .filter(member => member.displayName?.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
       .map(member => ({ userId: member.userId, name: member.displayName!, groupId: group.id, groupName: group.name }))));
     if (this.actionParams().get('search') === query && this.memberSearchMode()) {
@@ -465,7 +475,7 @@ export class GroupsPage implements OnDestroy {
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
           <app-statistics-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [groupLabel]="(app.selectedGroup()?.name ?? '') + ' · ' + (app.selectedGroup()?.currency ?? '')" [memberNames]="app.dashboardMemberNames()" [settlementAvailable]="!!app.workerUrl" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()" />
-        } @else { <h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1><p class="mt-5 rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card">{{ t('noGroups') }}</p> }
+        } @else { <h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1><p class="mt-5 rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card" role="status">{{ t(app.groupsBusy() ? 'loadingGroupList' : app.groupsError() ? 'groupsUnavailable' : 'noGroups') }}</p> }
       }
     </div>
   `,

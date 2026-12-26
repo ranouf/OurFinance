@@ -264,9 +264,9 @@ test('existing active and revoked members cannot consume a new invitation', asyn
     (error: unknown) => error instanceof QrInvitationError && error.status === 409);
   f.docs.get('groups/g1/members/guest')!['status'] = { stringValue: 'revoked' };
   await rejects(previewQrInvitation(created.token, 'guest', 'guest@example.com', f.env, f.transport),
-    (error: unknown) => error instanceof QrInvitationError && error.status === 403);
+    (error: unknown) => error instanceof QrInvitationError && error.status === 403 && error.code === 'member_revoked');
   await rejects(acceptQrInvitation(created.token, 'guest', 'guest@example.com', f.env, f.transport),
-    (error: unknown) => error instanceof QrInvitationError && error.status === 403);
+    (error: unknown) => error instanceof QrInvitationError && error.status === 403 && error.code === 'member_revoked');
   strictEqual(f.commits.length, 1);
 });
 

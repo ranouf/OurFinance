@@ -1,8 +1,9 @@
 import { LucideDynamicIcon } from '@lucide/angular';
-import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import type { ExpenseHistoryEntry, ExpenseService } from '../core/firebase/expense-service';
 import { App } from '../app';
+import { loadSharedMemberProfiles } from '../core/firebase/member-profile-service';
 import { DropdownComponent, type DropdownOption } from '../shared/components/dropdown/dropdown.component';
 import { groupDropdownOptions } from '../shared/components/dropdown/dropdown-options';
 import { categoryDropdownIcon } from '../shared/utils/category-dropdown-options';
@@ -75,6 +76,9 @@ export class ApplicationLayout implements OnDestroy {
   searchQuery = '';
   private searchTimer?: ReturnType<typeof setTimeout>;
   private searchRequest = 0;
+  private memberCacheKey = '';
+  /** Les résultats affichés appartiennent toujours au groupe sélectionné. */
+  private readonly groupSearchEffect = effect(() => { this.app.selectedGroupId(); untracked(() => this.suggestExpenses(this.searchQuery)); });
   private memberCache?: readonly { userId: string; displayName?: string; groupId: string; groupName: string }[];
   searchSections(): readonly UiAutocompleteSection[] {
     const query = this.searchQuery.toLocaleLowerCase();
@@ -97,7 +101,6 @@ export class ApplicationLayout implements OnDestroy {
   private async loadSuggestions(query: string, request: number, groupId: string): Promise<void> {
     try {
       const { ExpenseService } = await import('../core/firebase/expense-service');
-      const { loadSearchableMemberProfiles } = await import('../core/firebase/member-search-service');
       const { searchExpenseOption } = await import('../shared/components/app-shell/search-expense-option');
       const service = new ExpenseService(this.firebaseApp!, this.workerUrl);
       const matches: ExpenseHistoryEntry[] = [];
@@ -111,9 +114,13 @@ export class ApplicationLayout implements OnDestroy {
       }
       if (request === this.searchRequest && groupId === this.selectedGroupId) this.searchOptions.set(matches.map(entry => searchExpenseOption(entry, this.memberNames, this.userId)));
       if (request === this.searchRequest) this.searchBusy.set(false);
-      if (!this.memberCache) {
-        const lists = await Promise.all(this.groups.map(async group => (await loadSearchableMemberProfiles(this.firebaseApp!, group.id).catch(() => [])).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))));
+      const user = this.app.auth?.user();
+      const cacheKey = `${user?.uid ?? ''}:${this.groups.map(group => group.id).join()}`;
+      if (user && this.workerUrl && (!this.memberCache || this.memberCacheKey !== cacheKey)) {
+        const lists = await Promise.all(this.groups.map(async group => (await loadSharedMemberProfiles(this.workerUrl, group.id, user).catch(() => [])).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))));
         this.memberCache = lists.flat();
+        // Un groupe a toujours au moins un membre : une liste vide signale un échec, à relire la prochaine fois.
+        this.memberCacheKey = lists.every(list => list.length) ? cacheKey : '';
       }
       if (request === this.searchRequest) {
         const profiles = [...(this.memberCache ?? [])];

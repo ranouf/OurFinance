@@ -50,6 +50,8 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   @ViewChildren('paymentInput') private paymentInputs?: QueryList<ElementRef<HTMLInputElement>>;
   @ViewChildren('payerCheckbox') private payerCheckboxes?: QueryList<ElementRef<HTMLInputElement>>;
   @Output() readonly saved = new EventEmitter<void>();
+  /** La dépense est écrite, mais son reçu reste à envoyer. */
+  @Output() readonly stored = new EventEmitter<void>();
   @Output() readonly closeRequested = new EventEmitter<void>();
   @Input() showClose = false;
   @Output() readonly editCancelled = new EventEmitter<void>();
@@ -276,7 +278,9 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       ]);
       if (this.selectedGroupId !== groupId || requestId !== this.groupRequestId) return;
       this.memberNames.set(Object.fromEntries(names.filter(item => item.displayName).map(item => [item.userId, item.displayName!])));
-      const activeMembers = members.filter(member => member.status === 'active');
+      // Un membre retiré garde la part ou le paiement déjà inscrit sur la dépense modifiée.
+      const involved = new Set(this.editing?.groupId === groupId ? [...this.editing.entry.payments, ...this.editing.entry.allocations].map(item => item.userId) : []);
+      const activeMembers = members.filter(member => member.status === 'active' || involved.has(member.userId));
       this.members.set(activeMembers);
       this.draft.payerId = activeMembers.find(member => member.userId === this.user?.uid)?.userId ?? activeMembers[0]?.userId ?? '';
       this.draft.rows = activeMembers.map(member => ({ userId: member.userId, selected: false, value: '' }));
@@ -446,7 +450,8 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       if (this.receiptFile() && this.receiptService) {
         await this.receiptService.upload(this.user, this.selectedGroupId, expenseId, this.receiptFile()!);
         this.discardPendingReceipt();
-        const oldReceipts = this.receipts();
+        // « Remplacer » vise l'unique reçu ; avec plusieurs reçus, le nouveau s'ajoute.
+        const oldReceipts = this.receipts().length === 1 ? this.receipts() : [];
         for (const receipt of oldReceipts) {
           if (receipt.ownerId === this.user.uid || this.groups.find(group => group.id === requestGroup)?.ownerId === this.user.uid) {
             try { await this.receiptService.remove(this.user, requestGroup, expenseId, receipt.id); }
@@ -464,6 +469,11 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       if (this.selectedGroupId !== requestGroup || this.user?.uid !== requestUser || this.groupRequestId !== requestGeneration) return;
       this.pendingUncertain = error instanceof ExpenseCreateUncertainError || error instanceof ExpenseCreateConflictError;
       if (!this.pendingUncertain) { this.pendingKey = undefined; this.pendingBody = undefined; }
+      if (this.storedContent) {
+        this.receiptError.set(error instanceof TypeError || !(error instanceof Error) ? 'receiptAddFailed' : error.message);
+        this.message.set('expenseStoredReceiptFailed'); this.draftDirty.set(false); this.draftChanged.emit(false); this.stored.emit();
+        return;
+      }
       this.message.set(error instanceof TypeError ? 'saveFailed' : error instanceof Error ? error.message : 'saveFailed');
     }
     finally { this.busy.set(false); }

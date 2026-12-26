@@ -7,6 +7,8 @@ import { QrInvitationService, type QrInvitePreview, QrInviteRequestError } from 
 import { language, locale } from '../../shared/utils/i18n';
 import { qrInvitationText } from './qr-invitation-text';
 
+type InviteErrorKey = 'inviteFailed' | 'alreadyMember' | 'memberRevoked' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited' | 'joinOffline' | 'joinSignedOut' | 'joinUnavailable';
+
 @Component({
   selector: 'app-invite-acceptance-card', imports: [LucideDynamicIcon, UiButton, UiAlert],
   template: `
@@ -45,7 +47,7 @@ export class InviteAcceptanceCard implements OnChanges {
   @Output() readonly invalidated = new EventEmitter<'inviteExpired' | 'inviteFailed'>();
   readonly text = computed(() => qrInvitationText[language()]);
   readonly preview = signal<QrInvitePreview | null>(null);
-  readonly errorKey = signal<'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited'>('inviteFailed');
+  readonly errorKey = signal<InviteErrorKey>('inviteFailed');
   readonly unusable = signal(false);
   readonly busy = signal(false);
   readonly accepting = signal(false);
@@ -85,16 +87,22 @@ export class InviteAcceptanceCard implements OnChanges {
     finally { this.accepting.set(false); if (version === this.requestVersion) this.busy.set(false); }
   }
 
-  private keyFor(error: unknown): 'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited' {
+  private keyFor(error: unknown): InviteErrorKey {
+    if ((error as { code?: unknown } | null)?.code === 'auth/network-request-failed') return 'joinOffline';
     if (!(error instanceof QrInviteRequestError)) return 'inviteFailed';
+    if (error.code === 'network_unavailable') return 'joinOffline';
+    if (error.code === 'member_revoked') return 'memberRevoked';
     if (error.code === 'already_member') return 'alreadyMember';
     if (error.code === 'email_mismatch') return 'wrongAccount';
     if (error.code === 'invitation_expired') return 'inviteExpired';
     if (error.code === 'code_rate_limited') return 'codeRateLimited';
+    if (error.status === 401) return 'joinSignedOut';
+    if (error.status === 429 || error.status >= 500) return 'joinUnavailable';
     return 'inviteFailed';
   }
 
   private clearUnusableToken(error: unknown): void {
+    if (error instanceof QrInviteRequestError && error.code === 'member_revoked') this.unusable.set(true);
     if (error instanceof QrInviteRequestError &&
         (error.code === 'invitation_expired' || (error.status === 403 && error.code === 'invitation_unavailable'))) {
       this.unusable.set(true);

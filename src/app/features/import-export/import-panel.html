@@ -15,6 +15,7 @@
                  class="mt-2 block min-h-11 w-full rounded-pop-control border border-pop-border bg-pop-surface p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pop-primary-dark file:mr-3 file:rounded-lg file:border-0 file:bg-pop-lavender file:px-3 file:py-2 file:font-bold file:text-pop-primary-dark"
                  type="file"
                  accept=".csv,text/csv"
+                 (click)="allowSameFile($event)"
                  (change)="loadFile($event)"
                  [attr.aria-invalid]="message() === 'invalidFile' || message() === 'fileTooLarge' || message() === 'fileMissing' ? 'true' : null"
                  [attr.aria-describedby]="message() === 'invalidFile' || message() === 'fileTooLarge' || message() === 'fileMissing' ? 'importFeedback' : null" />
@@ -130,11 +131,12 @@
                           (ngModelChange)="recompute()" />
           </app-field></div>
           <div class="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <p class="rounded-xl bg-pop-lavender p-3"><strong>{{ compatibleRecords().length }}</strong> {{ text('records') }}</p>
+            <p class="rounded-xl bg-pop-lavender p-3"><strong>{{ pendingRecords().length }}</strong> {{ text('records') }}</p>
             <p class="rounded-xl bg-pop-peach p-3"><strong>{{ result.duplicateIds.length }}</strong> {{ text('duplicates') }}</p>
             <p class="rounded-xl bg-pop-peach p-3"><strong>{{ result.errors.length }}</strong> {{ text('errors') }}</p>
             <p class="rounded-xl bg-pop-mint-soft p-3"><strong>{{ foreignCount() }}</strong> {{ text('foreign') }}</p>
           </div>
+          @if (compatibleRecords().length > pendingRecords().length) { <p class="mt-3 text-sm font-bold">{{ text('alreadyImported') }} : {{ compatibleRecords().length - pendingRecords().length }}</p> }
           @if (otherGroupCount()) { <p class="mt-3 text-sm text-pop-muted">{{ otherGroupCount() }} {{ text('otherGroups') }}</p> }
           @if (foreignCount()) {
             <label class="mt-4 flex min-h-11 items-start gap-3 rounded-xl bg-pop-peach p-3 text-sm"><input appUiCheckbox
@@ -149,7 +151,7 @@
             </ul>
           }
           <ul class="mt-4 space-y-2">
-            @for (record of compatibleRecords(); track record.sourceId) {
+            @for (record of pendingRecords(); track record.sourceId) {
               <li class="flex justify-between gap-3 rounded-xl border border-pop-border p-3 text-sm"><span class="min-w-0 break-words">{{ record.date }} · {{ record.description }}</span><strong class="shrink-0">{{ amount(record.amountMinor) }}</strong></li>
             }
           </ul>

@@ -35,6 +35,20 @@ test('settlements stay in the selected group and only active rows appear in hist
   deepStrictEqual(requests, [{ path: 'https://worker.example/groups/group-a/settlements', body: request, auth: 'Bearer fixture-token' }]);
 });
 
+test('un remboursement sans réponse est renvoyé une fois avec la même clé', async () => {
+  const repository: SettlementRepository = { history: async () => page([]) };
+  const request = { idempotencyKey: 'key', date: '2026-11-18', currency: 'CAD', amountMinor: 1, fromUserId: 'alice', toUserId: 'bob' };
+  const bodies: unknown[] = [];
+  const service = new SettlementService(app, 'https://worker.example', repository, async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    if (bodies.length !== 2) throw new TypeError('network lost');
+    return Response.json({ settlementId: 'key' });
+  });
+  strictEqual(await service.create(user, 'group-a', request), 'key');
+  deepStrictEqual(bodies, [request, request]);
+  await rejects(service.create({ ...user } as User, 'group-a', request).then(() => service.create(user, 'group-a', request)), TypeError);
+});
+
 test('settlement service refuses unverified identity, insecure Worker and malformed result', async () => {
   const repository: SettlementRepository = { history: async () => page([]) };
   const request = { idempotencyKey: 'key', date: '2026-11-18', currency: 'CAD', amountMinor: 1,

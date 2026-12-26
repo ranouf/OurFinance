@@ -24,19 +24,40 @@ function fixture() {
   return { auth, state, calls, operations, emit: (user: User | null) => notify(user) };
 }
 
-test('session remains unknown until Firebase responds and unsubscribes on destroy', () => {
+test('session remains unknown until Firebase responds and unsubscribes on destroy', async () => {
   const f = fixture();
   const service = new AuthService(f.auth, f.operations);
   strictEqual(service.ready(), false);
   strictEqual(service.user(), null);
-  const user = { emailVerified: true } as User;
+  const user = { emailVerified: true, getIdTokenResult: async () => ({ claims: { email_verified: true } }) } as unknown as User;
   f.emit(user);
+  await new Promise(resolve => setTimeout(resolve));
   strictEqual(service.ready(), true);
   strictEqual(service.user(), user);
   f.emit(null);
   strictEqual(service.user(), null);
   service.destroy();
   deepStrictEqual(f.calls, ['unsubscribe']);
+});
+
+test('un jeton antérieur à la confirmation est renouvelé avant d’ouvrir la session, même si le réseau manque', async () => {
+  for (const failing of [false, true]) {
+    const f = fixture();
+    const service = new AuthService(f.auth, f.operations);
+    const renewals: unknown[] = [];
+    const user = { emailVerified: true, getIdTokenResult: async () => ({ claims: { email_verified: false } }),
+      getIdToken: async (force?: boolean) => { renewals.push(force); strictEqual(service.ready(), false); if (failing) throw new Error('offline'); return 'jeton'; } } as unknown as User;
+    f.emit(user);
+    await new Promise(resolve => setTimeout(resolve));
+    deepStrictEqual(renewals, [true]);
+    strictEqual(service.ready(), true);
+    strictEqual(service.user(), user);
+    // Une déconnexion pendant le renouvellement l'emporte.
+    f.emit(user); f.emit(null);
+    await new Promise(resolve => setTimeout(resolve));
+    strictEqual(service.user(), null);
+    service.destroy();
+  }
 });
 
 test('registration verifies the created user; login, Google, reset and logout use one auth boundary', async () => {

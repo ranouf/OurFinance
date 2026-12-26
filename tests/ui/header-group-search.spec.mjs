@@ -1,6 +1,10 @@
 import { test, expect, login } from './fixtures.mjs';
 import { join } from 'node:path';
 
+/** Les noms viennent du Worker, comme en ligne : les fiches Firestore des membres n'en portent pas. */
+const memberNames = page => page.route('https://worker.invalid/groups/*/member-profiles', route => route.fulfill({ json: { members:
+  [{ userId: 'camille', displayName: 'Camille' }, ...(route.request().url().includes('/famille/') ? [{ userId: 'alex', displayName: 'Alex' }] : [])] } }));
+
 test('les lignes de groupe sont dans le sélecteur, pas dans Accueil', async ({ page }) => {
   await login(page);
   await expect(page.locator('main app-ui-group-card')).toHaveCount(0);
@@ -143,6 +147,7 @@ test('la recherche regroupe les résultats et Tout voir conserve le filtre sur l
 
 test('Tout voir des participants ouvre leur recherche avec le terme conservé', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await memberNames(page);
   await login(page);
   await page.locator('#global-expense-search').fill('Camille');
   const participants = page.locator('#global-expense-results details').nth(2);
@@ -182,6 +187,7 @@ test('les accordéons se replient et un groupe trouvé ouvre sa page', async ({ 
 
 test('un participant trouvé ouvre les membres de son groupe', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
+  await memberNames(page);
   await login(page);
   await page.locator('#global-expense-search').fill('Alex');
   const participants = page.locator('#global-expense-results details').nth(2);
