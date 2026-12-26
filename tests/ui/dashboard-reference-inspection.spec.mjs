@@ -37,7 +37,8 @@ test('la frise reste visible sur les pages connectées', async ({ page }, testIn
   await login(page);
   for (const route of ['/dashboard', '/groups', '/expenses', '/balances', '/statistics', '/account/profile']) {
     await page.goto(route);
-    await expect(page.locator('#header-group')).toContainText('Famille recette');
+    if (route.startsWith('/account')) await expect(page.locator('#header-group')).toHaveCount(0);
+    else await expect(page.locator('#header-group')).toContainText('Famille recette');
     await expect(page.locator('header details summary')).not.toContainText('@');
     const frieze = page.locator('img[src="/illustrations/footer-paris-houses.png"]');
     await expect(frieze).toBeVisible();

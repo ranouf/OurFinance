@@ -28,6 +28,50 @@ test('le sélecteur générique change de groupe dans l’en-tête', async ({ pa
   await expect(picker.locator('img[src="/flags/eu.svg"]')).toBeVisible();
 });
 
+test('la recherche est sur toutes les pages sauf Mon compte, où le sélecteur de groupe disparaît aussi', async ({ page }) => {
+  test.setTimeout(60000);
+  await login(page);
+  const search = page.locator('header').getByRole('combobox', { name: 'Rechercher' });
+  const picker = page.locator('#header-group');
+  const avatar = page.locator('header details summary');
+  await picker.click();
+  await page.locator('#header-group-listbox').getByRole('option', { name: /Voyage recette/ }).click();
+  for (const route of ['/dashboard', '/groups', '/balances', '/statistics', '/expenses']) {
+    await page.goto(route);
+    await expect(search, `${route} : recherche`).toBeVisible();
+    await expect(picker, `${route} : groupe`).toContainText('Voyage recette');
+  }
+  const avatarOnExpenses = await avatar.boundingBox();
+
+  await avatar.click();
+  await page.locator('header details').getByRole('link', { name: 'Profil', exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page.locator('#profile-name')).toBeVisible();
+  await expect(search).toHaveCount(0);
+  await expect(picker).toHaveCount(0);
+
+  // Le groupe choisi reste actif après un passage par Mon compte.
+  await page.locator('nav a[href="/expenses"]').filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/expenses/);
+  await expect(search).toBeVisible();
+  await expect(picker).toContainText('Voyage recette');
+
+  for (const route of ['/account', '/account/profile', '/account/preferences', '/account/security', '/account/data?view=backup']) {
+    await page.goto(route);
+    await expect(page.locator('main app-ui-banner h1')).toBeVisible();
+    await expect(search, `${route} : recherche`).toHaveCount(0);
+    await expect(picker, `${route} : groupe`).toHaveCount(0);
+    const box = await avatar.boundingBox();
+    expect(Math.abs(box.x + box.width - avatarOnExpenses.x - avatarOnExpenses.width), `${route} : avatar à droite`).toBeLessThan(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+  if (page.viewportSize().width < 1024) {
+    await page.locator('header a[href="/dashboard"]').focus();
+    await page.keyboard.press('Tab');
+    await expect(avatar).toBeFocused();
+  }
+});
+
 test('la recherche suggère les dépenses et explique les résultats vides', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640);
   await login(page);

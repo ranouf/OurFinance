@@ -26,7 +26,11 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
     await page.goto(`/${route}`);
     await expect(page).toHaveURL(new RegExp(`/${route}$`));
     await expect(page.locator('main').first()).toBeVisible();
-    if (testInfo.project.name === 'mobile') {
+    const isAccount = route.startsWith('account');
+    if (isAccount) {
+      await expect(page.locator('header app-ui-autocomplete')).toHaveCount(0);
+      await expect(page.locator('#header-group')).toHaveCount(0);
+    } else {
       await expect(page.locator('header').getByRole('combobox', { name: 'Rechercher' })).toBeVisible();
       await expect(page.locator('header').getByRole('combobox', { name: 'Choisir un groupe' })).toBeVisible();
     }
@@ -76,7 +80,7 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
         zoneRight: zone?.right ?? null,
         banner: box ? { x: box.x, y: box.y, width: box.width, height: box.height, source: image.getAttribute('src') } : null };
     });
-    const searchBox = await page.locator('header app-ui-autocomplete').boundingBox();
+    const searchBox = isAccount ? null : await page.locator('header app-ui-autocomplete').boundingBox();
     if (testInfo.project.name === 'desktop' && geometry.zoneRight !== null && geometry.banner) {
       expect(geometry.banner.x + geometry.banner.width).toBeGreaterThanOrEqual(geometry.zoneRight - 2);
     }
@@ -101,9 +105,13 @@ test('captures et dimensions des pages authentifiées', async ({ page }, testInf
   }
   if (testInfo.project.name === 'mobile') {
     const zones = measurements.filter(page => page.zoneY !== null && page.zoneHeight !== null)
-      .map(page => ({ y: page.zoneY, height: page.zoneHeight }));
+      .map(page => ({ account: page.route.startsWith('account'), y: page.zoneY, height: page.zoneHeight }));
     expect(zones.length).toBeGreaterThanOrEqual(5);
-    expect(Math.max(...zones.map(zone => zone.y)) - Math.min(...zones.map(zone => zone.y))).toBeLessThan(2);
+    // Sans recherche ni sélecteur de groupe, le bandeau de Mon compte remonte juste sous le logo.
+    const accountY = zones.filter(zone => zone.account).map(zone => zone.y);
+    const otherY = zones.filter(zone => !zone.account).map(zone => zone.y);
+    for (const positions of [accountY, otherY]) expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
+    expect(Math.max(...accountY)).toBeLessThan(Math.min(...otherY) - 80);
     expect(Math.max(...zones.map(zone => zone.height)) - Math.min(...zones.map(zone => zone.height))).toBeLessThan(2);
   }
 });
