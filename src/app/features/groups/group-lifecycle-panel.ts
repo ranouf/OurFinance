@@ -25,6 +25,7 @@ export class GroupLifecyclePanel implements OnChanges {
   @Input() inviteLabel = '';
   @Input() mode: 'members' | 'archive' = 'members';
   @Output() readonly changed = new EventEmitter<void>();
+  @Output() readonly cancelled = new EventEmitter<void>();
   @Output() readonly invite = new EventEmitter<void>();
   readonly text = computed(() => groupLifecycleText[language()]);
   readonly members = signal<GroupMember[]>([]);
@@ -60,6 +61,13 @@ export class GroupLifecyclePanel implements OnChanges {
       this.names.set(Object.fromEntries(names.filter(item => item.displayName).map(item => [item.userId, item.displayName!])));
     } catch { if (requestId === this.requestId) this.loadError.set(true); }
     finally { if (requestId === this.requestId) this.loading.set(false); }
+  }
+
+  /** Abandonne la confirmation en cours. L’écran d’archivage rend aussi la main à Paramètres. */
+  cancel(): void {
+    if (this.busy()) return;
+    this.pending.set(null); this.message.set('');
+    if (this.mode === 'archive') this.cancelled.emit();
   }
 
   async confirm(): Promise<void> {

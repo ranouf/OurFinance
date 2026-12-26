@@ -15,7 +15,7 @@
               <app-ui-metric-card [label]="expenseText('monthlyExpenses')"
                                   [value]="app.monthlySpent()"
                                   icon="receipt-text"
-                                  variant="lavender" />
+                                  variant="surface" />
               <app-ui-metric-card [label]="expenseText('monthlyShare')"
                                   [value]="monthlyShare()"
                                   icon="users-round"
@@ -53,7 +53,7 @@
                                                                                                                      (editCancelled)="app.editingExpense.set(undefined); app.expenseDraftActive.set(false); closeEditor()" /></div> }
           </div>
 
-        } @else { <p class="rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
+        } @else { <p class="rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card">{{ t('noGroups') }}</p> }
       }
       </div>
     </app-auth-page-template>

@@ -7,14 +7,14 @@
                         [hatOverflow]="true"
                         [bannerTitle]="t('myGroups')"
                         [bannerIntro]="ux().heroHelp">
-  <div class="space-y-4 pb-20 lg:pb-0">
+  <div class="space-y-5 pb-20 lg:pb-0">
   @if (detailGroup(); as summaryGroup) {
     @if (summaryGroup.id === app.selectedGroupId()) {
       <div class="hidden grid-cols-3 gap-3 xl:grid">
         <app-ui-metric-card [label]="t('groupSpentThisMonth')"
                             [value]="app.monthlySpent()"
                             icon="receipt-text"
-                            variant="lavender" />
+                            variant="surface" />
         <app-ui-metric-card [label]="t('myShareThisMonth')"
                             [value]="app.monthlyOwed()"
                             icon="users-round"
@@ -31,7 +31,7 @@
                                                                                                                          type="button"
                                                                                                                          (click)="app.refreshGroups()">{{ t('retry') }}</app-ui-button> }
   @else if (!activeGroups().length && !archivedGroups().length) {
-    <section class="max-w-2xl rounded-3xl border border-pop-border bg-white p-5 shadow-sm"
+    <section class="max-w-2xl rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card"
              [attr.aria-label]="t('myGroups')">
       <p class="text-sm text-pop-muted">{{ t('noGroups') }}</p>
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -49,7 +49,7 @@
     </section>
   } @else {
     @if (groupSearch() || memberSearchMode()) {
-      <section class="mb-4 rounded-3xl border border-pop-border bg-white p-4 shadow-sm"
+      <section class="mb-5 rounded-3xl border border-pop-border bg-white p-4 shadow-pop-card"
                [attr.aria-label]="memberSearchMode() ? t('searchParticipants') : t('navGroups')">
         <label class="block text-sm font-bold"
                for="groups-search">{{ memberSearchMode() ? t('searchParticipants') : t('navGroups') }}</label>
@@ -58,7 +58,7 @@
                    [ngModel]="groupSearch()"
                    (ngModelChange)="updateGroupSearch($event)" />
         @if (memberSearchMode()) {
-          <h2 class="mt-4 text-lg font-black">{{ t('searchParticipants') }} ({{ memberSearchResults().length }})</h2>
+          <h2 class="mt-4 text-lg font-extrabold tracking-tight">{{ t('searchParticipants') }} ({{ memberSearchResults().length }})</h2>
           @if (!memberSearchResults().length) { <p class="mt-2 text-sm text-pop-muted">{{ t('noSearchParticipants') }}</p> }
           @else { <ul class="mt-2 divide-y divide-pop-border">@for (member of memberSearchResults(); track member.groupId + member.userId) {
             <li><button class="flex min-h-12 w-full items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-pop-primary"
@@ -68,12 +68,12 @@
         }
       </section>
     }
-    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
-      <section class="min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-sm"
+    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:items-start">
+      <section class="min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-pop-card"
                [class.max-lg:hidden]="!!activeGroups().length && (detailOpen() || (!groupSearch() && !memberSearchMode()))"
                [class.lg:hidden]="!groupSearch()"
                [attr.aria-label]="t('myGroups')">
-        <h2 class="mb-4 text-xl font-black">{{ ux().list }}</h2>
+        <h2 class="mb-4 text-xl font-extrabold tracking-tight sm:text-2xl">{{ ux().list }}</h2>
         <div class="space-y-3">
           @for (group of visibleGroups(); track group.id) {
             <app-ui-group-card [id]="'group-card-' + group.id"
@@ -105,7 +105,7 @@
       @if ((detailGroup() || visibleArchivedGroups().length) && !groupSearch()) {
         <div class="max-lg:order-last"
              [class.max-lg:hidden]="!activeGroups().length || !visibleArchivedGroups().length">
-          <div class="flex min-h-[32rem] flex-col max-lg:hidden rounded-3xl border border-pop-border bg-white p-4 shadow-sm">
+          <div class="flex min-h-[32rem] flex-col max-lg:hidden rounded-3xl border border-pop-border bg-white p-4 shadow-pop-card">
             <app-ui-section-navigation [items]="tabs()"
                                        [embedded]="true"
                                        [activeId]="tab()"
@@ -125,7 +125,7 @@
             </div>
           </div>
           @if (visibleArchivedGroups().length) {
-            <section class="rounded-3xl border border-pop-border bg-white p-3 shadow-sm lg:mt-4">
+            <section class="rounded-3xl border border-pop-border bg-white p-3 shadow-pop-card lg:mt-5">
               <button class="flex min-h-11 w-full items-center px-4 text-left text-sm font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
                       type="button"
                       [attr.aria-expanded]="showArchived()"
@@ -150,7 +150,7 @@
       @if (detailGroup(); as group) {
         <section id="group-detail"
                  tabindex="-1"
-                 class="min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-sm sm:p-6"
+                 class="min-w-0 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7"
                  [class.max-lg:hidden]="!detailOpen()"
                  [attr.aria-label]="group.name">
           @if (groupSearch() || memberSearchMode() || (group.status === 'archived' && activeGroups().length)) {
@@ -162,10 +162,10 @@
             </div>
           }
           <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-xl font-black sm:text-3xl">{{ group.name }} <span class="inline-flex items-center gap-2 whitespace-nowrap align-middle text-sm font-semibold leading-none sm:text-lg"
-                                                                                                                                                                                                                                                                [attr.aria-label]="group.currency"><span>({{ compactCurrencyIdentity(group.currency).symbol }}</span>@if (compactCurrencyIdentity(group.currency).flagSrc; as flag) { <img class="size-4 object-contain sm:size-5"
-                                                                                                                                                                                                                                                                                                                                                                                                                                           [src]="flag"
-                                                                                                                                                                                                                                                                                                                                                                                                                                           alt="" /> }<span>)</span></span></h2>@if (group.description) { <p class="mt-1 text-sm text-pop-muted">{{ group.description }}</p> }</div>
+            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wide text-pop-muted">{{ group.status === 'archived' ? ux().archived : ux().activeGroup }}</p><h2 class="mt-1 break-words text-xl font-black sm:text-3xl">{{ group.name }} <span class="inline-flex items-center gap-1 whitespace-nowrap align-middle text-sm font-semibold leading-none sm:text-lg"
+                                                                                                                                                                                                                                                                [attr.aria-label]="group.currency"><span>({{ compactCurrencyIdentity(group.currency).symbol }}</span><span class="inline-flex items-center gap-0.5">@if (compactCurrencyIdentity(group.currency).flagSrc; as flag) { <img class="size-4 object-contain sm:size-5"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          [src]="flag"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          alt="" /> }<span>)</span></span></span></h2>@if (group.description) { <p class="mt-1 text-sm text-pop-muted">{{ group.description }}</p> }</div>
             @if (group.id === app.selectedGroupId() && app.dashboardActiveMembers().length) {
               <div class="flex shrink-0 -space-x-2"
                    role="group"
@@ -181,10 +181,6 @@
               </div>
             }
           </div>
-          @if (tab() === 'overview') { <div class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:hidden"><div class="rounded-2xl bg-pop-lavender p-4"><small class="text-pop-muted">{{ t('myBalance') }}</small><strong class="mt-1 block text-lg"
-                                                                                                                                                                                                                        [class.text-emerald-700]="app.groupBalanceTone(group) === 'positive'"
-                                                                                                                                                                                                                        [class.text-red-700]="app.groupBalanceTone(group) === 'negative'">{{ app.dashboardGroupBalances()[group.id] === undefined ? '…' : app.formatGroupBalance(group) }}</strong></div><div class="rounded-2xl bg-pop-mint-soft p-4"><small class="text-pop-muted">{{ t('receivable') }}</small><strong class="mt-1 block text-lg"
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          [class.text-emerald-700]="group.id === app.selectedGroupId() && app.groupBalanceTone(group) === 'positive'">{{ group.id === app.selectedGroupId() ? app.receivableAmount() : '…' }}</strong></div><div class="col-span-2 rounded-2xl bg-pop-peach p-4 sm:col-span-1"><small class="text-pop-muted">{{ t('payable') }}</small><strong class="mt-1 block text-lg">{{ group.id === app.selectedGroupId() ? app.payableAmount() : '…' }}</strong></div></div> }
           <div class="mt-5 lg:hidden">
             <app-ui-tabs [tabs]="mobileTabs()"
                          [active]="tab()"
@@ -196,29 +192,43 @@
           <div id="group-panel"
                role="tabpanel"
                [attr.aria-labelledby]="'group-tab-' + tab()"
-               class="min-w-0"
-               [class.pt-2]="tab() === 'settings'"
-               [class.pt-4]="tab() !== 'settings'">
+               class="min-w-0 pt-5 lg:mt-5 lg:border-t lg:border-pop-border">
             @if (tab() === 'overview') {
-              @if (group.status === 'archived') { <app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert> }
-              @if (group.id === app.selectedGroupId() && app.dashboardMemberBalances().length) { <ul class="divide-y divide-pop-border xl:hidden">@for (item of app.dashboardMemberBalances(); track item.userId) { <li class="flex justify-between gap-3 py-3"><span>{{ app.dashboardMemberName(item.userId) }}</span><strong [class.text-emerald-700]="balanceTone(item.balanceMinor) === 'positive'"
-                                                                                                                                                                                                                                                                                                                               [class.text-red-700]="balanceTone(item.balanceMinor) === 'negative'">{{ app.formatDashboardMinor(item.balanceMinor) }}</strong></li> }</ul> }
-              @if (group.status === 'archived') { <a class="inline-flex min-h-11 items-center font-bold text-pop-primary-dark underline"
-                                                     routerLink="/account/data"
-                                                     [queryParams]="{ view: 'backup' }">{{ ux().backup }}</a>@if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <app-expense-history [groups]="[group]"
-                                                                                                                                                                                                        [preferredGroupId]="group.id"
-                                                                                                                                                                                                        [readOnly]="true"
-                                                                                                                                                                                                        [firebaseApp]="app.firebaseApp"
-                                                                                                                                                                                                        [user]="user"
-                                                                                                                                                                                                        [workerUrl]="app.workerUrl" /> } }
-              @if (app.firebaseApp && app.auth?.user(); as user) { <div class="xl:pt-4"><app-activity-history [groups]="[group]"
-                                                                                                              [preferredGroupId]="group.id"
-                                                                                                              [showGroupSelector]="false"
-                                                                                                              [user]="user"
-                                                                                                              [firebaseApp]="app.firebaseApp"
-                                                                                                              [workerUrl]="app.workerUrl"
-                                                                                                              [timeZone]="app.profileTimeZone()"
-                                                                                                              [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" /></div> }
+              <div class="space-y-5">
+              @if (group.status === 'archived') { <div><app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert></div> }
+              <div class="grid grid-cols-3 gap-2 max-[359px]:grid-cols-1 sm:gap-3 xl:hidden">
+                <app-ui-metric-card [label]="t('myBalance')"
+                                    [value]="app.dashboardGroupBalances()[group.id] === undefined ? '…' : app.formatGroupBalance(group)"
+                                    icon="coins"
+                                    variant="surface" />
+                <app-ui-metric-card [label]="t('receivable')"
+                                    [value]="group.id === app.selectedGroupId() ? app.receivableAmount() : '…'"
+                                    icon="coins"
+                                    variant="mint" />
+                <app-ui-metric-card [label]="t('payable')"
+                                    [value]="group.id === app.selectedGroupId() ? app.payableAmount() : '…'"
+                                    icon="coins"
+                                    variant="peach" />
+              </div>
+              @if (group.id === app.selectedGroupId() && app.dashboardMemberBalances().length) { <div class="xl:hidden"><h2 class="text-lg font-extrabold tracking-tight">{{ t('groupBalances') }}</h2><ul class="mt-2 divide-y divide-pop-border">@for (item of app.dashboardMemberBalances(); track item.userId) { <li class="flex justify-between gap-3 py-3"><span>{{ app.dashboardMemberName(item.userId) }}</span><strong [class.text-emerald-700]="balanceTone(item.balanceMinor) === 'positive'"
+                                                                                                                                                                                                                                                                                                                                                                                                                                [class.text-red-700]="balanceTone(item.balanceMinor) === 'negative'">{{ app.formatDashboardMinor(item.balanceMinor) }}</strong></li> }</ul></div> }
+              @if (group.status === 'archived') { <div><a class="inline-flex min-h-11 items-center font-bold text-pop-primary-dark underline"
+                                                          routerLink="/account/data"
+                                                          [queryParams]="{ view: 'backup' }">{{ ux().backup }}</a></div>@if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <div><app-expense-history [groups]="[group]"
+                                                                                                                                                                                                                        [preferredGroupId]="group.id"
+                                                                                                                                                                                                                        [readOnly]="true"
+                                                                                                                                                                                                                        [firebaseApp]="app.firebaseApp"
+                                                                                                                                                                                                                        [user]="user"
+                                                                                                                                                                                                                        [workerUrl]="app.workerUrl" /></div> } }
+              @if (app.firebaseApp && app.auth?.user(); as user) { <div><app-activity-history [groups]="[group]"
+                                                                                              [preferredGroupId]="group.id"
+                                                                                              [showGroupSelector]="false"
+                                                                                              [user]="user"
+                                                                                              [firebaseApp]="app.firebaseApp"
+                                                                                              [workerUrl]="app.workerUrl"
+                                                                                              [timeZone]="app.profileTimeZone()"
+                                                                                              [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" /></div> }
+              </div>
             } @else if (tab() === 'members') {
               @if (app.firebaseApp && app.workerUrl && app.auth?.user(); as user) { <app-group-lifecycle-panel [group]="group"
                                                                                                                [user]="user"
@@ -243,7 +253,8 @@
                                                             (activeChange)="settingsTab.set($event)" /></div>
                   @if (!desktopSettings()) {
                     @if (mobileSettingsView() === 'menu') {
-                      <nav class="divide-y divide-pop-border"
+                      <h2 class="text-lg font-extrabold tracking-tight">{{ ux().settings }}</h2>
+                      <nav class="mt-2 divide-y divide-pop-border"
                            [attr.aria-label]="ux().settings">
                         <button type="button"
                                 class="flex min-h-12 w-full items-center gap-4 py-2 text-left hover:text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary"
@@ -283,21 +294,26 @@
                   }
                 }
                 @if (activeSettingsView() !== 'menu' || group.status !== 'active' || group.ownerId !== user.uid) {
-                  <div class="lg:pt-4"
+                  <div class="lg:pt-5"
                        role="tabpanel">
                   @if (activeSettingsView() === 'customize' || group.status !== 'active' || group.ownerId !== user.uid) {
                     <app-group-metadata-panel [group]="group"
                                               [user]="user"
                                               [firebaseApp]="app.firebaseApp"
                                               [workerUrl]="app.workerUrl"
+                                              (cancelled)="closeSettings()"
                                               (changed)="app.onInvitationJoined()" />
                   } @else if (activeSettingsView() === 'currency') {
-                    @if (group.currencyLocked) { <app-ui-alert variant="info">{{ t('currencyLocked') }}</app-ui-alert> }
+                    @if (group.currencyLocked) { <h2 class="text-lg font-extrabold tracking-tight">{{ t('changeGroupCurrency') }}</h2><div class="mt-4"><app-ui-alert variant="info">{{ t('currencyLocked') }}</app-ui-alert></div><div class="mt-4 lg:hidden"><app-ui-button variant="secondary"
+                                                                                                                                                                                                                                                                              [mobileBlock]="true"
+                                                                                                                                                                                                                                                                              type="button"
+                                                                                                                                                                                                                                                                              (click)="closeSettings()">← {{ ux().settings }}</app-ui-button></div> }
                     @else { <app-group-currency-panel [groups]="[group]"
                                                       [preferredGroupId]="group.id"
                                                       [user]="user"
                                                       [firebaseApp]="app.firebaseApp"
                                                       [workerUrl]="app.workerUrl"
+                                                      (cancelled)="closeSettings()"
                                                       (changed)="app.onInvitationJoined()" /> }
                   } @else {
                     <app-group-lifecycle-panel mode="archive"
@@ -305,6 +321,7 @@
                                                [user]="user"
                                                [firebaseApp]="app.firebaseApp"
                                                [workerUrl]="app.workerUrl"
+                                               (cancelled)="closeSettings()"
                                                (changed)="app.onInvitationJoined()" />
                   }
                 </div>
@@ -321,7 +338,7 @@
   </div>
 </app-auth-page-template>
   <dialog #createDialog
-          class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-hidden rounded-t-[2rem] bg-white text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] lg:inset-0 lg:m-auto lg:max-h-[90vh] lg:w-[min(94vw,42rem)] lg:rounded-3xl"
+          class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-hidden rounded-t-[2rem] bg-white text-pop-text shadow-pop-sheet backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] lg:inset-0 lg:m-auto lg:max-h-[90vh] lg:w-[min(94vw,42rem)] lg:rounded-3xl"
           [attr.aria-label]="t('createGroup')"
           (close)="onCreateClosed()">
         <form class="flex max-h-[calc(100dvh-4.3rem)] min-w-0 flex-col lg:max-h-[90vh]"
@@ -382,16 +399,16 @@
         </form>
   </dialog>
 <dialog #joinDialog
-        class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,36rem)] sm:rounded-3xl sm:p-6"
+        class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-pop-sheet backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,36rem)] sm:rounded-3xl sm:p-6"
         [attr.aria-label]="t('joinGroupAction')"
         (close)="onJoinClosed()">
   <div class="mx-auto max-w-xl">
     <span class="mx-auto mb-4 block h-1 w-12 rounded-full bg-pop-lavender sm:hidden"
           aria-hidden="true"></span>
-    <div class="mb-2 flex items-center justify-between gap-3"><h2 class="text-2xl font-black sm:text-3xl">{{ t('joinGroupAction') }}</h2><button class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary"
-                                                                                                                                                 type="button"
-                                                                                                                                                 [attr.aria-label]="t('closeDialog')"
-                                                                                                                                                 (click)="closeJoin()">×</button></div>
+    <div class="mb-2 flex items-center justify-between gap-3"><h2 class="text-2xl font-black">{{ t('joinGroupAction') }}</h2><button class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                                                                                                                     type="button"
+                                                                                                                                     [attr.aria-label]="t('closeDialog')"
+                                                                                                                                     (click)="closeJoin()">×</button></div>
     <p class="mb-5 text-sm text-pop-muted sm:text-base">{{ ux().joinChoice }}</p>
     @if (showJoin()) {
       @if (showScanner()) {
@@ -458,7 +475,7 @@
 @if (showGroupInvite() && inviteGroup(); as group) {
   @if (app.auth?.user(); as user) {
     <dialog #groupInviteDialog
-            class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,38rem)] sm:rounded-3xl sm:p-6"
+            class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-4.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white px-4 pb-6 pt-3 text-pop-text shadow-pop-sheet backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,38rem)] sm:rounded-3xl sm:p-6"
             [attr.aria-label]="t('inviteQrAction')"
             (close)="onGroupInviteClosed()">
       <div class="mx-auto max-w-xl">

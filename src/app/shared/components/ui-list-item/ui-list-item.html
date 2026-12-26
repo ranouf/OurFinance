@@ -15,11 +15,11 @@
     @if (parts?.length) { <span class="block text-xs text-pop-muted">@for (part of parts; track $index) { <span class="block">{{ part.label }} · {{ part.percent }} % · <strong>{{ part.amount }}</strong></span> }</span> }
     @if (impact; as result) { <span class="block text-xs font-bold"
                                     [class.text-emerald-700]="result.positive"
-                                    [class.text-rose-700]="!result.positive">{{ result.label }} : {{ result.amount }}</span> }
+                                    [class.text-red-700]="!result.positive">{{ result.label }} : {{ result.amount }}</span> }
   </span>
   @if (amount) { <strong class="shrink-0 text-sm font-extrabold text-pop-primary-dark"
                          [class.text-emerald-700]="amountTone === 'positive'"
-                         [class.text-red-600]="amountTone === 'negative'">{{ amount }}</strong> }
+                         [class.text-red-700]="amountTone === 'negative'">{{ amount }}</strong> }
   @if (chevron) { <svg lucideIcon="chevron-right"
                        class="size-4 shrink-0 text-pop-primary-dark"
                        aria-hidden="true"></svg> }

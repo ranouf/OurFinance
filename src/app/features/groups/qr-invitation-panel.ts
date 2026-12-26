@@ -35,7 +35,7 @@ import { qrInvitationText } from './qr-invitation-text';
                 <div class="min-w-0"><p class="text-sm text-pop-muted">{{ text().shortCode }}</p><strong class="block break-all font-mono text-lg font-black tracking-wider sm:text-2xl" data-testid="invitation-short-code">{{ invite.code }}</strong><p class="mt-2 text-xs text-pop-muted">{{ text().singleUse }}</p></div>
               </div>
               <p class="mt-3 text-xs text-pop-muted">{{ text().expires }} : {{ formatDate(invite.expiresAt) }}</p>
-              <button class="mt-4 min-h-12 w-full rounded-xl bg-pop-primary px-4 py-2 font-bold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button>
+              <button class="mt-4 min-h-12 w-full rounded-pop-control bg-pop-primary px-4 py-2 text-base font-extrabold text-white" type="button" (click)="shareCode(invite.code)">{{ text().share }}</button>
             } @else {
               <p class="text-sm font-bold">{{ text().created }}</p>
               <p class="mt-1 text-sm">{{ text().expires }} : {{ formatDate(invite.expiresAt) }}</p>

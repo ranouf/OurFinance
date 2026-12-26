@@ -48,7 +48,7 @@
   </main>
 </app-auth-page-template>
 <dialog #settlementDialog
-        class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-5.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white p-0 text-pop-text shadow-[0_-16px_48px_#30275224] backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,40rem)] sm:rounded-3xl sm:bg-pop-background sm:p-4 lg:hidden"
+        class="fixed inset-x-0 bottom-[4.3rem] top-auto m-0 max-h-[calc(100dvh-5.3rem)] w-screen max-w-none overflow-y-auto rounded-t-[2rem] bg-white p-0 text-pop-text shadow-pop-sheet backdrop:bg-pop-text/40 backdrop:[clip-path:inset(0_0_4.3rem_0)] sm:inset-0 sm:m-auto sm:max-h-[90vh] sm:w-[min(94vw,40rem)] sm:rounded-3xl sm:bg-pop-background sm:p-4 lg:hidden"
         [attr.aria-label]="settlementText('title')"
         (cancel)="onFormCancel($event)">
   @if (viewForm() && !isDesktop()) { @if (app.firebaseApp && app.auth?.user() && app.workerUrl; as workerUrl) { <div class="h-full [&_app-ui-section>section]:min-h-full [&_app-ui-section>section]:rounded-none [&_app-ui-section>section]:border-0 [&_app-ui-section>section]:shadow-none sm:[&_app-ui-section>section]:rounded-3xl"><app-settlement-form [groups]="app.groups()"

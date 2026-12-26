@@ -1,5 +1,6 @@
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, signal } from '@angular/core';
+import { UiMoreLinkDirective } from '../ui-link/ui-link.directives';
 import { UiListItem } from '../ui-list-item/ui-list-item';
 
 export interface UiAutocompleteOption {
@@ -23,7 +24,7 @@ export interface UiAutocompleteSection {
 
 @Component({
   selector: 'app-ui-autocomplete',
-  imports: [LucideDynamicIcon, UiListItem],
+  imports: [LucideDynamicIcon, UiListItem, UiMoreLinkDirective],
   templateUrl: './ui-autocomplete.html',
 })
 export class UiAutocomplete {

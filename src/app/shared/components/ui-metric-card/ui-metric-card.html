@@ -1,9 +1,10 @@
-<div class="flex min-w-0 items-center gap-3 rounded-2xl border-2 border-white/90 p-2 text-pop-text shadow-[0_4px_14px_#30275218] max-sm:flex-col max-sm:items-start max-sm:gap-1 sm:p-4"
-     [class.bg-pop-lavender]="variant === 'lavender'"
+<div class="flex min-w-0 items-center gap-3 rounded-2xl border border-pop-border p-2 text-pop-text shadow-pop-card max-sm:flex-col max-sm:items-start max-sm:gap-1 sm:p-4"
+     [class.bg-pop-surface]="variant === 'surface'"
      [class.bg-emerald-50]="variant === 'mint'"
      [class.bg-pop-peach]="variant === 'peach'">
   @if (icon) {
-    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-pop-primary-dark shadow-sm sm:size-10"
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-pop-primary-dark shadow-sm sm:size-10"
+          [class]="variant === 'surface' ? 'bg-pop-lavender' : 'bg-white/80'"
           aria-hidden="true">
       <svg [lucideIcon]="icon"
            class="size-5"></svg>

@@ -1,7 +1,7 @@
 <div class="block text-sm font-bold text-pop-text">
   <label class="mb-1.5 block"
          [for]="controlId">{{ label }}</label>
-  <div class="rounded-xl border border-pop-border bg-white focus-within:border-pop-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pop-primary-dark"
+  <div class="rounded-pop-control border border-pop-border bg-white shadow-pop-field focus-within:border-pop-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pop-primary-dark"
        [class.border-red-600]="!!error"
        [class.focus-within:outline-red-700]="!!error">
     <ng-content />

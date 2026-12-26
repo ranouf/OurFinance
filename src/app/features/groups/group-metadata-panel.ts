@@ -26,6 +26,7 @@ export class GroupMetadataPanel implements OnChanges {
   @Input({ required: true }) firebaseApp!: FirebaseApp;
   @Input({ required: true }) workerUrl = '';
   @Output() readonly changed = new EventEmitter<void>();
+  @Output() readonly cancelled = new EventEmitter<void>();
   readonly text = computed(() => groupMetadataText[language()]);
   readonly icons = categoryIcons;
   readonly colors = categoryColors;
@@ -45,7 +46,14 @@ export class GroupMetadataPanel implements OnChanges {
   color = '';
   description = '';
 
-  ngOnChanges(): void {
+  ngOnChanges(): void { this.reset(); }
+  /** Rend les valeurs enregistrées du groupe, sans rien envoyer. */
+  cancel(): void {
+    if (this.busy()) return;
+    this.reset();
+    this.cancelled.emit();
+  }
+  private reset(): void {
     this.name = this.group.name;
     this.iconId = this.group.iconId ?? '';
     this.color = this.group.color ?? '';

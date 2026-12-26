@@ -21,11 +21,11 @@ import { accountText } from '../account/account-text';
       @else {
         <div class="grid grid-cols-1 gap-5 lg:items-start">
           @if (mode !== 'security') {
-          <form class="space-y-5 rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7" (ngSubmit)="save()">
+          <form class="space-y-5 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7" (ngSubmit)="save()">
             <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h2>
             @if (mode === 'profile') {
             <p class="text-sm text-pop-muted">{{ t('email') }} : <span class="inline-block max-w-full [overflow-wrap:anywhere]">{{ user?.email }}</span></p>
-            @if (!user?.emailVerified) { <p class="text-sm font-semibold text-rose-700" role="alert">{{ t('verifyEmail') }}</p> }
+            @if (!user?.emailVerified) { <p class="text-sm font-semibold text-red-700" role="alert">{{ t('verifyEmail') }}</p> }
             <app-field controlId="profile-name" [label]="t('displayName')">
               <app-text-input controlId="profile-name" name="profileName" [(ngModel)]="displayName" [maxLength]="80" [required]="true" />
             </app-field>
@@ -43,7 +43,7 @@ import { accountText } from '../account/account-text';
           </form>
           }
           @if (mode === 'security') {
-          <div class="rounded-[1.5rem] border border-pop-border bg-white p-5 shadow-sm sm:p-7">
+          <div class="rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7">
             <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ t('signInMethods') }}</h2>
             <p class="mt-2 text-sm text-pop-muted">{{ accountText('securityIntro') }}</p>
             @if (googleLinked()) { <p class="mt-2 text-sm text-pop-muted">{{ t('googleLinked') }}</p> }

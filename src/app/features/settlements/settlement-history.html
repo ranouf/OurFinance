@@ -19,7 +19,7 @@
                                                              type="button"
                                                              [disabled]="busy()"
                                                              (click)="loadMore()">{{ t('showMore') }}</app-ui-button></div> }
-        } @else if (!busy() && !message()) { <p class="mt-5 rounded-2xl bg-pop-lavender p-5 text-sm text-pop-muted">{{ t('noSettlement') }}</p> }
+        } @else if (!busy() && !message()) { <p class="mt-5 text-sm text-pop-muted">{{ t('noSettlement') }}</p> }
       }
       @if (message()) { <div class="mt-4"><app-ui-alert variant="error" >{{ message() }}</app-ui-alert></div> }
     </app-ui-section>

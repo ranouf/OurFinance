@@ -15,13 +15,13 @@
                                                        variant="group"
                                                        [chevron]="true" /></button>
 } @else {
-  <div class="flex min-h-14 items-center rounded-xl border border-pop-border bg-white px-2.5 py-2 shadow-[0_2px_8px_#5140a412]"
-       [class.bg-pop-lavender]="selected"><app-ui-list-item [title]="name"
-                                                            [detail]="detail"
-                                                            [amount]="amount"
-                                                            [amountTone]="amountTone"
-                                                            [badgeName]="icon"
-                                                            [badgeTone]="iconTone"
-                                                            variant="group"
-                                                            [chevron]="false" /></div>
+  <div class="flex min-h-14 items-center rounded-xl py-2"
+       [class]="plain ? '' : 'border border-pop-border px-2.5 shadow-[0_2px_8px_#5140a412] ' + (selected ? 'bg-pop-lavender' : 'bg-white')"><app-ui-list-item [title]="name"
+                                                                                                                                                              [detail]="detail"
+                                                                                                                                                              [amount]="amount"
+                                                                                                                                                              [amountTone]="amountTone"
+                                                                                                                                                              [badgeName]="icon"
+                                                                                                                                                              [badgeTone]="iconTone"
+                                                                                                                                                              variant="group"
+                                                                                                                                                              [chevron]="false" /></div>
 }

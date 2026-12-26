@@ -7,6 +7,8 @@ import { TextInputComponent } from './shared/components/input/text-input.compone
 import { TextareaComponent } from './shared/components/textarea/textarea.component';
 import { InputComponent } from './shared/components/input/input.component';
 import { UiButton } from './shared/components/ui-button/ui-button';
+import { UiControlDirective } from './shared/components/ui-field/ui-control.directive';
+import { UiButtonLinkDirective, UiMoreLinkDirective } from './shared/components/ui-link/ui-link.directives';
 import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { UiSectionNavigation } from './shared/components/ui-section-navigation/ui-section-navigation';
 import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -39,11 +41,11 @@ import { UiMetricCard } from './shared/components/ui-metric-card/ui-metric-card'
 import { compactCurrencyIdentity } from './shared/utils/currency';
 
 @Component({
-  imports: [LucideDynamicIcon, UiButton, UiAlert, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate, UiBanner],
+  imports: [LucideDynamicIcon, UiButton, UiAlert, UiButtonLinkDirective, UiControlDirective, UiMoreLinkDirective, RouterLink, GroupOverview, QrInvitationPanel, AuthPageTemplate, UiBanner],
   template: `
     <app-auth-page-template [showBanner]="false">
     <div class="dashboard-page relative">
-      <header class="dashboard-greeting mb-[.9rem] sm:hidden" [class.max-sm:hidden]="!!app.selectedGroup()"><h1 class="text-[clamp(2rem,4vw,3rem)] font-[1000] leading-[1.05] text-[#2d1d67]">{{ t('dashboardHello') }} !</h1><p class="mt-[.35rem] text-[clamp(.95rem,1.35vw,1.15rem)] font-extrabold text-[#38277a]">{{ t('dashboardIntro') }}</p></header>
+      <header class="dashboard-greeting mb-[.9rem] sm:hidden" [class.max-sm:hidden]="!!app.selectedGroup()"><h1 class="text-[clamp(2rem,4vw,3rem)] font-[1000] leading-[1.05] text-pop-text">{{ t('dashboardHello') }} !</h1><p class="mt-[.35rem] text-[clamp(.95rem,1.35vw,1.15rem)] font-extrabold text-pop-text">{{ t('dashboardIntro') }}</p></header>
       @if (app.groupsBusy()) {
         <app-ui-alert variant="info" class="mt-6">{{ t('loadingGroupList') }}</app-ui-alert>
       } @else if (app.groupsError()) {
@@ -83,8 +85,8 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
           <img class="hidden h-24 w-full object-contain 2xl:block" src="/illustrations/dashboard-calendar.svg" alt="" aria-hidden="true" />
         </nav>
         <div class="dashboard-summary-grid contents sm:order-2 sm:mt-5 sm:grid sm:gap-4 lg:mt-6 lg:grid-cols-[.95fr_1.08fr_1.08fr] lg:gap-5">
-          <section class="order-4 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
-            <h2 class="flex items-center gap-2 text-lg font-black"><svg lucideIcon="scale" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('whoOwes') }}</h2>
+          <section class="order-4 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card sm:order-2 sm:mt-0 lg:order-1" [attr.aria-label]="t('whoOwes')">
+            <h2 class="flex items-center gap-2 text-lg font-extrabold tracking-tight"><svg lucideIcon="scale" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('whoOwes') }}</h2>
             @if (app.balanceBusy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingBalances') }}</app-ui-alert> }
             @else if (app.balanceError()) { <app-ui-alert variant="error" class="mt-4">{{ t('balancesUnavailable') }}</app-ui-alert> }
             @else if ((group.memberCount ?? 1) <= 1) { <p class="mt-4 text-sm text-pop-muted">{{ t('dashboardPersonal') }}</p> }
@@ -95,8 +97,8 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
               }
             </ul> }
           </section>
-          <section class="order-2 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-1 sm:mt-0 lg:order-2" [attr.aria-label]="t('recentExpenses')">
-            <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-lg font-black"><svg lucideIcon="clock-3" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"></svg>{{ t('recentExpenses') }}</h2><a class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/expenses">{{ t('viewAll') }} →</a></div>
+          <section class="order-2 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card sm:order-1 sm:mt-0 lg:order-2" [attr.aria-label]="t('recentExpenses')">
+            <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-lg font-extrabold tracking-tight"><svg lucideIcon="clock-3" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"></svg>{{ t('recentExpenses') }}</h2><a appUiMoreLink routerLink="/expenses">{{ t('viewAll') }} →</a></div>
             <div class="mt-3 divide-y divide-pop-border">
               @if (app.recentExpensesBusy()) { <app-ui-alert variant="info" class="py-3">{{ t('loadingExpenseHistory') }}</app-ui-alert> }
               @else if (app.recentExpensesError()) { <app-ui-alert variant="error" class="py-3">{{ t('historyUnavailable') }}</app-ui-alert> }
@@ -104,8 +106,8 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
               @else { @for (entry of app.recentExpenses(); track entry.id) { <a class="flex min-h-12 items-center gap-2 py-1.5 focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/expenses" [queryParams]="{ group: app.selectedGroupId(), expense: entry.id }" [fragment]="'expense-' + entry.id"><span class="flex size-9 shrink-0 items-center justify-center rounded-full text-lg" [class]="categoryColorClass(entry.categoryColor)" aria-hidden="true">{{ entry.categoryIcon }}</span><span class="min-w-0 flex-1"><strong class="block truncate text-sm">{{ entry.description }}</strong><small class="text-pop-muted">{{ expenseDate(entry.date) }}</small></span><strong class="shrink-0 text-xs text-pop-primary-dark">{{ app.formatRecentExpense(entry) }}</strong></a> } }
             </div>
           </section>
-          <section class="order-5 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-4 shadow-[0_9px_25px_#6455ec12] sm:order-3 sm:mt-0" [attr.aria-label]="t('byCategory')">
-            <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-lg font-black"><svg lucideIcon="shapes" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('byCategory') }}</h2><a class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/statistics">{{ t('viewAll') }} →</a></div><p class="mt-1 text-xs text-pop-muted">{{ t('monthlyExpenses') }}</p>
+          <section class="order-5 mt-5 min-w-0 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card sm:order-3 sm:mt-0" [attr.aria-label]="t('byCategory')">
+            <div class="flex items-center justify-between gap-2"><h2 class="flex min-w-0 items-center gap-2 text-lg font-extrabold tracking-tight"><svg lucideIcon="shapes" class="size-5 shrink-0 text-pop-primary-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>{{ t('byCategory') }}</h2><a appUiMoreLink routerLink="/statistics">{{ t('viewAll') }} →</a></div><p class="mt-1 text-xs text-pop-muted">{{ t('monthlyExpenses') }}</p>
             @if (app.balanceBusy()) { <app-ui-alert variant="info" class="mt-4">{{ t('loadingStatistics') }}</app-ui-alert> }
             @else if (app.balanceError()) { <app-ui-alert variant="error" class="mt-4">{{ t('balancesUnavailable') }}</app-ui-alert> }
             @else if (!app.dashboardCategories().length) { <p class="mt-4 text-sm text-pop-muted">{{ t('noRecentExpenses') }}</p> }
@@ -116,35 +118,35 @@ import { compactCurrencyIdentity } from './shared/utils/currency';
           </section>
         </div>
         </div>
-        @if (app.auth?.user(); as user) { <dialog #inviteDialog class="max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-3xl border border-pop-border bg-pop-background p-4 text-pop-text shadow-2xl backdrop:bg-pop-text/60 sm:p-6" [attr.aria-label]="t('inviteQrAction')" (close)="onInviteClosed()"><div class="flex items-center justify-between gap-3"><h2 class="text-xl font-black">{{ t('inviteQrAction') }}</h2><button class="flex size-11 items-center justify-center rounded-full bg-white text-xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeInvite()">×</button></div>@if (invitePanelOpen()) { <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl || ''" [autoCreate]="true" /> }</dialog> }
+        @if (app.auth?.user(); as user) { <dialog #inviteDialog class="max-h-[90vh] w-[min(94vw,40rem)] overflow-y-auto rounded-3xl border border-pop-border bg-white p-4 text-pop-text shadow-2xl backdrop:bg-pop-text/60 sm:p-6" [attr.aria-label]="t('inviteQrAction')" (close)="onInviteClosed()"><div class="flex items-center justify-between gap-3"><h2 class="text-2xl font-black">{{ t('inviteQrAction') }}</h2><button class="flex size-11 items-center justify-center rounded-full border border-pop-border bg-white text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" [attr.aria-label]="t('closeDialog')" (click)="closeInvite()">×</button></div>@if (invitePanelOpen()) { <app-qr-invitation-panel [groups]="[group]" [preferredGroupId]="group.id" [user]="user" [workerUrl]="app.workerUrl || ''" [autoCreate]="true" /> }</dialog> }
         @if (app.firebaseApp && app.auth?.user(); as user) { <app-group-overview [group]="group" [firebaseApp]="app.firebaseApp" [user]="user" [timeZone]="app.profileTimeZone()" [revision]="app.expenseRevision() + app.settlementRevision() + app.categoryRevision() + app.commentRevision()" /> }
       } @else {
-        <section class="relative mt-6 overflow-hidden rounded-[1.8rem] bg-pop-primary px-6 pt-8 text-white shadow-[0_15px_35px_#6455ec33] sm:px-10 sm:pt-12 lg:min-h-[330px]">
+        <section class="relative mt-6 overflow-hidden rounded-3xl bg-pop-primary px-6 pt-8 text-white shadow-[0_15px_35px_#6455ec33] sm:px-10 sm:pt-12 lg:min-h-[330px]">
           <div class="relative z-10 max-w-md pb-2 sm:max-w-[48%] sm:pb-12 lg:max-w-md">
             <h2 class="text-3xl font-black leading-tight lg:text-5xl">{{ t('emptyDashboardTitle') }} 👋</h2>
             <p class="mt-4 max-w-sm text-base font-semibold text-white/90 sm:text-xl">{{ t('emptyDashboardText') }}</p>
-            <a class="mt-6 inline-flex min-h-12 items-center rounded-xl bg-pop-coral px-5 font-extrabold text-pop-text shadow-sm" routerLink="/groups">+ {{ t('createFirstGroup') }}</a>
+            <a appUiButtonLink variant="coral" class="mt-6" routerLink="/groups">+ {{ t('createFirstGroup') }}</a>
           </div>
           <img class="pointer-events-none relative z-0 mx-auto -mb-3 h-48 w-full max-w-sm object-contain sm:absolute sm:-right-4 sm:bottom-0 sm:mb-0 sm:h-[280px] sm:w-[55%] sm:max-w-none lg:h-[330px]" src="/illustrations/friends-celebrating.webp" alt="" />
         </section>
-        <section class="relative mt-6 overflow-hidden rounded-[1.8rem] border border-pop-border bg-white p-5 shadow-[0_12px_32px_#6455ec16] sm:p-7" [attr.aria-label]="t('gettingStarted')">
+        <section class="relative mt-6 overflow-hidden rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7" [attr.aria-label]="t('gettingStarted')">
           <div class="grid gap-5">
-            <div class="relative min-w-0 pb-1"><h2 class="text-2xl font-black lg:text-3xl">{{ t('gettingStarted') }} ✨</h2><p class="mt-3 max-w-lg text-sm leading-relaxed text-pop-muted lg:text-base">{{ t('gettingStartedIntro') }}</p></div>
+            <div class="relative min-w-0 pb-1"><h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ t('gettingStarted') }} ✨</h2><p class="mt-3 max-w-lg text-sm leading-relaxed text-pop-muted lg:text-base">{{ t('gettingStartedIntro') }}</p></div>
             <ol class="grid gap-3 sm:grid-cols-3 lg:gap-4">
-              <li class="min-w-0 rounded-[1.55rem] bg-gradient-to-br from-[#fff2ec] to-[#ffe8e5] p-5 text-center"><span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/75" aria-hidden="true"><svg lucideIcon="users-round" [size]="53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pop-primary-dark"></svg></span><strong class="mt-3 block text-base font-black leading-snug">1. {{ t('stepGroup') }}</strong><p class="mt-2 text-sm leading-relaxed text-pop-muted">{{ t('stepGroupText') }}</p></li>
-              <li class="min-w-0 rounded-[1.55rem] bg-gradient-to-br from-[#f7f0ff] to-[#eee8ff] p-5 text-center"><span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/75" aria-hidden="true"><svg lucideIcon="receipt-text" [size]="53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pop-primary-dark"></svg></span><strong class="mt-3 block text-base font-black leading-snug">2. {{ t('stepExpense') }}</strong><p class="mt-2 text-sm leading-relaxed text-pop-muted">{{ t('stepExpenseText') }}</p></li>
-              <li class="min-w-0 rounded-[1.55rem] bg-gradient-to-br from-[#fff9eb] to-[#fff1dd] p-5 text-center"><span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/75" aria-hidden="true"><svg lucideIcon="chart-no-axes-column" [size]="53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pop-primary-dark"></svg></span><strong class="mt-3 block text-base font-black leading-snug">3. {{ t('stepBalance') }}</strong><p class="mt-2 text-sm leading-relaxed text-pop-muted">{{ t('stepBalanceText') }}</p></li>
+              <li class="min-w-0 rounded-2xl bg-gradient-to-br from-[#fff2ec] to-[#ffe8e5] p-5 text-center"><span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/75" aria-hidden="true"><svg lucideIcon="users-round" [size]="53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pop-primary-dark"></svg></span><strong class="mt-3 block text-base font-black leading-snug">1. {{ t('stepGroup') }}</strong><p class="mt-2 text-sm leading-relaxed text-pop-muted">{{ t('stepGroupText') }}</p></li>
+              <li class="min-w-0 rounded-2xl bg-gradient-to-br from-[#f7f0ff] to-[#eee8ff] p-5 text-center"><span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/75" aria-hidden="true"><svg lucideIcon="receipt-text" [size]="53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pop-primary-dark"></svg></span><strong class="mt-3 block text-base font-black leading-snug">2. {{ t('stepExpense') }}</strong><p class="mt-2 text-sm leading-relaxed text-pop-muted">{{ t('stepExpenseText') }}</p></li>
+              <li class="min-w-0 rounded-2xl bg-gradient-to-br from-[#fff9eb] to-[#fff1dd] p-5 text-center"><span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/75" aria-hidden="true"><svg lucideIcon="chart-no-axes-column" [size]="53" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pop-primary-dark"></svg></span><strong class="mt-3 block text-base font-black leading-snug">3. {{ t('stepBalance') }}</strong><p class="mt-2 text-sm leading-relaxed text-pop-muted">{{ t('stepBalanceText') }}</p></li>
             </ol>
           </div>
         </section>
-        <section class="mt-5 grid gap-3 sm:grid-cols-2" [attr.aria-label]="t('gettingStarted')">
-          <form class="rounded-2xl border border-pop-border bg-white p-4" (submit)="joinFromLink($event)">
+        <section class="mt-5 grid gap-5 sm:grid-cols-2" [attr.aria-label]="t('gettingStarted')">
+          <form class="rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card" (submit)="joinFromLink($event)">
             <label class="block text-sm font-bold" for="dashboard-invite-link">{{ t('joinGroupAction') }}</label>
-            <input id="dashboard-invite-link" class="mt-2 min-h-11 w-full rounded-xl border border-pop-border px-3 focus-visible:outline-2 focus-visible:outline-pop-primary" type="text" autocomplete="off" autocapitalize="characters" [value]="inviteLink" (input)="inviteLink = $any($event.target).value; inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" [placeholder]="t('invitationLinkPlaceholder')" required />
+            <input appUiControl id="dashboard-invite-link" class="mt-2" type="text" autocomplete="off" autocapitalize="characters" [value]="inviteLink" (input)="inviteLink = $any($event.target).value; inviteLinkError.set(false)" [attr.aria-invalid]="inviteLinkError()" [placeholder]="t('invitationLinkPlaceholder')" required />
             @if (inviteLinkError()) { <p class="mt-2 text-sm text-red-700" role="alert">{{ t('invitationLinkInvalid') }}</p> }
-            <button class="mt-3 min-h-11 rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="submit">{{ t('joinGroupAction') }}</button>
+            <div class="mt-3"><app-ui-button variant="secondary" type="submit">{{ t('joinGroupAction') }}</app-ui-button></div>
           </form>
-          <div class="rounded-2xl border border-pop-border bg-white p-4"><h2 class="text-sm font-bold">{{ t('importExpensesAction') }}</h2><p class="mt-2 text-sm text-pop-muted">{{ t('importNeedsGroup') }}</p><a class="mt-3 inline-flex min-h-11 items-center rounded-xl bg-pop-lavender px-4 font-bold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" routerLink="/groups" [queryParams]="{ intent: 'import' }">{{ t('createFirstGroup') }}</a></div>
+          <div class="rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card"><h2 class="text-sm font-bold">{{ t('importExpensesAction') }}</h2><p class="mt-2 text-sm text-pop-muted">{{ t('importNeedsGroup') }}</p><a appUiButtonLink class="mt-3" routerLink="/groups" [queryParams]="{ intent: 'import' }">{{ t('createFirstGroup') }}</a></div>
         </section>
       }
     </div>
@@ -333,6 +335,12 @@ export class GroupsPage implements OnDestroy {
     { id: 'settings' as const, label: this.ux().settings },
   ]);
   readonly mobileTabs = computed(() => this.tabs().map(item => ({ value: item.id, label: item.label })));
+  /** « Annuler » d’un écran de Paramètres : retour au début de l’onglet (menu sur mobile, premier volet sur ordinateur). */
+  closeSettings(): void {
+    this.mobileSettingsView.set('menu');
+    this.settingsTab.set('customize');
+    if (!this.desktopSettings()) setTimeout(() => document.getElementById('group-tab-settings')?.focus());
+  }
   selectSection(id: string): void {
     if (id === 'overview' || id === 'members' || id === 'categories' || id === 'settings') {
       if (id === 'settings') this.mobileSettingsView.set('menu');
@@ -438,7 +446,7 @@ export class GroupsPage implements OnDestroy {
       @if (app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
           <app-statistics-summary [groups]="app.groups()" [preferredGroupId]="app.selectedGroupId()" [groupLabel]="(app.selectedGroup()?.name ?? '') + ' · ' + (app.selectedGroup()?.currency ?? '')" [memberNames]="app.dashboardMemberNames()" [settlementAvailable]="!!app.workerUrl" [user]="user" [firebaseApp]="app.firebaseApp" [revision]="app.expenseRevision() + app.settlementRevision()" />
-        } @else { <h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1><p class="mt-3 rounded-2xl bg-white p-5">{{ t('noGroups') }}</p> }
+        } @else { <h1 class="text-3xl font-black">{{ t('navStatistics') }}</h1><p class="mt-5 rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card">{{ t('noGroups') }}</p> }
       }
     </div>
   `,

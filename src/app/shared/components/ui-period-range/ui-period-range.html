@@ -1,14 +1,14 @@
     <div [class.mt-4]="!compact">
       <span class="block text-sm font-bold">{{ (translationPrefix + '.period' | translate) }}</span>
       <button #trigger
-              class="mt-2 flex min-h-11 w-full scroll-mt-24 items-center gap-2 rounded-xl border border-pop-border bg-pop-surface p-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-pop-primary"
+              class="mt-2 flex min-h-11 w-full scroll-mt-24 items-center gap-2 rounded-pop-control border border-pop-border bg-pop-surface px-3 text-left text-sm font-bold text-pop-text shadow-pop-field focus-visible:outline-2 focus-visible:outline-pop-primary"
               type="button"
               [attr.aria-label]="(translationPrefix + '.period' | translate) + ' : ' + label()"
               [attr.aria-expanded]="open"
               aria-haspopup="dialog"
               (click)="show()">
         <svg lucideIcon="calendar-days"
-             class="h-5 w-5 shrink-0 text-pop-primary"
+             class="size-5 shrink-0 text-pop-primary-dark"
              viewBox="0 0 24 24"
              fill="none"
              stroke="currentColor"
@@ -17,12 +17,20 @@
              stroke-linejoin="round"
              aria-hidden="true"></svg>
         <span class="min-w-0 flex-1"
-              aria-live="polite">{{ label() }}</span><span aria-hidden="true">▾</span>
+              aria-live="polite">{{ label() }}</span><svg lucideIcon="chevron-down"
+                                                          class="size-4 shrink-0 text-pop-primary-dark"
+                                                          viewBox="0 0 24 24"
+                                                          fill="none"
+                                                          stroke="currentColor"
+                                                          stroke-width="2"
+                                                          stroke-linecap="round"
+                                                          stroke-linejoin="round"
+                                                          aria-hidden="true"></svg>
       </button>
     </div>
     @if (open) {
       <div #dialog
-           class="fixed z-50 w-[min(760px,calc(100vw-16px))] overflow-auto rounded-3xl border border-pop-border bg-pop-surface p-4 text-pop-text shadow-xl sm:p-6"
+           class="fixed z-50 w-[min(760px,calc(100vw-16px))] overflow-auto rounded-3xl border border-pop-border bg-pop-surface p-4 text-pop-text shadow-pop-popover sm:p-6"
            [style.left.px]="panelLeft"
            [style.top.px]="panelTop"
            [style.max-height.px]="panelMaxHeight"
@@ -31,10 +39,10 @@
         <div class="max-[320px]:min-w-72">
           <div class="flex items-start justify-between gap-3">
             <div><h3 class="text-lg font-extrabold">{{ (translationPrefix + '.choosePeriod' | translate) }}</h3><p class="mt-1 text-sm text-pop-muted">{{ (translationPrefix + '.periodIntro' | translate) }}</p></div>
-            <button class="min-h-11 rounded-xl border border-pop-border px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+            <button class="flex size-11 shrink-0 items-center justify-center rounded-full border border-pop-border text-2xl focus-visible:outline-2 focus-visible:outline-pop-primary"
                     type="button"
                     [attr.aria-label]="(translationPrefix + '.close' | translate)"
-                    (click)="cancel()">✕</button>
+                    (click)="cancel()">×</button>
           </div>
           <div class="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-pop-lavender p-1"
                role="group"

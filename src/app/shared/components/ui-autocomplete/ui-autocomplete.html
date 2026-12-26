@@ -1,6 +1,6 @@
 <div class="relative w-full lg:max-w-72"
      [class.lg:max-w-none]="expanded">
-  <form class="flex min-h-11 items-center gap-2 rounded-[10px] border border-pop-border bg-white px-3 shadow-[0_4px_12px_#6455ec14] focus-within:outline-2 focus-within:outline-pop-primary"
+  <form class="flex min-h-11 items-center gap-2 rounded-pop-control border border-pop-border bg-white px-3 shadow-pop-field focus-within:outline-2 focus-within:outline-pop-primary"
         role="search"
         (submit)="submit($event)">
     <svg lucideIcon="search"
@@ -31,7 +31,7 @@
   </form>
   @if (open() && query.trim()) {
     <div id="global-expense-results"
-         class="absolute left-0 top-full z-50 mt-2 max-h-[70dvh] w-[min(28rem,92vw)] overflow-y-auto rounded-2xl border border-pop-border bg-white p-2 shadow-xl sm:left-auto sm:right-0"
+         class="absolute inset-x-0 top-full z-50 mt-2 max-h-[70dvh] overflow-y-auto rounded-2xl border border-pop-border bg-white p-2 shadow-pop-popover sm:left-auto sm:w-[min(28rem,92vw)]"
          role="region"
          [attr.aria-label]="label">
       @if (loading) { <p class="px-3 py-4 text-sm text-pop-muted"
@@ -61,9 +61,9 @@
                                                                                                                                                  [compact]="true"
                                                                                                                                                  [variant]="section.kind === 'expenses' ? 'expense' : section.kind === 'groups' ? 'group' : 'participant'"
                                                                                                                                                  [chevron]="true" /></button></li> }
-          </ul><button class="mb-1 min-h-10 w-full rounded-xl px-3 text-right text-xs font-bold text-pop-primary-dark hover:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
-                       type="button"
-                       (click)="moreRequested.emit(section.kind); open.set(false)">{{ moreLabel }} →</button> }
+          </ul><div class="flex justify-end px-4 pb-1"><button appUiMoreLink
+                                                               type="button"
+                                                               (click)="moreRequested.emit(section.kind); open.set(false)">{{ moreLabel }} →</button></div> }
         </details>
       } }
     </div>

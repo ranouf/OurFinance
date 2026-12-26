@@ -1,3 +1,4 @@
+import { UiButtonLinkDirective } from '../../shared/components/ui-link/ui-link.directives';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { Component, Input, OnChanges, SimpleChanges, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -21,7 +22,7 @@ import { readStatisticsPeriod, saveStatisticsPeriod } from './statistics-period-
 
 @Component({
   selector: 'app-statistics-summary',
-  imports: [UiAlert, UiPeriodRange, StatisticsCharts, RouterLink, AuthPageTemplate],
+  imports: [UiAlert, UiButtonLinkDirective, UiPeriodRange, StatisticsCharts, RouterLink, AuthPageTemplate],
   templateUrl: './statistics-summary.html',
 })
 export class StatisticsSummary implements OnChanges {

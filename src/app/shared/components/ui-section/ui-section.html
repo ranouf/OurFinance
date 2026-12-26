@@ -3,7 +3,7 @@
          [class.border]="variant !== 'embedded'"
          [class.border-pop-border]="variant !== 'embedded'"
          [class.p-4]="variant !== 'embedded'"
-         [class.shadow-sm]="variant !== 'embedded'"
+         [class.shadow-pop-card]="variant !== 'embedded'"
          [class.bg-white]="variant === 'surface'"
          [class.bg-pop-lavender]="variant === 'subtle'"
          [class.rounded-3xl]="size === 'large' && variant !== 'embedded'"
@@ -15,7 +15,10 @@
                                   [class.bg-pop-sun]="accent === 'yellow'"
                                   aria-hidden="true"></span> }
   <div class="flex items-center justify-between gap-3">
-    @if (size === 'large') { <h2 class="min-w-0 text-xl font-extrabold tracking-tight sm:text-2xl">{{ title }}</h2> }
+    @if (size === 'large') { <h2 class="min-w-0 font-extrabold tracking-tight"
+                                 [class.text-lg]="variant === 'embedded'"
+                                 [class.text-xl]="variant !== 'embedded'"
+                                 [class.sm:text-2xl]="variant !== 'embedded'">{{ title }}</h2> }
     @else { <h3 class="text-sm font-black">{{ title }}</h3> }
     <ng-content select="[section-actions]" />
   </div>

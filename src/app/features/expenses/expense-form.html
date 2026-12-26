@@ -27,7 +27,7 @@
                                                                                           [(ngModel)]="draft.description"
                                                                                           (ngModelChange)="descriptionError.set(false)"
                                                                                           maxlength="160"
-                                                                                          required />@if (descriptionError()) { <span class="text-sm text-rose-700">{{ text('descriptionRequired') }}</span> }</label>
+                                                                                          required />@if (descriptionError()) { <span class="text-sm text-red-700">{{ text('descriptionRequired') }}</span> }</label>
               <label class="mb-3 block text-sm font-bold">{{ text('amount') }}<span class="relative mt-2 block"><input appUiControl
                                                                                                                        class="w-full pr-16"
                                                                                                                        name="mobileAmount"
@@ -35,7 +35,7 @@
                                                                                                                        (ngModelChange)="previewRows.set([]); amountError.set('')"
                                                                                                                        inputmode="decimal"
                                                                                                                        placeholder="0,00"
-                                                                                                                       required /><span class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-pop-lavender px-2 py-1 text-xs text-pop-primary-dark">{{ draft.currency }}</span></span>@if (amountError()) { <span class="text-sm text-rose-700">{{ displayMessage(amountError()) }}</span> }</label>
+                                                                                                                       required /><span class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-pop-lavender px-2 py-1 text-xs text-pop-primary-dark">{{ draft.currency }}</span></span>@if (amountError()) { <span class="text-sm text-red-700">{{ displayMessage(amountError()) }}</span> }</label>
               <div class="mb-3 block"><app-field controlId="mobile-expense-category"
                                                  [label]="text('category')"><app-dropdown controlId="mobile-expense-category"
                                                                                           name="mobileCategory"
@@ -102,7 +102,7 @@
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           [value]="row.value || 0"
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           [attr.aria-label]="text('valueFor') + ' ' + memberLabel(row.userId)"
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           (input)="row.value = $any($event.target).value; markDraft()" /> } }</li> } }</ul>
-              @if (message()) { <p class="mt-3 text-sm text-rose-700"
+              @if (message()) { <p class="mt-3 text-sm text-red-700"
                                    role="alert">{{ displayMessage(message()) }}</p> }
             } @else if (mobileStep() === 'receipt') {
               <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"><ng-container *ngTemplateOutlet="receiptControls"></ng-container></div>
@@ -110,7 +110,7 @@
           </div>
           <div class="shrink-0 border-t border-pop-border bg-white px-5 py-3">@if (mobileStep() === 'form' && message()) { <p class="mb-2 text-sm"
                                                                                                                               [class.text-emerald-700]="message() === 'saved'"
-                                                                                                                              [class.text-rose-700]="message() !== 'saved'"
+                                                                                                                              [class.text-red-700]="message() !== 'saved'"
                                                                                                                               role="status">{{ displayMessage(message()) }}</p> }@if (mobileStep() === 'form') { <button type="button"
                                                                                                                                                                                                                          class="mb-2 flex min-h-11 w-full items-center justify-between rounded-xl border-2 border-pop-primary bg-pop-lavender px-3 font-extrabold text-pop-primary-dark"
                                                                                                                                                                                                                          (click)="openSplit()"><span class="flex items-center gap-2"><span aria-hidden="true">⇄</span>{{ text('changeSplit') }}</span><span aria-hidden="true">›</span></button><button type="button"
@@ -129,7 +129,7 @@
         </form>
       }
     </app-ui-mobile-sheet> }
-    @if (!mobileViewport()) { <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-sm md:p-7"
+    @if (!mobileViewport()) { <section class="rounded-3xl border border-pop-border bg-pop-surface p-5 text-pop-text shadow-pop-card md:p-7"
                                        [attr.aria-label]="editing ? text('editExpense') : text('newExpense')">
       <div class="flex items-center justify-between gap-3">@if (desktopStep() === 'form') { <h2 class="text-2xl font-extrabold tracking-tight">{{ editing ? text('editExpense') : text('newExpense') }}</h2><span class="shrink-0 rounded-full bg-pop-lavender px-3 py-1 text-sm font-extrabold text-pop-primary-dark"
                                                                                                                                                                                                                   [attr.aria-label]="text('fixedCurrency') + ' : ' + draft.currency">{{ draft.currency }}</span> } @else { <button type="button"
@@ -234,7 +234,7 @@
                     @if (row.selected) { <input appUiControl
                                                 #paymentInput
                                                 class="min-w-0 max-w-24 flex-none"
-                                                [class.border-rose-600]="paymentError()"
+                                                [class.border-red-600]="paymentError()"
                                                 [name]="'payer-value-' + i"
                                                 [(ngModel)]="row.value"
                                                 (ngModelChange)="paymentError.set(false); message.set('')"
@@ -285,7 +285,7 @@
                   <div><dt class="text-pop-muted">{{ text('impactShare') }}</dt><dd class="font-extrabold">{{ formatMinor(result.owed, draft.currency, locale()) }}</dd></div>
                   <div><dt class="text-pop-muted">{{ text(result.net > 0 ? 'impactToReceive' : result.net < 0 ? 'impactToPay' : 'impactSettled') }}</dt><dd class="font-extrabold"
                                                                                                                                                             [class.text-emerald-700]="result.net > 0"
-                                                                                                                                                            [class.text-rose-700]="result.net < 0">{{ formatMinor(result.net < 0 ? -result.net : result.net, draft.currency, locale()) }}</dd></div>
+                                                                                                                                                            [class.text-red-700]="result.net < 0">{{ formatMinor(result.net < 0 ? -result.net : result.net, draft.currency, locale()) }}</dd></div>
                 </dl>
                 @if (result.net !== 0) { <p class="mt-2 text-xs text-pop-muted">{{ text('impactPending') }}</p> }
               </section>
@@ -326,7 +326,7 @@
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  inputmode="decimal"
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  [attr.aria-label]="text('valueFor') + ' ' + memberLabel(row.userId)"
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  [placeholder]="draft.kind === 'percentage' ? '%' : draft.kind === 'shares' ? text('shares') : draft.currency" /> }</li> } }</ul>
-            @if (message()) { <p class="text-sm text-rose-700"
+            @if (message()) { <p class="text-sm text-red-700"
                                  role="alert">{{ displayMessage(message()) }}</p> }
             <app-ui-button variant="primary"
                            [block]="true"
@@ -350,7 +350,7 @@
                                                                                                         class="min-w-0 flex-1 truncate text-left font-bold text-pop-primary-dark underline"
                                                                                                         [disabled]="receiptBusy()"
                                                                                                         (click)="viewReceipt(receipt)">{{ text('receipt') }} {{ i + 1 }}</button>@if (canRemoveReceipt(receipt)) { @if (receiptDeleteId() === receipt.id) { <button type="button"
-                                                                                                                                                                                                                                                                    class="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-rose-600 text-white"
+                                                                                                                                                                                                                                                                    class="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-red-600 text-white"
                                                                                                                                                                                                                                                                     [attr.aria-label]="text('removeReceipt')"
                                                                                                                                                                                                                                                                     [disabled]="receiptBusy()"
                                                                                                                                                                                                                                                                     (click)="removeReceipt(receipt)"><svg lucideIcon="trash"
@@ -385,7 +385,7 @@
                         class="min-h-11 rounded-xl border-2 border-pop-primary bg-white px-3 font-bold text-pop-primary-dark"
                         (click)="receiptFileInput.click()">{{ receipts().length || receiptFile() ? text('replaceReceipt') : text('addReceipt') }}</button> }
       @if (receiptError()) { <p role="alert"
-                                class="text-sm text-rose-700">{{ displayMessage(receiptError()) }}</p> }
+                                class="text-sm text-red-700">{{ displayMessage(receiptError()) }}</p> }
       @if (mobileViewport() || editing) { <p class="text-xs text-pop-muted">{{ text('receiptHelp') }}</p> }
       @if (receiptPreviewUrl()) { <img class="mx-auto min-h-0 w-full rounded-xl object-contain"
                                        [class.flex-1]="mobileViewport()"

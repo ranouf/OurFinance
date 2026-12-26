@@ -1,4 +1,4 @@
-    <section class="min-w-0 text-pop-text xl:rounded-3xl xl:border xl:border-pop-border xl:bg-pop-surface xl:p-5 xl:shadow-sm"
+    <section class="min-w-0 text-pop-text xl:rounded-3xl xl:border xl:border-pop-border xl:bg-pop-surface xl:p-5 xl:shadow-pop-card"
              [attr.aria-label]="text('history')">
       @if (opened().size) { <app-ui-button variant="ghost"
                                            type="button"
@@ -41,31 +41,31 @@
                [class.hidden]="opened().size > 0"
                [attr.aria-label]="text('moreFilters')">
             @if (searchTerm) { <button type="button"
-                                       class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                       class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                        [attr.aria-label]="text('removeFilter') + ' ' + text('search')"
                                        (click)="removeFilter('search')">{{ text('search') }} : {{ searchTerm }} ×</button> }
             @if (from) { <button type="button"
-                                 class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                 class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                  [attr.aria-label]="text('removeFilter') + ' ' + text('from')"
                                  (click)="removeFilter('from')">{{ text('from') }} : {{ from }} ×</button> }
             @if (to) { <button type="button"
-                               class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                               class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                [attr.aria-label]="text('removeFilter') + ' ' + text('to')"
                                (click)="removeFilter('to')">{{ text('to') }} : {{ to }} ×</button> }
             @if (selectedCategoryId) { <button type="button"
-                                               class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                               class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                                [attr.aria-label]="text('removeFilter') + ' ' + text('category')"
                                                (click)="removeFilter('category')">{{ text('category') }} : {{ categoryFilterLabel() }} ×</button> }
             @if (selectedParticipantId) { <button type="button"
-                                                  class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                                  class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                                   [attr.aria-label]="text('removeFilter') + ' ' + text('participant')"
                                                   (click)="removeFilter('participant')">{{ text('participant') }} : {{ participantFilterLabel() }} ×</button> }
             @if (amountMin) { <button type="button"
-                                      class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                      class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                       [attr.aria-label]="text('removeFilter') + ' ' + text('amountMin')"
                                       (click)="removeFilter('amountMin')">{{ text('amountMin') }} : {{ amountMin }} ×</button> }
             @if (amountMax) { <button type="button"
-                                      class="rounded-full border border-pop-border bg-pop-lavender px-3 py-2 focus-visible:outline-2 focus-visible:outline-pop-primary"
+                                      class="rounded-full border border-pop-border bg-pop-surface px-3 py-2 xl:bg-pop-lavender focus-visible:outline-2 focus-visible:outline-pop-primary"
                                       [attr.aria-label]="text('removeFilter') + ' ' + text('amountMax')"
                                       (click)="removeFilter('amountMax')">{{ text('amountMax') }} : {{ amountMax }} ×</button> }
           </div>
@@ -145,14 +145,14 @@
           </div>
           @if (from && to && from > to) { <p id="history-date-error"
                                              role="alert"
-                                             class="mt-2 text-sm text-rose-700">{{ text('invalidDates') }}</p> }
+                                             class="mt-2 text-sm text-red-700">{{ text('invalidDates') }}</p> }
           @if (amountRangeError(); as error) { <p id="history-amount-error"
                                                   role="alert"
-                                                  class="mt-2 text-sm text-rose-700">{{ text(error) }}</p> }
+                                                  class="mt-2 text-sm text-red-700">{{ text(error) }}</p> }
         </details>
         @if (hasFilter() && !opened().size) { <p class="mt-2 text-sm text-pop-muted">{{ scannedCount() }} {{ text(usesSingular(scannedCount()) ? 'scannedOne' : 'scanned') }}</p> }
         @if (entries().length) {
-          <div class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-4 shadow-sm md:p-6 xl:rounded-none xl:border-0 xl:p-0 xl:shadow-none">
+          <div class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-5 shadow-pop-card md:p-7 xl:rounded-none xl:border-0 xl:p-0 xl:shadow-none">
           @if (!opened().size) { <h2 class="mb-2 text-xl font-extrabold tracking-tight sm:text-2xl xl:hidden">{{ text('history') }}</h2> }
           <ul class="divide-y divide-pop-border">
             @for (entry of entries(); track entry.id) {
@@ -198,16 +198,16 @@
                       }
                     }
                     <div>
-                      <h3 class="font-semibold">{{ text('payments') }}</h3>
+                      <h3 class="font-extrabold">{{ text('payments') }}</h3>
                       @for (payment of entry.payments; track payment.userId) {
                         <p class="mt-1 flex justify-between gap-2"><span class="min-w-0 break-all">{{ memberLabel(payment.userId) }}</span><span class="shrink-0">{{ format(payment.amountMinor, entry.currency) }}</span></p>
-                      } @empty { <p class="mt-1 text-slate-600">{{ text('unavailable') }}</p> }
+                      } @empty { <p class="mt-1 text-pop-muted">{{ text('unavailable') }}</p> }
                     </div>
                     <div>
-                      <h3 class="font-semibold">{{ text('owed') }}</h3>
+                      <h3 class="font-extrabold">{{ text('owed') }}</h3>
                       @for (allocation of entry.allocations; track allocation.userId) {
                         <p class="mt-1 flex justify-between gap-2"><span class="min-w-0 break-all">{{ memberLabel(allocation.userId) }}</span><span class="shrink-0">{{ format(allocation.amountMinor, entry.currency) }}</span></p>
-                      } @empty { <p class="mt-1 text-slate-600">{{ text('unavailable') }}</p> }
+                      } @empty { <p class="mt-1 text-pop-muted">{{ text('unavailable') }}</p> }
                     </div>
                     @if (impact(entry); as result) {
                       <section class="rounded-2xl bg-pop-lavender p-4"
@@ -219,7 +219,7 @@
                           <div><dt class="text-pop-muted">{{ text('impactShare') }}</dt><dd class="font-bold">{{ format(result.owed, entry.currency) }}</dd></div>
                           <div><dt class="text-pop-muted">{{ text(result.net > 0 ? 'impactToReceive' : result.net < 0 ? 'impactToPay' : 'impactSettled') }}</dt><dd class="font-extrabold"
                                                                                                                                                                     [class.text-emerald-700]="result.net > 0"
-                                                                                                                                                                    [class.text-rose-700]="result.net < 0">{{ format(result.net < 0 ? -result.net : result.net, entry.currency) }}</dd></div>
+                                                                                                                                                                    [class.text-red-700]="result.net < 0">{{ format(result.net < 0 ? -result.net : result.net, entry.currency) }}</dd></div>
                         </dl>
                         @if (result.net !== 0) { <p class="mt-3 text-xs text-pop-muted">{{ text('impactPending') }}</p> }
                       </section>
@@ -260,7 +260,7 @@
                                                                              type="button"
                                                                              [disabled]="busy()"
                                                                              (click)="loadMore()">{{ hasFilter() ? text('continueSearch') : text('loadMore') }}</app-ui-button></div> }
-        @if (!entries().length && !busy() && !message() && !(from && to && from > to) && !amountRangeError()) { <p class="mt-5 rounded-2xl bg-pop-lavender p-5 text-center text-sm text-pop-muted">{{ hasMore() ? text('noPageResults') : hasFilter() ? text('noResults') : text('emptyHistory') }}</p> }
+        @if (!entries().length && !busy() && !message() && !(from && to && from > to) && !amountRangeError()) { <p class="mt-5 rounded-3xl border border-pop-border bg-pop-surface p-5 shadow-pop-card text-sm xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none text-pop-muted">{{ hasMore() ? text('noPageResults') : hasFilter() ? text('noResults') : text('emptyHistory') }}</p> }
       }
       @if (message()) { <div class="mt-4"><app-ui-alert [variant]="message() === 'deleted' ? 'success' : 'error'" >{{ displayMessage(message()) }}</app-ui-alert></div> }
     </section>
