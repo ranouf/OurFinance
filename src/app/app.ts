@@ -141,6 +141,7 @@ export class App implements OnInit, OnDestroy {
     resolve?.(true);
   }
   requestGroupSelection(groupId: string): void {
+    this.createdGroupId = '';
     if (groupId === this.selectedGroupId() || !this.groups().some(group => group.id === groupId && group.status === 'active')) return;
     if (this.expenseDraftActive()) { this.pendingGroupId.set(groupId); this.switchGroupDialog?.open(); return; }
     this.selectGroup(groupId);
@@ -356,7 +357,7 @@ export class App implements OnInit, OnDestroy {
       const storedGroupId = typeof window !== 'undefined' ? window.sessionStorage.getItem(groupSelectionStorageKey(user.uid)) : null;
       this.selectedGroupId.set(accessibleGroupId(selectableGroupIds(groups), requestedGroupId, this.selectedGroupId(), storedGroupId));
       const created = this.createdGroupId;
-      if (created && groups.some(group => group.id === created)) { this.createdGroupId = ''; this.selectGroup(created); }
+      if (created && groups.some(group => group.id === created)) { this.createdGroupId = ''; if (!this.expenseDraftActive()) this.selectGroup(created); }
     }
     catch { if (requestId === this.groupLoadVersion && this.auth?.user()?.uid === user.uid) { this.groupsError.set(true); this.message.set(t('groupsUnavailable')); } }
     finally { if (requestId === this.groupLoadVersion) this.groupsBusy.set(false); }
@@ -439,6 +440,7 @@ export class App implements OnInit, OnDestroy {
         ...(this.groupDescription.trim() ? { description: this.groupDescription.trim() } : {}),
       });
       this.groupName = ''; this.groupIconId = ''; this.groupColor = ''; this.groupDescription = '';
+      if (this.auth?.user()?.uid !== user.uid) return null;
       this.createdGroupId = createdGroupId;
       await this.loadGroups();
       // Le groupe existe : seule sa lecture a échoué, le recréer ferait un doublon.

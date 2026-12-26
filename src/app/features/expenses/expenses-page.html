@@ -51,7 +51,7 @@
                                                                                                                                                  [categoryRevision]="app.categoryRevision()"
                                                                                                                                                  [editing]="app.editingExpense()"
                                                                                                                                                  (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                                                                                 (stored)="app.onExpenseSaved()"
+                                                                                                                                                 (stored)="onStored()"
                                                                                                                                                  (saved)="onSaved()"
                                                                                                                                                  (editCancelled)="cancelInline()" /></div> }
           </div>
@@ -73,7 +73,7 @@
                                                                                               [categoryRevision]="app.categoryRevision()"
                                                                                               [editing]="app.editingExpense()"
                                                                                               (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                              (stored)="app.onExpenseSaved()"
+                                                                                              (stored)="onStored()"
                                                                                               (saved)="onSaved()"
                                                                                               (editCancelled)="requestCloseEditor()" /> }
     }

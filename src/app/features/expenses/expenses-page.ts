@@ -24,7 +24,9 @@ export class ExpensesPage implements OnDestroy {
   private readonly wide = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
   /** Une saisie en cours garde son formulaire quand l'écran tourne : en changer l'effacerait. */
   readonly isDesktop = signal(this.wide());
-  private readonly widthEffect = effect(() => { const wide = this.wide(); if (!this.app.expenseDraftActive()) this.isDesktop.set(wide); });
+  /** Groupe d'une dépense enregistrée dont le reçu reste à renvoyer : le formulaire garde le fichier. */
+  private readonly receiptRetryGroup = signal('');
+  private readonly widthEffect = effect(() => { const wide = this.wide(); if (!this.app.expenseDraftActive() && (!this.receiptRetryGroup() || this.receiptRetryGroup() !== this.app.selectedGroupId())) this.isDesktop.set(wide); });
   readonly detailOpen = signal(false);
   /** Le formulaire se ferme après une modification : la confirmation est donc portée par la page. */
   readonly updatedNotice = signal(false);
@@ -60,6 +62,7 @@ export class ExpensesPage implements OnDestroy {
     this.app.expenseDraftActive.set(false);
     this.closeEditor();
   }
+  onStored(): void { this.receiptRetryGroup.set(this.app.selectedGroupId()); this.app.onExpenseSaved(); }
   onSaved(): void {
     const edited = !!this.app.editingExpense();
     this.app.onExpenseSaved();
@@ -67,6 +70,7 @@ export class ExpensesPage implements OnDestroy {
     this.updatedNotice.set(edited);
   }
   closeEditor(): void {
+    this.receiptRetryGroup.set('');
     this.showEditor.set(false);
     // Sans cela, « Ajouter une dépense » rouvrirait sur téléphone la dernière dépense modifiée.
     this.app.editingExpense.set(undefined);

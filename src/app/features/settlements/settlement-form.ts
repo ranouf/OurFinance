@@ -88,6 +88,7 @@ export class SettlementForm implements OnChanges {
 
   private applyPrefill(): void {
     if (this.prefillRecipientId && this.recipientsLoaded && !this.recipients().some(member => member.userId === this.prefillRecipientId)) {
+      this.recipientId = ''; this.amount = ''; this.amountError.set(false);
       this.messageVariant.set('error'); this.message.set('Ce membre a quitté le groupe.');
       this.changeDetector.markForCheck();
       return;

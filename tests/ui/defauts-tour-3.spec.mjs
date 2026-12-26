@@ -31,7 +31,7 @@ test('D1 · les montants d’un groupe ne prennent pas la devise du suivant', as
   await page.goto('/expenses');
   const summary = page.locator('[aria-label="Récapitulatif des dépenses"]');
   await expect(summary).toContainText(/5,00/);
-  await page.route(firestore, route => route.abort());
+  await page.context().setOffline(true);
   await selectHeaderGroup(page, 'voyage');
   await expect(page.locator('#header-group')).toContainText('Voyage recette');
   await expect(summary).toHaveText(/…[^…]*…[^…]*…/);
@@ -42,10 +42,12 @@ test('D1 · les montants d’un groupe ne prennent pas la devise du suivant', as
 
 test('B1 · un solde illisible n’est pas affiché comme nul', async ({ page }) => {
   await login(page);
-  await page.route(firestore, route => route.abort());
+  await page.goto('/balances');
   const cards = page.locator('app-balance-summary .balance-metrics');
-  await page.evaluate(() => { history.pushState({}, '', '/balances'); dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(cards).toBeVisible();
+  await expect(cards).toContainText('5,00');
+  // Une vraie coupure : bloquer les requêtes laisserait servir une connexion déjà ouverte.
+  await page.context().setOffline(true);
+  await selectHeaderGroup(page, 'voyage');
   await expect(page.locator('app-balance-summary').getByText('Soldes indisponibles')).toBeVisible({ timeout: 20_000 });
   await expect(cards).toContainText('—');
   await expect(cards).not.toContainText('0,00');
@@ -60,7 +62,7 @@ test('G1 · un groupe créé dont la liste échoue n’est pas annoncé comme re
   await page.route('https://worker.invalid/groups', async route => {
     created++;
     const id = await ownedGroup(localId, 'Groupe nouveau');
-    await page.route(firestore, blocked => blocked.abort());
+    await page.context().setOffline(true);
     await route.fulfill({ status: 201, json: { groupId: id, id } });
   });
   await page.goto('/groups?action=create');
@@ -69,7 +71,7 @@ test('G1 · un groupe créé dont la liste échoue n’est pas annoncé comme re
   await dialog.locator('button[type=submit]').click();
   await expect(page.getByText('Liste des groupes indisponible.').first()).toBeVisible({ timeout: 20_000 });
   await expect(dialog).toBeHidden();
-  await page.unroute(firestore);
+  await page.context().setOffline(false);
   await expect(async () => {
     const retry = page.getByRole('button', { name: 'Réessayer' }).first();
     if (await retry.isVisible()) await retry.click();

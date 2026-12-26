@@ -194,7 +194,9 @@
           <div id="group-panel"
                role="tabpanel"
                [attr.aria-labelledby]="'group-tab-' + tab()"
-               class="min-w-0 pt-5 lg:mt-5 lg:border-t lg:border-pop-border">
+               class="min-w-0 pt-5 lg:border-pop-border"
+               [class.lg:mt-5]="!groupSearch()"
+               [class.lg:border-t]="!groupSearch()">
             @if (tab() === 'overview') {
               <div class="space-y-5">
               @if (group.status === 'archived') { <div><app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert></div> }

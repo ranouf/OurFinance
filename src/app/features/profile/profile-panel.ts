@@ -20,8 +20,7 @@ import { accountText } from '../account/account-text';
       @if (loading()) { <app-ui-alert variant="info">{{ t('loadingProfile') }}</app-ui-alert> }
       @else {
         <div class="grid grid-cols-1 gap-5 lg:items-start">
-          @if (mode !== 'security' && loadFailed()) { <div><app-ui-button variant="outline" type="button" (click)="retryLoad()">{{ t('retry') }}</app-ui-button></div> }
-          @else if (mode !== 'security') {
+          @if (mode !== 'security' && !loadFailed()) {
           <form class="space-y-5 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7" (ngSubmit)="save()">
             <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h2>
             @if (mode === 'profile') {
@@ -59,6 +58,7 @@ import { accountText } from '../account/account-text';
         </div>
       }
       @if (message(); as key) { <div class="mt-4"><app-ui-alert [variant]="key === 'profileSaved' || key === 'googleLinkDone' ? 'success' : 'error'">{{ t(key) }}</app-ui-alert></div> }
+      @if (mode !== 'security' && loadFailed()) { <div class="mt-3"><app-ui-button variant="outline" type="button" (click)="retryLoad()">{{ t('retry') }}</app-ui-button></div> }
     </section>
   `,
 })
