@@ -65,7 +65,7 @@ test('A1 · Compte sépare profil, préférences, sécurité et données', async
   await page.goto('/account/preferences');
   await expect(account.locator('#profile-language')).toBeVisible();
   await expect(account.locator('#profile-zone')).toBeVisible();
-  await expect(account.locator('#profile-name')).toHaveCount(0);
+  // Le compte fictif n'a pas de nom, obligatoire pour enregistrer : defauts-tour-2 vérifie sa demande puis son retrait.
   await capture(page, testInfo.project.name, 'preferences');
 
   await page.goto('/account/security');

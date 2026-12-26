@@ -167,7 +167,11 @@ export class ExpenseService {
       throw error;
     }
     if (response.ok) return;
-    if ((response.status === 409 || response.status >= 500) && await this.mutationApplied(user, groupId, expenseId, method, body)) return;
+    if ((response.status === 409 || response.status >= 500) && await this.mutationApplied(user, groupId, expenseId, method, body)) {
+      // La dépense est supprimée ; une seconde demande, sans autre effet, termine le nettoyage de ses reçus.
+      if (method === 'DELETE' && response.status >= 500) await this.transport(url, { method, headers, body: JSON.stringify(body) }).catch(() => undefined);
+      return;
+    }
     throw new Error(response.status === 503 ? 'Modification des dépenses désactivée sur cet environnement' : `Modification refusée (HTTP ${response.status})`);
   }
 

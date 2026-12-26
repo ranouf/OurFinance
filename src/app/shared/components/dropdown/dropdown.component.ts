@@ -202,6 +202,8 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
   onSearch(event: Event): void { this.searchTerm.set((event.target as HTMLInputElement).value); this.activeIndex.set(0); }
   onSearchKeydown(event: KeyboardEvent): void {
     event.stopPropagation();
+    // Entrée et les flèches servent d'abord à valider une saisie japonaise en cours.
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') { event.preventDefault(); this.close(); this.trigger()?.focus(); }
     else if (event.key === 'Enter' && !this.filteredOptions().length) event.preventDefault();
     // Les flèches et Entrée agissent sur la liste ; l'espace reste une lettre de la recherche.

@@ -21,7 +21,7 @@ import { FirebaseExportReader } from './export-collector';
 import { type ImportPreviewV1, type ImportRecordV1, previewMappedCsv } from './import-v1';
 import { ImportNotConfiguredError, ImportService } from './import-service';
 import { type ImportTextKey, importErrorText, importText } from './import-text';
-import { type PreparedImportBatch, pendingNativeImportBatches, prepareImportBatch, prepareNativeImportBatches } from './prepare-batch';
+import { type PreparedImportBatch, pendingNativeImportBatches, prepareImportBatch, prepareNativeImportBatches, sameImportedRecord } from './prepare-batch';
 import { type Reconciliation, reconcileImpacts } from './reconcile';
 import { type NativeSplitwiseCsv, parseNativeSplitwiseCsv, reconcileNativeSplitwiseCsv } from './splitwise-native-csv';
 
@@ -73,6 +73,7 @@ export class ImportPanel {
   private csv = '';
   private existingSourceIds = new Set<string>();
   private undoneSourceIds = new Set<string>();
+  private storedRecords = new Map<string, Record<string, unknown>>();
   private nativePreviewRequest = 0;
 
   ownedGroups(): Group[] { return this.groups.filter(group => group.status === 'active' && group.ownerId === this.user?.uid); }
@@ -81,9 +82,18 @@ export class ImportPanel {
   impactCandidates(): string[] { return this.headers().filter(header => !Object.values(this.mapping).includes(header)); }
   sourceGroups(): string[] { return [...new Set(this.preview()?.records.map(record => record.groupId) ?? [])].sort(); }
   compatibleRecords(): ImportRecordV1[] { return this.preview()?.records.filter(record => record.groupId === this.sourceGroupId && record.currency === this.selectedGroup()?.currency) ?? []; }
-  /** Déjà actives dans le groupe : elles comptent dans le rapprochement, sans être envoyées une seconde fois. */
-  alreadyImported(record: ImportRecordV1): boolean { return this.existingSourceIds.has(record.sourceId) && !this.undoneSourceIds.has(record.sourceId); }
-  pendingRecords(): ImportRecordV1[] { return this.compatibleRecords().filter(record => !this.alreadyImported(record)); }
+  /** Les lignes déjà actives comptent dans le rapprochement sans être envoyées une seconde fois. */
+  pendingRecords(): ImportRecordV1[] { return this.compatibleRecords().filter(record => !this.existingSourceIds.has(record.sourceId)); }
+  /** Même identifiant, contenu différent : l'ignorer afficherait un rapprochement que le groupe n'a pas. */
+  conflictingIds(): string[] {
+    if (!this.membersMapped()) return [];
+    return this.compatibleRecords().filter(record => this.existingSourceIds.has(record.sourceId) &&
+      !sameImportedRecord(record, this.memberMapping, this.storedRecords.get(record.sourceId))).map(record => record.sourceId);
+  }
+  private membersMapped(): boolean {
+    const ids = this.impactHeaders().map(header => this.memberMapping[header]);
+    return ids.length >= 2 && ids.every(id => this.members().some(member => member.userId === id)) && new Set(ids).size === ids.length;
+  }
   foreignCount(): number { return this.preview()?.records.filter(record => record.groupId === this.sourceGroupId && record.currency !== this.selectedGroup()?.currency).length ?? 0; }
   otherGroupCount(): number { return this.preview()?.records.filter(record => record.groupId !== this.sourceGroupId).length ?? 0; }
   amount(value: number): string { return formatMinorExact(BigInt(value), this.selectedGroup()?.currency ?? 'CAD', locale()); }
@@ -120,7 +130,7 @@ export class ImportPanel {
   }
 
   async loadGroup(): Promise<void> {
-    this.clearPreview(); this.members.set([]); this.memberNames.set({}); this.batches.set([]); this.existingSourceIds.clear(); this.undoneSourceIds.clear(); this.message.set('');
+    this.clearPreview(); this.members.set([]); this.memberNames.set({}); this.batches.set([]); this.existingSourceIds.clear(); this.undoneSourceIds.clear(); this.storedRecords.clear(); this.message.set('');
     const groupId = this.groupId;
     if (!this.selectedGroup() || !this.firebaseApp || !this.user || !this.workerUrl) return;
     this.busy.set(true);
@@ -141,6 +151,7 @@ export class ImportPanel {
   private async loadImportedRecords(groupId: string): Promise<void> {
     const imported = await new FirebaseExportReader(this.firebaseApp!).list(`groups/${groupId}/importedRecords`);
     if (this.groupId !== groupId) return;
+    this.storedRecords = new Map(imported.map(record => [String(record.data['sourceId']), record.data]));
     this.existingSourceIds = new Set(imported.map(record => String(record.data['sourceId'])));
     this.undoneSourceIds = new Set(imported.filter(record => record.data['status'] === 'undone').map(record => String(record.data['sourceId'])));
   }
@@ -181,11 +192,10 @@ export class ImportPanel {
 
   canImport(): boolean {
     if (this.nativeSource()) return !this.busy() && !!this.user?.emailVerified && this.selectedGroup()?.ownerId === this.user?.uid && this.nativeBatches().length > 0;
-    const ids = this.impactHeaders().map(header => this.memberMapping[header]);
     return !this.busy() && !!this.user?.emailVerified && this.selectedGroup()?.ownerId === this.user?.uid &&
       !!this.preview() && !this.preview()!.errors.length && !this.preview()!.duplicateIds.length &&
       this.pendingRecords().length > 0 && (!this.foreignCount() || this.excludeForeign) && !!this.reconciliation()?.matched &&
-      ids.length >= 2 && ids.every(id => this.members().some(member => member.userId === id)) && new Set(ids).size === ids.length;
+      this.membersMapped() && !this.conflictingIds().length;
   }
 
   async save(): Promise<void> {
@@ -216,7 +226,6 @@ export class ImportPanel {
         const batch = prepareImportBatch(preview, this.sourceGroupId, group.id, group.currency, mapping, crypto.randomUUID());
         await service.create(this.user, batch);
         created = true;
-        for (const record of preview.records) this.existingSourceIds.add(record.sourceId);
       }
       await this.refreshAfterImport();
     } catch (error) { if (created) this.changed.emit(); this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); await Promise.all([this.loadImportedRecords(group.id), this.refreshBatches()]).catch(() => {}); }

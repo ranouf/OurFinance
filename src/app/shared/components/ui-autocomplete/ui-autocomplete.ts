@@ -50,6 +50,8 @@ export class UiAutocomplete {
     this.queryChange.emit(this.query.trim());
   }
 
+  clear(): void { this.query = ''; this.open.set(false); }
+
   submit(event: Event): void {
     event.preventDefault();
     this.open.set(false);

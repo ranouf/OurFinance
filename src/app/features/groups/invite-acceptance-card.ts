@@ -28,7 +28,7 @@ type InviteErrorKey = 'inviteFailed' | 'alreadyMember' | 'memberRevoked' | 'wron
         <app-ui-alert variant="error" class="mt-4 block">{{ text()[errorKey()] }}</app-ui-alert>
       }
       <div class="mt-5 grid gap-3">
-        @if (preview()) { <app-ui-button variant="primary" [block]="true" type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button> }
+        @if (preview()) { <app-ui-button variant="primary" [block]="true" type="button" [disabled]="busy() || accepting() || done()" (click)="accept()">{{ text().join }}</app-ui-button> }
         @else if (!busy() && !unusable()) { <app-ui-button variant="outline" [block]="true" type="button" (click)="load()">{{ text().retry }}</app-ui-button> }
         <app-ui-button variant="secondary" [block]="true" type="button" [disabled]="accepting()" (click)="changeAccount.emit()">{{ text().changeAccount }}</app-ui-button>
         <app-ui-button variant="soft" [block]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button>
@@ -53,6 +53,8 @@ export class InviteAcceptanceCard implements OnChanges {
   readonly accepting = signal(false);
   private requestVersion = 0;
   private readonly messageKey = signal<'inviteFailed' | 'joining' | 'done' | null>(null);
+  /** L'invitation est consommée : un second appui échouerait malgré l'adhésion. */
+  readonly done = computed(() => this.messageKey() === 'done');
   readonly message = computed(() => this.messageKey() ? this.text()[this.messageKey()!] : '');
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -74,7 +76,7 @@ export class InviteAcceptanceCard implements OnChanges {
     finally { if (version === this.requestVersion) this.busy.set(false); }
   }
   async accept(): Promise<void> {
-    if (this.busy() || this.accepting() || !this.preview()) return;
+    if (this.busy() || this.accepting() || this.done() || !this.preview()) return;
     const version = ++this.requestVersion;
     const token = this.token;
     const user = this.user;

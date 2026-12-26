@@ -8,7 +8,8 @@ const firestoreHost = () => process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:80
 const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
 
 async function document(path, values) {
-  const encode = value => typeof value === 'number' ? { integerValue: String(value) } : { stringValue: value };
+  const encode = value => typeof value === 'number' ? { integerValue: String(value) }
+    : typeof value === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([name, item]) => [name, encode(item)])) } } : { stringValue: value };
   const fields = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, encode(value)]));
   const response = await fetch(`http://${firestoreHost()}/v1/projects/${projectId}/databases/(default)/documents/${path}`,
     { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
@@ -68,7 +69,15 @@ test('D3 · le payeur se corrige aussi sur téléphone', async ({ page }) => {
   await form.getByText('Modifier le paiement').click();
   await expect(form.locator('#expense-payer')).toBeVisible();
   await form.locator('[name=multiplePayers]').check();
-  await expect(form.getByRole('textbox', { name: /Paiement de/ }).first()).toBeVisible();
+  const paid = form.getByRole('textbox', { name: /Paiement de/ }).first();
+  await paid.fill('9,00');
+  await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect(form.locator('#payment-error')).toBeVisible();
+  // Corriger le montant ne doit pas replier la section sous le curseur.
+  await paid.fill('10,01');
+  await expect(form.locator('#payment-error')).toHaveCount(0);
+  await expect(paid).toBeVisible();
+  await expect(paid).toBeFocused();
 });
 
 test('D3 · un reçu refusé ne fait pas croire que la dépense est perdue', async ({ page }) => {
@@ -177,7 +186,8 @@ test('H1 · la recherche trouve un participant d’un autre groupe et suit le gr
   await expect(results.getByRole('button', { name: /Repas de recette/ })).toBeVisible();
   await selectHeaderGroup(page, 'voyage');
   await expect(page.locator('#header-group')).toContainText('Voyage recette');
-  await search.focus();
+  await expect(search).toHaveValue('');
+  await search.fill('Repas');
   await expect(results.locator('details').first()).toContainText('Dépenses (0)');
 });
 
@@ -214,7 +224,7 @@ test('M1 · un import interrompu reprend seulement les lignes manquantes', async
     const { batchId, records } = route.request().postDataJSON();
     if (sent.length && refuse) return route.fulfill({ status: 503, json: { error: 'provider_quota_exceeded' } });
     sent.push(records.map(record => record.sourceId));
-    for (const record of records) await document(`groups/${groupId}/importedRecords/${record.sourceId}`, { sourceId: record.sourceId, status: 'active' });
+    for (const record of records) await document(`groups/${groupId}/importedRecords/${record.sourceId}`, { ...record, status: 'active' });
     return route.fulfill({ status: 201, json: { batchId, recordCount: records.length } });
   });
   await signIn(page, address);
@@ -244,4 +254,14 @@ test('M1 · un import interrompu reprend seulement les lignes manquantes', async
   await expect(panel.locator('#importFeedback')).not.toContainText('Import interrompu');
   expect(sent.map(batch => batch.length)).toEqual([10, 1]);
   expect(new Set(sent.flat()).size).toBe(11);
+  // Une ligne corrigée depuis son import n'est pas ignorée en silence.
+  const corrected = csv.replace('Repas 0,100', 'Repas 0,900').replace(',,,,,,,', 'ligne-11,Vacances 2026,2026-11-17,Repas 11,100,CAD,0.50,-0.50');
+  await panel.locator('input[type=file]').setInputFiles({ name: 'fixture.csv', mimeType: 'text/csv', buffer: Buffer.from(corrected) });
+  for (const [index, balance] of [[0, '6,00'], [1, '-6,00']]) {
+    if (!await panel.getByRole('checkbox').nth(index).isChecked()) await panel.getByRole('checkbox').nth(index).check();
+    await panel.getByPlaceholder('0.00').nth(index).fill(balance);
+  }
+  await panel.getByRole('button', { name: /Préparer/ }).click();
+  await expect(panel.getByText(/Déjà importées avec un contenu différent.*ligne-0/)).toBeVisible();
+  await expect(save).toBeDisabled();
 });

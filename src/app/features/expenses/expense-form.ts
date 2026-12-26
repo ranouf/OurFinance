@@ -81,6 +81,8 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   readonly loadingGroup = signal(false);
   readonly message = signal('');
   readonly paymentError = signal(false);
+  /** Section « Modifier le paiement » : une erreur l'ouvre, et la corriger ne la referme pas. */
+  readonly payerOpen = signal(false);
   readonly amountError = signal('');
   readonly descriptionError = signal(false);
   readonly dateError = signal(false);
@@ -138,6 +140,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     if (changes['categoryRevision'] && !changes['categoryRevision'].firstChange && this.selectedGroupId) void this.loadCategories().catch(() => this.message.set('categoriesUnavailable'));
     if (changes['user'] && !changes['user'].firstChange && changes['user'].previousValue?.uid !== this.user?.uid) reloadGroup = true;
     if (changes['editing']) {
+      this.payerOpen.set(false);
       if (this.editing) { this.selectedGroupId = this.editing.groupId; reloadGroup = true; }
       else if (!changes['editing'].firstChange) reloadGroup = true;
     }
@@ -395,7 +398,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       }
       const invalidPayment = this.draft.multiplePayers ? this.invalidPaymentIndex() : -1;
       if (this.draft.multiplePayers && (message === 'Choisissez des payeurs actifs' || message === 'La somme des paiements doit égaler le montant' || invalidPayment >= 0)) {
-        this.paymentError.set(true);
+        this.paymentError.set(true); this.payerOpen.set(true);
         queueMicrotask(() => (this.paymentInputs?.get(Math.max(invalidPayment, 0)) ?? this.payerCheckboxes?.first)?.nativeElement.focus());
       }
     }

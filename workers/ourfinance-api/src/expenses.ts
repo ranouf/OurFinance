@@ -196,7 +196,7 @@ export async function mutateExpense(value: unknown, uid: string, groupId: string
     if (fields['deleted']?.booleanValue === true && method !== 'DELETE') throw new ExpenseError(409, 'expense_deleted');
     const revision = Number(fields['revision']?.integerValue ?? 0);
     if (revision !== expectedRevision && fields['deleted']?.booleanValue !== true) throw new ExpenseError(409, 'revision_conflict');
-    // Un membre retiré garde sa part historique, mais ne peut pas être ajouté à une autre dépense.
+    // Un membre retiré reste modifiable sur les dépenses où il figure déjà, mais ne peut pas être ajouté à une autre.
     if (inactive.some(id => !storedUserIds(fields).has(id))) throw new ExpenseError(403, 'member_inactive');
     const nextRevision = revision + 1;
     const now = new Date().toISOString();

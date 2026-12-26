@@ -55,7 +55,9 @@
                                                                                                                                         role="alert">{{ text('dateInvalid') }}</span> }</label> }
               @if (editing && members().length) {
                 <details class="mb-3"
-                         [open]="paymentError()"><summary class="flex min-h-11 cursor-pointer items-center text-sm font-bold text-pop-primary-dark">{{ text('editPayment') }}</summary>
+                         #payerDetails
+                         [open]="payerOpen()"
+                         (toggle)="payerOpen.set(payerDetails.open)"><summary class="flex min-h-11 cursor-pointer items-center text-sm font-bold text-pop-primary-dark">{{ text('editPayment') }}</summary>
                   <div class="space-y-3"><ng-container *ngTemplateOutlet="payerControls"></ng-container></div>
                 </details>
               }
@@ -209,8 +211,10 @@
             </label>
           </div>
           @if (members().length) {
-            <details [open]="!editing || paymentError()"><summary class="cursor-pointer text-sm font-bold text-pop-primary-dark"
-                                                                  [class.hidden]="!editing">{{ text('editPayment') }}</summary>
+            <details #payerDetails
+                     [open]="!editing || payerOpen()"
+                     (toggle)="payerOpen.set(payerDetails.open)"><summary class="cursor-pointer text-sm font-bold text-pop-primary-dark"
+                                                                          [class.hidden]="!editing">{{ text('editPayment') }}</summary>
               <ng-container *ngTemplateOutlet="payerControls"></ng-container>
             </details>
             @if (!editing && splitDraftFeedback(draft); as feedback) { <div class="space-y-1 text-sm"

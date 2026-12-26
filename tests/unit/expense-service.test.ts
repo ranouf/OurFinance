@@ -252,7 +252,9 @@ test('une modification ou une suppression enregistrée malgré la réponse perdu
   }
   f.repository.expenseById = async () => preference({ ...stored, deleted: true });
   f.reply(Response.json({ error: 'receipt_cleanup' }, { status: 503 }));
+  const sentBefore = f.requests.length;
   await f.service.mutate(user, 'group-a', 'repas', 'DELETE', { expectedRevision: 3 });
+  strictEqual(f.requests.length, sentBefore + 2);
   f.repository.expenseById = async () => { throw new Error('offline'); };
   f.lose(1);
   await rejects(f.service.mutate(user, 'group-a', 'repas', 'DELETE', { expectedRevision: 3 }), TypeError);

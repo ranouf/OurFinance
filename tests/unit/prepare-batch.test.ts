@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { deepStrictEqual, strictEqual, throws } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { previewMappedCsv } from '../../src/app/features/import-export/import-v1';
-import { prepareImportBatch } from '../../src/app/features/import-export/prepare-batch';
+import { prepareImportBatch, sameImportedRecord } from '../../src/app/features/import-export/prepare-batch';
 
 const mapping = { sourceId: 'Source ID', groupId: 'Group ID', date: 'Date', description: 'Description', amountMinor: 'Amount Minor', currency: 'Currency' };
 const impacts = { alex: 'Alex Exemple', camille: 'Camille Exemple', sam: 'Sam Exemple' };
@@ -49,4 +49,14 @@ test('reports source currencies that do not match the target group without conve
 test('un nom de groupe source lisible, avec espaces et accents, reste importable', () => {
   const named = { ...preview, records: preview.records.map(record => ({ ...record, groupId: 'Été 2026 à Gaspé' })) };
   strictEqual(prepareImportBatch(named, 'Été 2026 à Gaspé', 'target_group', 'CAD', memberMapping, batchId).body.records.length, preview.records.length);
+});
+
+test('une ligne déjà importée n’est reconnue que si son contenu et ses impacts sont identiques', () => {
+  const [record] = preview.records;
+  const [stored] = prepareImportBatch(preview, 'groupe-test', 'target_group', 'CAD', memberMapping, batchId).body.records;
+  strictEqual(sameImportedRecord(record, memberMapping, { ...stored }), true);
+  strictEqual(sameImportedRecord(record, memberMapping, undefined), false);
+  strictEqual(sameImportedRecord({ ...record, amountMinor: record.amountMinor + 1 }, memberMapping, { ...stored }), false);
+  strictEqual(sameImportedRecord({ ...record, date: '2020-01-01' }, memberMapping, { ...stored }), false);
+  strictEqual(sameImportedRecord(record, { ...memberMapping, alex: 'someone_else' }, { ...stored }), false);
 });

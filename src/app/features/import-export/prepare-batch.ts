@@ -1,4 +1,4 @@
-import type { ImportPreviewV1 } from './import-v1';
+import type { ImportPreviewV1, ImportRecordV1 } from './import-v1';
 import { type NativeSplitwiseCsv, reconcileNativeSplitwiseCsv } from './splitwise-native-csv';
 
 interface ImportRecordBase {
@@ -41,6 +41,16 @@ export function pendingNativeImportBatches(batches: readonly PreparedImportBatch
     return false;
   }) } })).filter(batch => batch.body.records.length > 0);
   return { pending, alreadyImported, alreadyUndone };
+}
+
+/** Une ligne déjà enregistrée n'est ignorée que si elle est identique, impacts compris. */
+export function sameImportedRecord(record: ImportRecordV1, memberMapping: Readonly<Record<string, string>>, stored: Readonly<Record<string, unknown>> | undefined): boolean {
+  const saved = stored?.['netImpactsMinor'];
+  if (!stored || !saved || typeof saved !== 'object') return false;
+  const impacts = Object.entries(record.netImpactsMinor ?? {});
+  return stored['date'] === record.date && stored['description'] === record.description && stored['currency'] === record.currency &&
+    Number(stored['amountMinor']) === record.amountMinor && Object.keys(saved).length === impacts.length &&
+    impacts.every(([source, amount]) => Number((saved as Record<string, unknown>)[memberMapping[source]] ?? NaN) === amount);
 }
 
 const documentId = /^[A-Za-z0-9_-]{1,128}$/;

@@ -137,6 +137,7 @@
             <p class="rounded-xl bg-pop-mint-soft p-3"><strong>{{ foreignCount() }}</strong> {{ text('foreign') }}</p>
           </div>
           @if (compatibleRecords().length > pendingRecords().length) { <p class="mt-3 text-sm font-bold">{{ text('alreadyImported') }} : {{ compatibleRecords().length - pendingRecords().length }}</p> }
+          @if (conflictingIds(); as conflicts) { @if (conflicts.length) { <div class="mt-3"><app-ui-alert variant="error">{{ text('importConflict') }} : {{ conflicts.join(', ') }}</app-ui-alert></div> } }
           @if (otherGroupCount()) { <p class="mt-3 text-sm text-pop-muted">{{ otherGroupCount() }} {{ text('otherGroups') }}</p> }
           @if (foreignCount()) {
             <label class="mt-4 flex min-h-11 items-start gap-3 rounded-xl bg-pop-peach p-3 text-sm"><input appUiCheckbox
