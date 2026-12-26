@@ -1,5 +1,5 @@
 <section role="dialog"
          aria-modal="true"
-         class="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] top-0 z-50 flex flex-col overflow-hidden rounded-t-[2rem] bg-white text-pop-text shadow-pop-sheet xl:hidden"
+         class="fixed inset-x-0 bottom-[var(--pop-bottom-bar,4.125rem)] top-0 z-50 flex flex-col overflow-hidden rounded-t-[2rem] border-b border-pop-border bg-white text-pop-text shadow-pop-sheet xl:hidden"
          [attr.aria-label]="label"><div class="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-pop-lavender"
                                         aria-hidden="true"></div><ng-content /></section>

@@ -14,6 +14,13 @@ on:
         description: URL of the active TEST reservation in issue 30
         required: true
         type: string
+  # Appelé par « Deploy TEST Hosting after validation » : le site TEST ne part jamais sans son API.
+  workflow_call:
+    inputs:
+      sha:
+        description: Validated main commit SHA to deploy on TEST
+        required: true
+        type: string
 permissions:
   contents: read
   issues: read
@@ -63,7 +70,18 @@ jobs:
           EOF
           npx --yes wrangler@4.164.0 deploy --dry-run --config workers/ourfinance-api/wrangler.ci.toml
   worker_test:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'ranouf' && github.triggering_actor == 'ranouf'
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        (github.event_name == 'workflow_dispatch' &&
+          github.actor == 'ranouf' &&
+          github.triggering_actor == 'ranouf') ||
+        (github.event_name == 'workflow_run' &&
+          github.repository == 'ranouf/OurFinance' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_sha == inputs.sha)
+      )
     runs-on: ubuntu-latest
     environment: test
     concurrency:
@@ -73,7 +91,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check validated commit is current main
+        if: github.event_name == 'workflow_run'
+        env:
+          TARGET_SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api repos/ranouf/OurFinance/git/ref/heads/main --jq '.object.sha')" = "$TARGET_SHA"
       - name: Check exact SHA and reservation
+        if: github.event_name == 'workflow_dispatch'
         env:
           TARGET_SHA: ${{ inputs.sha }}
           RESERVATION: ${{ inputs.coordination_comment }}

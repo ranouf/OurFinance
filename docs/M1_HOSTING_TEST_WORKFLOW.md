@@ -8,6 +8,8 @@ Le workflow a déjà servi pour des previews et le site TEST principal, mais la 
 
 Pour toute exécution future, fournir le SHA complet, le lien d'une réservation TEST récente dans #30, le lien d'un commentaire d'accord visuel pour **ce même SHA et canal** (`preview` ou `live`) dans #30 ou #122, et le canal. Le workflow ne démarre que depuis `main` avec le compte propriétaire, vérifie la CI du SHA exact, extrait ce commit, réserve la concurrence TEST commune aux autres déploiements et refuse `live` si le SHA n'est pas dans l'historique de `main`. La preview reste isolée et expire après un jour. Après `live`, les en-têtes de `/`, `/dashboard` et `/join` sont contrôlés sur `ourfinance-test.web.app` et `ourfinance-test.firebaseapp.com` ; inspecter aussi les écrans réels, l'authentification et la provenance de la version dans #30. Le commentaire d'accord est une trace de décision, pas une preuve technique de correspondance visuelle. Aucune exécution de ce workflow n'est demandée par cette documentation.
 
+La publication automatique après validation de `main` (`test-hosting-auto-deploy.yml`) publie d'abord le Worker TEST au même SHA, puis Hosting. Voir [M6_WORKER_TEST_DEPLOY.md](M6_WORKER_TEST_DEPLOY.md).
+
 ## Version affichée et mises à jour de l’app installée
 
 `npm run build` passe par `scripts/build-app.mjs`. Le script grave la version du commit dans le JavaScript (`AAAA.MM.JJ-HHMM+sha`, heure de Toronto) et écrit la même valeur dans `version.json`, que le service worker ne met pas en cache. L’app compare les deux quand on appuie trois fois sur le numéro : elle active la version déployée ou, si le service worker n’y parvient pas, le retire avec son seul cache `ngsw:`, puis se recharge.

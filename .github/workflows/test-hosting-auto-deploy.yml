@@ -9,7 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  # L'API d'abord : un site publié sans elle attend des réponses qu'elle ne sait pas donner.
+  worker_test:
+    if: >-
+      github.repository == 'ranouf/OurFinance' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+    uses: ./.github/workflows/test-worker-deploy.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit
+
   hosting_test:
+    needs: worker_test
     if: >-
       github.repository == 'ranouf/OurFinance' &&
       github.event.workflow_run.event == 'push' &&

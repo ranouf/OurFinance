@@ -1,4 +1,13 @@
-# Déploiement manuel du Worker TEST
+# Déploiement du Worker TEST
+
+## Publication automatique avec le site
+
+Après chaque « PR validation » réussie sur `main`, `Deploy TEST Hosting after validation` publie d'abord le Worker `ourfinance-api-dev` au même SHA, par le job `worker_test` du workflow décrit ci-dessous, puis le site. Si le Worker échoue, le site n'est pas publié : les deux restent sur la version précédente. Cette voie ne demande pas de réservation dans l'issue #30. Elle n'accepte que le commit courant de `main`, et ne touche ni la production, ni les règles et index Firestore, qui restent manuels.
+
+Raison : jusqu'au 26 décembre 2026, seul le site suivait `main`. Le Worker TEST est resté au SHA `387518df` du 4 décembre, alors que l'app attendait depuis la PR #351 un code court à la création d'une invitation. Toutes les invitations échouaient avec « Impossible de créer cette invitation ».
+
+## Publication manuelle
+
 
 Le workflow `Deploy test Worker manually` publie **uniquement** `ourfinance-api-dev` sur le domaine `workers.dev`. Il ne déploie ni Hosting, ni Firestore, ni la production.
 
