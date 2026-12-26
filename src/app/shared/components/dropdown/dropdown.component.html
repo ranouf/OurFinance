@@ -48,9 +48,7 @@
          [style.max-height.px]="panel().maxHeight">
       @if (searchable) { <input type="search"
                                 class="mb-1 min-h-11 w-full rounded-pop-control border border-pop-border px-3 text-sm focus-visible:outline-2 focus-visible:outline-pop-primary"
-                                role="combobox"
                                 aria-autocomplete="list"
-                                aria-expanded="true"
                                 [attr.aria-controls]="controlId + '-listbox'"
                                 [attr.aria-activedescendant]="filteredOptions().length ? controlId + '-option-' + activeIndex() : null"
                                 [attr.aria-label]="searchLabel"

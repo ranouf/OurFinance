@@ -539,7 +539,7 @@ test('D3 · un commentaire en échec garde le texte et reprend avec la même cl�
   await draft.fill('Merci pour ce dîner fictif.');
   await comments.getByRole('button', { name: 'Publier le commentaire' }).click();
   await expect(draft).toHaveValue('Merci pour ce dîner fictif.');
-  await expect(comments.getByText(/Commentaires désactivés|Publication impossible/)).toBeVisible();
+  await expect(comments.getByText('Le service est momentanément indisponible. Réessayez dans un instant.')).toBeVisible();
   await comments.getByRole('button', { name: 'Publier le commentaire' }).click();
   await expect(draft).toHaveValue('');
   expect(attempts).toHaveLength(2);
