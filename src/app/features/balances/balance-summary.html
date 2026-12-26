@@ -4,15 +4,15 @@
   @if (selectedGroupId) {
     <div class="grid grid-cols-3 gap-2 sm:gap-3">
       <app-ui-metric-card [label]="t('myBalance')"
-                          [value]="amountOf(myBalance())"
+                          [value]="cardAmount(myBalance())"
                           icon="coins"
                           variant="surface" />
       <app-ui-metric-card [label]="t('receivable')"
-                          [value]="amountOf(receivable())"
+                          [value]="cardAmount(receivable())"
                           icon="coins"
                           variant="mint" />
       <app-ui-metric-card [label]="t('payable')"
-                          [value]="amountOf(payable())"
+                          [value]="cardAmount(payable())"
                           icon="coins"
                           variant="peach" />
     </div>

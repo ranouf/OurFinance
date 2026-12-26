@@ -8,6 +8,7 @@
                         [bannerTitle]="t('myGroups')"
                         [bannerIntro]="ux().heroHelp">
   <div class="space-y-5 pb-20 lg:pb-0">
+  @if (app.balanceError()) { <app-ui-alert variant="error">{{ t('balancesUnavailable') }}</app-ui-alert> }
   @if (detailGroup(); as summaryGroup) {
     @if (summaryGroup.id === app.selectedGroupId()) {
       <div class="hidden grid-cols-3 gap-3 xl:grid">
@@ -181,7 +182,8 @@
               </div>
             }
           </div>
-          <div class="mt-5 lg:hidden">
+          <div class="mt-5"
+               [class.lg:hidden]="!groupSearch()">
             <app-ui-tabs [tabs]="mobileTabs()"
                          [active]="tab()"
                          [ariaLabel]="ux().sections"

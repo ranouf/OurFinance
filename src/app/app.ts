@@ -202,14 +202,17 @@ export class App implements OnInit, OnDestroy {
   readonly recentExpenses = signal<ExpenseHistoryEntry[]>([]);
   readonly recentExpensesBusy = signal(false);
   readonly recentExpensesError = signal(false);
-  readonly selectedBalance = computed(() => this.selectedGroup() ? formatMinorExact(this.selectedBalanceMinor(), this.selectedGroup()!.currency, locale()) : '');
-  readonly groupSpent = computed(() => this.selectedGroup() ? formatMinorExact(this.groupSpentMinor(), this.selectedGroup()!.currency, locale()) : '');
-  readonly receivableAmount = computed(() => this.selectedGroup() ? formatMinorExact(this.selectedBalanceMinor() > 0n ? this.selectedBalanceMinor() : 0n, this.selectedGroup()!.currency, locale()) : '');
-  readonly payableAmount = computed(() => this.selectedGroup() ? formatMinorExact(this.selectedBalanceMinor() < 0n ? -this.selectedBalanceMinor() : 0n, this.selectedGroup()!.currency, locale()) : '');
-  readonly monthlySpent = computed(() => this.selectedGroup() ? formatMinorExact(this.monthlySpentMinor(), this.selectedGroup()!.currency, locale()) : '');
-  readonly monthlyPaid = computed(() => this.selectedGroup() ? formatMinorExact(this.monthlyPaidMinor(), this.selectedGroup()!.currency, locale()) : '');
-  readonly monthlyOwed = computed(() => this.selectedGroup() ? formatMinorExact(this.monthlyOwedMinor(), this.selectedGroup()!.currency, locale()) : '');
-  readonly settlementTotal = computed(() => this.selectedGroup() ? formatMinorExact(this.settlementTotalMinor(), this.selectedGroup()!.currency, locale()) : '');
+  /** Groupe dont les montants sont affichés : ceux d'un autre groupe ne doivent pas prendre sa devise. */
+  private readonly metricsGroupId = signal('');
+  private metric(format: () => string): string { return !this.selectedGroup() ? '' : this.metricsGroupId() === this.selectedGroupId() ? format() : '…'; }
+  readonly selectedBalance = computed(() => this.metric(() => formatMinorExact(this.selectedBalanceMinor(), this.selectedGroup()!.currency, locale())));
+  readonly groupSpent = computed(() => this.metric(() => formatMinorExact(this.groupSpentMinor(), this.selectedGroup()!.currency, locale())));
+  readonly receivableAmount = computed(() => this.metric(() => formatMinorExact(this.selectedBalanceMinor() > 0n ? this.selectedBalanceMinor() : 0n, this.selectedGroup()!.currency, locale())));
+  readonly payableAmount = computed(() => this.metric(() => formatMinorExact(this.selectedBalanceMinor() < 0n ? -this.selectedBalanceMinor() : 0n, this.selectedGroup()!.currency, locale())));
+  readonly monthlySpent = computed(() => this.metric(() => formatMinorExact(this.monthlySpentMinor(), this.selectedGroup()!.currency, locale())));
+  readonly monthlyPaid = computed(() => this.metric(() => formatMinorExact(this.monthlyPaidMinor(), this.selectedGroup()!.currency, locale())));
+  readonly monthlyOwed = computed(() => this.metric(() => formatMinorExact(this.monthlyOwedMinor(), this.selectedGroup()!.currency, locale())));
+  readonly settlementTotal = computed(() => this.metric(() => formatMinorExact(this.settlementTotalMinor(), this.selectedGroup()!.currency, locale())));
   formatDashboardMinor(value: bigint): string { return this.selectedGroup() ? formatMinorExact(value, this.selectedGroup()!.currency, locale()) : ''; }
   dashboardCategoryLabel(item: { id: string; label?: string }): string { return categoryLabel(item.id, language(), item.label); }
   readonly dashboardDonut = computed(() => {
@@ -232,6 +235,8 @@ export class App implements OnInit, OnDestroy {
   private balanceRequestId = 0;
   private recentExpenseRequestId = 0;
   private groupLoadVersion = 0;
+  /** Groupe créé mais pas encore lu : il est choisi dès que la liste revient. */
+  private createdGroupId = '';
   private activeUserId: string | null = null;
   readonly expenseRevision = signal(0);
   readonly profileTimeZone = signal(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
@@ -350,6 +355,8 @@ export class App implements OnInit, OnDestroy {
       const requestedGroupId = typeof window !== 'undefined' && window.location.pathname === '/expenses' ? new URLSearchParams(window.location.search).get('group') : null;
       const storedGroupId = typeof window !== 'undefined' ? window.sessionStorage.getItem(groupSelectionStorageKey(user.uid)) : null;
       this.selectedGroupId.set(accessibleGroupId(selectableGroupIds(groups), requestedGroupId, this.selectedGroupId(), storedGroupId));
+      const created = this.createdGroupId;
+      if (created && groups.some(group => group.id === created)) { this.createdGroupId = ''; this.selectGroup(created); }
     }
     catch { if (requestId === this.groupLoadVersion && this.auth?.user()?.uid === user.uid) { this.groupsError.set(true); this.message.set(t('groupsUnavailable')); } }
     finally { if (requestId === this.groupLoadVersion) this.groupsBusy.set(false); }
@@ -380,6 +387,7 @@ export class App implements OnInit, OnDestroy {
       const today = new Date();
       const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
       const metrics = dashboardMetrics(entries.expenses, entries.settlements, group.id, group.currency, this.auth?.user()?.uid ?? '', month, entries.importedImpacts);
+      this.metricsGroupId.set(group.id);
       this.selectedBalanceMinor.set(metrics.balanceMinor);
       this.dashboardGroupBalances.update(current => ({ ...current, [group.id]: metrics.balanceMinor }));
       this.groupSpentMinor.set(metrics.groupSpentMinor);
@@ -431,9 +439,10 @@ export class App implements OnInit, OnDestroy {
         ...(this.groupDescription.trim() ? { description: this.groupDescription.trim() } : {}),
       });
       this.groupName = ''; this.groupIconId = ''; this.groupColor = ''; this.groupDescription = '';
+      this.createdGroupId = createdGroupId;
       await this.loadGroups();
-      if (!this.groups().some(group => group.id === createdGroupId && group.status === 'active')) { this.groupCreateFailed.set(true); return null; }
-      this.selectGroup(createdGroupId);
+      // Le groupe existe : seule sa lecture a échoué, le recréer ferait un doublon.
+      if (this.createdGroupId && !this.groupsBusy()) this.groupsError.set(true);
       if (new URLSearchParams(this.router.url.split('?')[1] ?? '').get('intent') === 'import') void this.router.navigate(['/account'], { fragment: 'import-expenses' });
       return createdGroupId;
     }
@@ -459,6 +468,8 @@ export class App implements OnInit, OnDestroy {
     this.groupsBusy.set(false);
     this.groupsError.set(false);
     this.selectedGroupId.set('');
+    this.metricsGroupId.set('');
+    this.createdGroupId = '';
     this.selectedBalanceMinor.set(0n);
     this.groupSpentMinor.set(0n);
     this.monthlySpentMinor.set(0n);

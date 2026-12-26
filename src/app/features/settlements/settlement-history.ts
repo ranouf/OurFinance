@@ -34,6 +34,7 @@ export class SettlementHistory implements OnChanges {
   private service?: SettlementService;
   private last?: QueryDocumentSnapshot<DocumentData>;
   private requestId = 0;
+  private shownTargetId = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.firebaseApp && this.workerUrl) this.service = new SettlementService(this.firebaseApp, this.workerUrl);
@@ -61,11 +62,18 @@ export class SettlementHistory implements OnChanges {
       const page = await this.service.history(groupId, this.last);
       if (requestId !== this.requestId) return;
       this.entries.update(entries => [...entries, ...page.entries]);
-      if (this.targetSettlementId && page.entries.some(entry => entry.id === this.targetSettlementId)) {
+      const target = this.targetSettlementId !== this.shownTargetId && this.targetSettlementId;
+      if (target && page.entries.some(entry => entry.id === target)) {
+        this.shownTargetId = target;
         setTimeout(() => document.getElementById(`settlement-${this.targetSettlementId}`)?.scrollIntoView({ block: 'center' }), 0);
       }
       this.last = page.last;
       this.hasMore.set(page.hasMore);
+      if (target && this.shownTargetId !== target) {
+        // Le remboursement visé peut être au-delà de la première page.
+        if (page.hasMore) await this.load();
+        else { this.shownTargetId = target; this.message.set(t('settlementNotFound')); }
+      }
     } catch { if (requestId === this.requestId) this.message.set(t('historyUnavailable')); }
     finally { if (requestId === this.requestId) this.busy.set(false); }
   }

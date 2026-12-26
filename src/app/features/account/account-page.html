@@ -15,7 +15,8 @@
         @switch (section()) {
           @case ('profile') { <app-profile-panel mode="profile"
                                                  [user]="user"
-                                                 [firebaseApp]="app.firebaseApp" /> }
+                                                 [firebaseApp]="app.firebaseApp"
+                                                 (preferencesSaved)="app.onProfileSaved($event.timeZone)" /> }
           @case ('preferences') { <app-profile-panel mode="preferences"
                                                      [user]="user"
                                                      [firebaseApp]="app.firebaseApp"

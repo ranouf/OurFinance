@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
@@ -21,17 +21,16 @@ export class ExpensesPage implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly showEditor = signal(this.route.snapshot.queryParamMap.get('action') === 'add');
-  readonly isDesktop = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
+  private readonly wide = signal(typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
+  /** Une saisie en cours garde son formulaire quand l'écran tourne : en changer l'effacerait. */
+  readonly isDesktop = signal(this.wide());
+  private readonly widthEffect = effect(() => { const wide = this.wide(); if (!this.app.expenseDraftActive()) this.isDesktop.set(wide); });
   readonly detailOpen = signal(false);
   /** Le formulaire se ferme après une modification : la confirmation est donc portée par la page. */
   readonly updatedNotice = signal(false);
-  monthlyShare(): string {
-    const group = this.app.selectedGroup();
-    return group ? this.app.formatDashboardMinor(this.app.monthlyOwedMinor()) : '';
-  }
   private lastAction = this.route.snapshot.queryParamMap.get('action');
   private editorTrigger?: HTMLElement;
-  private readonly onWidthChange = (event: MediaQueryListEvent) => { this.isDesktop.set(event.matches); };
+  private readonly onWidthChange = (event: MediaQueryListEvent) => { this.wide.set(event.matches); };
   constructor() {
     window.matchMedia('(min-width: 1280px)').addEventListener('change', this.onWidthChange);
     if (this.showEditor()) setTimeout(() => this.openEditor(), 0);
@@ -48,6 +47,17 @@ export class ExpensesPage implements OnDestroy {
   }
   async requestCloseEditor(): Promise<void> {
     if (!await this.app.confirmLeaveExpensePage()) return;
+    this.closeEditor();
+  }
+  cancelInline(): void {
+    if (!this.wide()) { void this.requestCloseEditor(); return; }
+    this.app.expenseDraftActive.set(false);
+    this.closeEditor();
+  }
+  onDeleted(expenseId: string): void {
+    this.app.onExpenseSaved();
+    if (this.app.editingExpense()?.entry.id !== expenseId) return;
+    this.app.expenseDraftActive.set(false);
     this.closeEditor();
   }
   onSaved(): void {

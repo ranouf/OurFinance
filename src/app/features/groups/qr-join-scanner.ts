@@ -4,9 +4,9 @@ import { validateInviteLink } from '../../core/firebase/pending-invite';
 import { language } from '../../shared/utils/i18n';
 
 const copy = {
-  fr: { title: 'Scanner un QR d’invitation', starting: 'Ouverture de l’appareil photo…', active: 'Place le QR dans le cadre.', unavailable: 'Appareil photo indisponible. Saisis le code ou le lien d’invitation ci-dessous.', invalid: 'Ce QR ne contient pas un lien d’invitation OurFinance valide.', stop: 'Arrêter la caméra', retry: 'Réessayer le scan' },
-  en: { title: 'Scan an invitation QR code', starting: 'Opening the camera…', active: 'Place the QR code in the frame.', unavailable: 'Camera unavailable. Enter the invitation code or link below.', invalid: 'This QR code does not contain a valid OurFinance invitation link.', stop: 'Stop camera', retry: 'Try scanning again' },
-  ja: { title: '招待QRコードを読み取る', starting: 'カメラを起動しています…', active: 'QRコードを枠内に入れてください。', unavailable: 'カメラを使用できません。下の招待コードまたはリンクを入力してください。', invalid: '有効なOurFinanceの招待リンクではありません。', stop: 'カメラを停止', retry: '再度読み取る' },
+  fr: { title: 'Scanner un QR d’invitation', starting: 'Ouverture de l’appareil photo…', active: 'Place le QR dans le cadre.', unavailable: 'Appareil photo indisponible. Touche « Retour aux choix » pour saisir le code ou le lien.', stopped: 'Appareil photo arrêté.', invalid: 'Ce QR ne contient pas un lien d’invitation OurFinance valide.', stop: 'Arrêter la caméra', retry: 'Réessayer le scan' },
+  en: { title: 'Scan an invitation QR code', starting: 'Opening the camera…', active: 'Place the QR code in the frame.', unavailable: 'Camera unavailable. Use “Back to choices” to enter the code or link.', stopped: 'Camera stopped.', invalid: 'This QR code does not contain a valid OurFinance invitation link.', stop: 'Stop camera', retry: 'Try scanning again' },
+  ja: { title: '招待QRコードを読み取る', starting: 'カメラを起動しています…', active: 'QRコードを枠内に入れてください。', unavailable: 'カメラを使用できません。「選択に戻る」からコードまたはリンクを入力してください。', stopped: 'カメラを停止しました。', invalid: '有効なOurFinanceの招待リンクではありません。', stop: 'カメラを停止', retry: '再度読み取る' },
 };
 
 @Component({
@@ -14,8 +14,8 @@ const copy = {
   template: `
     <section class="rounded-2xl bg-pop-lavender p-4" [attr.aria-label]="text().title">
       <h3 class="font-black">{{ text().title }}</h3>
-      <p class="mt-1 text-sm" role="status">{{ status() === 'starting' ? text().starting : status() === 'active' ? text().active : status() === 'invalid' ? text().invalid : text().unavailable }}</p>
-      <video #preview class="mt-3 aspect-square w-full rounded-xl bg-pop-text object-cover" [class.hidden]="status() === 'unavailable'" autoplay muted playsinline [attr.aria-label]="text().title"></video>
+      <p class="mt-1 text-sm" role="status">{{ status() === 'starting' ? text().starting : status() === 'active' ? text().active : status() === 'invalid' ? text().invalid : status() === 'stopped' ? text().stopped : text().unavailable }}</p>
+      <video #preview class="mt-3 aspect-square w-full rounded-xl bg-pop-text object-cover" [class.hidden]="status() === 'unavailable' || status() === 'stopped'" autoplay muted playsinline [attr.aria-label]="text().title"></video>
       <button class="mt-3 min-h-11 rounded-pop-control bg-white px-4 text-sm font-extrabold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="status() === 'active' || status() === 'starting' ? stop() : start()">{{ status() === 'active' || status() === 'starting' ? text().stop : text().retry }}</button>
     </section>
   `,
@@ -23,7 +23,7 @@ const copy = {
 export class QrJoinScanner implements AfterViewInit, OnDestroy {
   @ViewChild('preview') preview?: ElementRef<HTMLVideoElement>;
   readonly text = () => copy[language()];
-  readonly status = signal<'starting' | 'active' | 'invalid' | 'unavailable'>('starting');
+  readonly status = signal<'starting' | 'active' | 'invalid' | 'stopped' | 'unavailable'>('starting');
   private controls?: IScannerControls;
   private generation = 0;
 
@@ -57,6 +57,6 @@ export class QrJoinScanner implements AfterViewInit, OnDestroy {
     this.controls = undefined;
     const stream = this.preview?.nativeElement.srcObject;
     if (stream instanceof MediaStream) stream.getTracks().forEach(track => track.stop());
-    this.status.set('unavailable');
+    this.status.set('stopped');
   }
 }

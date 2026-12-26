@@ -20,7 +20,8 @@ import { accountText } from '../account/account-text';
       @if (loading()) { <app-ui-alert variant="info">{{ t('loadingProfile') }}</app-ui-alert> }
       @else {
         <div class="grid grid-cols-1 gap-5 lg:items-start">
-          @if (mode !== 'security') {
+          @if (mode !== 'security' && loadFailed()) { <div><app-ui-button variant="outline" type="button" (click)="retryLoad()">{{ t('retry') }}</app-ui-button></div> }
+          @else if (mode !== 'security') {
           <form class="space-y-5 rounded-3xl border border-pop-border bg-white p-5 shadow-pop-card md:p-7" (ngSubmit)="save()">
             <h2 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ mode === 'profile' ? t('myProfile') : accountText('preferences') }}</h2>
             @if (mode === 'profile') {
@@ -70,6 +71,8 @@ export class ProfilePanel implements OnChanges {
   @Output() readonly preferencesSaved = new EventEmitter<ProfilePreferences>();
   zoneOptions: DropdownOption[] = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])].map(zone => ({ value: zone, label: zone }));
   readonly loading = signal(true);
+  /** Sans profil lu, enregistrer remplacerait la langue et le fuseau par les valeurs par défaut. */
+  readonly loadFailed = signal(false);
   readonly t = t;
   readonly busy = signal(false);
   /** Un nom est obligatoire pour enregistrer : sans nom, les préférences le demandent aussi. */
@@ -87,9 +90,10 @@ export class ProfilePanel implements OnChanges {
     this.service = new ProfileService(this.firebaseApp);
     if (this.loadedUid !== this.user.uid) { this.loadedUid = this.user.uid; void this.load(this.user); }
   }
+  retryLoad(): void { if (this.user && this.service) void this.load(this.user); }
   private async load(user: User): Promise<void> {
     const requestId = ++this.requestId;
-    this.loading.set(true); this.message.set(null);
+    this.loading.set(true); this.loadFailed.set(false); this.message.set(null);
     try {
       const value = await this.service!.load(user);
       if (requestId !== this.requestId || this.user?.uid !== user.uid) return;
@@ -98,12 +102,12 @@ export class ProfilePanel implements OnChanges {
         this.zoneOptions = [{ value: value.timeZone, label: value.timeZone }, ...this.zoneOptions];
       }
       this.applyLanguage();
-    } catch { if (requestId === this.requestId) this.message.set('profileUnavailable'); }
+    } catch { if (requestId === this.requestId) { this.loadFailed.set(true); this.message.set('profileUnavailable'); } }
     finally { if (requestId === this.requestId) { this.loading.set(false); this.changeDetector.markForCheck(); } }
   }
   async save(): Promise<void> {
     const user = this.user;
-    if (!user || !this.service || this.busy()) return;
+    if (!user || !this.service || this.busy() || this.loadFailed()) return;
     if (!this.displayName.trim() || this.displayName.trim().length > 80) { this.message.set('profileNameRequired'); return; }
     this.busy.set(true); this.message.set(null);
     try {

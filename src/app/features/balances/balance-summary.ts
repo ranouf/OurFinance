@@ -33,6 +33,9 @@ export class BalanceSummary implements OnChanges {
   readonly text = balancesText;
   readonly incompleteCount = signal(0);
   readonly busy = signal(false);
+  /** Avant lecture ou après un échec, « 0,00 » ferait croire que tout est réglé. */
+  readonly loaded = signal(false);
+  cardAmount(value: bigint): string { return this.loaded() ? this.amountOf(value) : this.busy() ? '…' : '—'; }
   readonly message = signal('');
   selectedGroupId = '';
   private service?: BalanceService;
@@ -71,13 +74,13 @@ export class BalanceSummary implements OnChanges {
   async refresh(): Promise<void> {
     const groupId = this.selectedGroupId;
     const requestId = ++this.requestId;
-    this.totals.set([]); this.incompleteCount.set(0); this.message.set('');
+    this.loaded.set(false); this.totals.set([]); this.incompleteCount.set(0); this.message.set('');
     if (!groupId || !this.service) { this.busy.set(false); return; }
     this.busy.set(true);
     try {
       const result = await this.service.load(groupId);
       if (requestId !== this.requestId) return;
-      this.totals.set(result.totals); this.incompleteCount.set(result.incompleteCount);
+      this.loaded.set(true); this.totals.set(result.totals); this.incompleteCount.set(result.incompleteCount);
     } catch { if (requestId === this.requestId) this.message.set(t('balancesUnavailable')); }
     finally { if (requestId === this.requestId) this.busy.set(false); }
   }

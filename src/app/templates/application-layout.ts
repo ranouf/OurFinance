@@ -87,6 +87,8 @@ export class ApplicationLayout implements OnDestroy {
   });
   private memberCacheUser = '';
   private readonly memberCache = new Map<string, { profiles: readonly SharedMemberProfile[]; retryAt: number }>();
+  /** Un ajout ou un retrait de membre recharge les groupes : les participants connus sont relus. */
+  private readonly memberCacheEffect = effect(() => { this.app.groups(); this.memberCache.clear(); });
   /** Une lecture en échec est retentée après une minute, sans relire les autres groupes à chaque frappe. */
   private async groupProfiles(groupId: string, user: User): Promise<readonly SharedMemberProfile[]> {
     if (this.memberCacheUser !== user.uid) { this.memberCache.clear(); this.memberCacheUser = user.uid; }
@@ -156,8 +158,10 @@ export class ApplicationLayout implements OnDestroy {
   }
   ngOnDestroy(): void { clearTimeout(this.searchTimer); this.searchRequest++; }
   groupOptions(): readonly DropdownOption[] {
-    return groupDropdownOptions(this.groups, undefined, true).map((option, index) => {
-      const group = this.groups[index];
+    // Un groupe archivé se consulte depuis Groupes : il ne peut pas devenir le groupe courant.
+    const groups = this.groups.filter(group => group.status === 'active');
+    return groupDropdownOptions(groups, undefined, true).map((option, index) => {
+      const group = groups[index];
       const currency = compactCurrencyIdentity(group.currency);
       return {
         ...option,

@@ -39,7 +39,7 @@ export class ExpenseHistory implements OnChanges {
   @Input() readOnly = false;
   @Output() readonly commented = new EventEmitter<void>();
   @Output() readonly editRequested = new EventEmitter<{ groupId: string; entry: ExpenseHistoryEntry }>();
-  @Output() readonly deleted = new EventEmitter<void>();
+  @Output() readonly deleted = new EventEmitter<string>();
   @Output() readonly detailChange = new EventEmitter<boolean>();
   @Input({ required: true }) groups: Group[] = [];
   @Input() preferredGroupId = '';
@@ -163,7 +163,7 @@ export class ExpenseHistory implements OnChanges {
     try {
       await this.service.mutate(this.user, this.selectedGroupId, entry.id, 'DELETE', { expectedRevision: entry.revision });
       this.deleteConfirmId.set('');
-      this.deleted.emit();
+      this.deleted.emit(entry.id);
       await this.refresh();
       this.message.set('deleted');
     } catch (error) { this.message.set(error instanceof Error && !(error instanceof TypeError) ? error.message : 'deleteFailed'); }

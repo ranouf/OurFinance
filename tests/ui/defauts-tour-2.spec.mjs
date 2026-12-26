@@ -1,46 +1,9 @@
 import { test, expect, login } from './fixtures.mjs';
 import { selectHeaderGroup } from './header-picker.mjs';
-import { password, projectId } from './seed.mjs';
+import { account, document, firestoreHost, ownedGroup, signIn } from './fiction.mjs';
 
 const width = page => page.viewportSize()?.width ?? 0;
 const fictionalToken = 'b'.repeat(43);
-const firestoreHost = () => process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
-const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
-
-async function document(path, values) {
-  const encode = value => typeof value === 'number' ? { integerValue: String(value) }
-    : typeof value === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([name, item]) => [name, encode(item)])) } } : { stringValue: value };
-  const fields = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, encode(value)]));
-  const response = await fetch(`http://${firestoreHost()}/v1/projects/${projectId}/databases/(default)/documents/${path}`,
-    { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
-  expect(response.ok).toBe(true);
-}
-
-async function account(prefix, emailVerified = true) {
-  const address = `${prefix}-${crypto.randomUUID()}@example.invalid`;
-  const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-  const created = await fetch(`${auth}/accounts:signUp?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: address, password }) });
-  const { localId } = await created.json();
-  if (emailVerified) await fetch(`${auth}/accounts:update?key=demo`, { method: 'POST', headers, body: JSON.stringify({ localId, emailVerified: true }) });
-  return { address, localId };
-}
-
-async function ownedGroup(localId, name, status = 'active', otherId = '') {
-  const id = `tour2-${crypto.randomUUID()}`;
-  await document(`groups/${id}`, { name, currencyCode: 'CAD', ownerId: localId, status });
-  await document(`groups/${id}/members/${localId}`, { status: 'active', role: 'owner' });
-  if (otherId) await document(`groups/${id}/members/${otherId}`, { status: 'active', role: 'member' });
-  await document(`users/${localId}/groupMemberships/${id}`, { status: 'active', groupId: id });
-  return id;
-}
-
-async function signIn(page, address) {
-  await page.goto('/login');
-  await page.locator('#login-email').fill(address);
-  await page.locator('#login-password').fill(password);
-  await page.locator('form button[type=submit]').click();
-}
-
 test('D1 · le lien d’une dépense absente l’explique', async ({ page }) => {
   await login(page);
   await page.goto('/expenses?group=famille&expense=inconnue');
