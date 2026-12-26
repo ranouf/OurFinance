@@ -21,7 +21,7 @@ import { FirebaseExportReader } from './export-collector';
 import { type ImportPreviewV1, type ImportRecordV1, previewMappedCsv } from './import-v1';
 import { ImportNotConfiguredError, ImportService } from './import-service';
 import { type ImportTextKey, importErrorText, importText } from './import-text';
-import { type PreparedImportBatch, pendingNativeImportBatches, prepareImportBatch, prepareNativeImportBatches, sameImportedRecord } from './prepare-batch';
+import { type PreparedImportBatch, nativeImportConflicts, pendingNativeImportBatches, prepareImportBatch, prepareNativeImportBatches, sameImportedRecord } from './prepare-batch';
 import { type Reconciliation, reconcileImpacts } from './reconcile';
 import { type NativeSplitwiseCsv, parseNativeSplitwiseCsv, reconcileNativeSplitwiseCsv } from './splitwise-native-csv';
 
@@ -208,7 +208,6 @@ export class ImportPanel {
         for (const batch of this.nativeBatches()) {
           await service.create(this.user, batch);
           created = true;
-          for (const record of batch.body.records) this.existingSourceIds.add(record.sourceId);
         }
         await this.refreshAfterImport();
       } catch (error) { if (created) this.changed.emit(); await this.loadGroup(); if (this.message() !== 'unavailable') this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); }
@@ -248,6 +247,7 @@ export class ImportPanel {
       const mapping = Object.fromEntries(source.participants.map(person => [person, this.memberMapping[person]]));
       const batches = await prepareNativeImportBatches(source, this.sourceGroupId.trim(), group.id, group.currency, mapping);
       if (request !== this.nativePreviewRequest) return;
+      if (nativeImportConflicts(batches, this.storedRecords).length) { this.message.set('nativeConflict'); return; }
       const { pending, alreadyImported, alreadyUndone } = pendingNativeImportBatches(batches, this.existingSourceIds, this.undoneSourceIds);
       this.nativeAlreadyImported.set(alreadyImported);
       this.nativeAlreadyUndone.set(alreadyUndone);
@@ -268,7 +268,7 @@ export class ImportPanel {
   private async refreshAfterImport(): Promise<void> {
     this.clearPreview();
     this.changed.emit();
-    try { await this.refreshBatches(); this.message.set('importedOk'); }
+    try { await Promise.all([this.loadImportedRecords(this.groupId), this.refreshBatches()]); this.message.set('importedOk'); }
     catch { this.message.set('importedRefreshFailed'); }
   }
 

@@ -267,6 +267,7 @@ test('M1 · un import interrompu reprend seulement les lignes manquantes', async
     await panel.getByPlaceholder('0.00').nth(index).fill(balance);
   }
   await panel.getByRole('button', { name: /Préparer/ }).click();
+  await expect(panel.getByText('Lignes déjà importées dans ce groupe, ignorées : 11')).toBeVisible();
   await expect(panel.getByText(/Déjà importées avec un contenu différent.*ligne-0/)).toBeVisible();
   await expect(save).toBeDisabled();
 });

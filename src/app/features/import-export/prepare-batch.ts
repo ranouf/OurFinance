@@ -43,14 +43,27 @@ export function pendingNativeImportBatches(batches: readonly PreparedImportBatch
   return { pending, alreadyImported, alreadyUndone };
 }
 
+/** Un participant ajouté au fichier avec une part nulle ne change pas la ligne. */
+function sameImpacts(expected: Readonly<Record<string, unknown>>, stored: unknown): boolean {
+  if (!stored || typeof stored !== 'object') return false;
+  const key = (impacts: object): string => JSON.stringify(Object.entries(impacts)
+    .map(([userId, amount]) => [userId, canonicalDecimal(String(amount))]).filter(([, amount]) => amount !== '0').sort(([a], [b]) => a < b ? -1 : 1));
+  return key(expected) === key(stored);
+}
+
 /** Une ligne déjà enregistrée n'est ignorée que si elle est identique, impacts compris. */
 export function sameImportedRecord(record: ImportRecordV1, memberMapping: Readonly<Record<string, string>>, stored: Readonly<Record<string, unknown>> | undefined): boolean {
-  const saved = stored?.['netImpactsMinor'];
-  if (!stored || !saved || typeof saved !== 'object') return false;
-  const impacts = Object.entries(record.netImpactsMinor ?? {});
-  return stored['date'] === record.date && stored['description'] === record.description && stored['currency'] === record.currency &&
-    Number(stored['amountMinor']) === record.amountMinor && Object.keys(saved).length === impacts.length &&
-    impacts.every(([source, amount]) => Number((saved as Record<string, unknown>)[memberMapping[source]] ?? NaN) === amount);
+  return !!stored && stored['date'] === record.date && stored['description'] === record.description && stored['currency'] === record.currency &&
+    Number(stored['amountMinor']) === record.amountMinor &&
+    sameImpacts(Object.fromEntries(Object.entries(record.netImpactsMinor ?? {}).map(([source, amount]) => [memberMapping[source], amount])), stored['netImpactsMinor']);
+}
+
+/** L'identifiant natif ignore les parts : une répartition modifiée depuis l'import doit être signalée. */
+export function nativeImportConflicts(batches: readonly PreparedImportBatch[], stored: ReadonlyMap<string, Readonly<Record<string, unknown>>>): string[] {
+  return batches.flatMap(batch => batch.body.records).filter(record => {
+    const saved = stored.get(record.sourceId);
+    return 'netImpactsExact' in record && saved?.['status'] === 'active' && saved['netImpactsExact'] !== undefined && !sameImpacts(record.netImpactsExact, saved['netImpactsExact']);
+  }).map(record => record.description);
 }
 
 const documentId = /^[A-Za-z0-9_-]{1,128}$/;
