@@ -1,6 +1,6 @@
 <div class="pop-app-shell relative isolate min-h-screen text-pop-text">
       @if (signedIn) {
-        <img class="pop-footer-frieze pointer-events-none fixed bottom-[5.5rem] right-0 z-0 h-auto max-h-[40vh] w-[min(90vw,34rem)] object-contain object-right-bottom sm:w-[min(48vw,42rem)] lg:bottom-0"
+        <img class="pop-footer-frieze pointer-events-none fixed bottom-(--pop-bottom-bar) max-[240px]:bottom-0 right-0 z-0 h-auto max-h-[40vh] w-[min(90vw,34rem)] object-contain object-right-bottom sm:w-[min(48vw,42rem)] lg:bottom-0"
              src="/illustrations/footer-paris-houses.png"
              alt=""
              aria-hidden="true" />
@@ -117,6 +117,7 @@
               [class.lg:px-8]="signedIn"><router-outlet /></main>
       </div>
       @if (signedIn) {
+        <div class="pop-app-version absolute right-4 bottom-(--pop-bottom-bar) max-[240px]:static sm:right-7 lg:hidden"><app-version [unsaved]="app.expenseDraftActive()" /></div>
         <nav data-bottom-bar
              class="fixed max-[240px]:static inset-x-0 bottom-0 z-30 border-t border-pop-border bg-white px-2 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_#30275212] lg:hidden"
              [attr.aria-label]="t('navLabel')">

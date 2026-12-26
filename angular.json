@@ -43,6 +43,9 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "define": {
+              "OURFINANCE_VERSION": "'dev'"
+            },
             "assets": [
               {
                 "glob": "**/*",

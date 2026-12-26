@@ -1,4 +1,7 @@
 .pop-app-shell {
+  /* Hauteur de la barre du bas sans sa bordure : le paysage passe 1 px dessous, donc aucun
+     jour n'apparaît entre les deux, même avec des arrondis de pixels. */
+  --pop-bottom-bar: calc(4.125rem + env(safe-area-inset-bottom));
   background: linear-gradient(115deg, #efe9ff 0%, #ebe3fc 48%, #f4eafa 100%);
 }
 .pop-sidebar {

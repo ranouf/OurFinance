@@ -12,6 +12,7 @@ import { provideOurFinanceIcons } from '../shared/icons/lucide-icons';
 import { compactCurrencyIdentity } from '../shared/utils/currency';
 import { UiDialog } from '../shared/components/ui-dialog/ui-dialog';
 import { UiButton } from '../shared/components/ui-button/ui-button';
+import { AppVersion } from '../features/app-update/app-version';
 import { accountText } from '../features/account/account-text';
 
 @Component({
@@ -40,7 +41,7 @@ class NavIcon {
 
 @Component({
   selector: 'app-application-layout',
-  imports: [DropdownComponent, RouterLink, RouterLinkActive, RouterOutlet, UiAutocomplete, UiButton, UiDialog, NavIcon],
+  imports: [AppVersion, DropdownComponent, RouterLink, RouterLinkActive, RouterOutlet, UiAutocomplete, UiButton, UiDialog, NavIcon],
   providers: [provideOurFinanceIcons()],
   templateUrl: './application-layout.html',
   styleUrl: './application-layout.css',
