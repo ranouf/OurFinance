@@ -23,8 +23,11 @@ import { t } from './shared/utils/i18n';
             <p class="font-extrabold text-pop-primary-dark md:mt-4">{{ app.qrText().received }}</p>
             <h1 class="mt-2 text-2xl font-black leading-tight md:text-3xl">{{ t('inviteGuestHeading') }}</h1>
             <p class="mt-3 text-pop-muted">{{ app.qrText().signIn }}</p>
-            <div class="mt-6 grid gap-3 sm:grid-cols-2"><app-ui-button variant="primary" [mobileBlock]="true" type="button" (click)="showInviteAuth.set(true); app.mode.set('login')">{{ t('login') }}</app-ui-button><app-ui-button variant="secondary" [mobileBlock]="true" type="button" (click)="showInviteAuth.set(true); app.mode.set('register')">{{ t('register') }}</app-ui-button></div>
-            <app-ui-button variant="ghost" class="mt-4" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button>
+            <div class="mt-6 grid gap-3">
+              <app-ui-button variant="primary" [block]="true" type="button" (click)="showInviteAuth.set(true); app.mode.set('login')">{{ t('login') }}</app-ui-button>
+              <app-ui-button variant="secondary" [block]="true" type="button" (click)="showInviteAuth.set(true); app.mode.set('register')">{{ t('register') }}</app-ui-button>
+              <app-ui-button variant="soft" [block]="true" type="button" (click)="app.declineInvite()">{{ app.qrText().decline }}</app-ui-button>
+            </div>
           </section>
         } @else {
         <h1 class="text-2xl font-black leading-tight sm:text-3xl">@if (app.mode() === 'login') { <span class="lg:hidden">{{ t('welcomeMobile') }}</span><span class="hidden lg:inline">{{ app.heading() }}</span> } @else { {{ app.heading() }} }</h1>
