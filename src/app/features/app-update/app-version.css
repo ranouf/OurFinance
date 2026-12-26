@@ -1,0 +1,14 @@
+/* Texte clair posé sur le paysage : le contour prune le garde lisible sur les feuilles claires,
+   les fleurs et les façades. */
+.app-version-label {
+  color: var(--color-pop-surface);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 0 2px var(--color-pop-text),
+    0 0 2px var(--color-pop-text),
+    0 0 3px var(--color-pop-text),
+    0 0 5px var(--color-pop-text);
+}

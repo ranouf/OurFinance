@@ -1,0 +1,19 @@
+<button class="app-version-label flex min-h-11 min-w-11 touch-manipulation items-end justify-end pb-1 whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-pop-primary-dark"
+        type="button"
+        (click)="onTap()">{{ label }}<span class="sr-only">. {{ text('hint') }}</span></button>
+@if (message(); as current) {
+  <div class="absolute right-0 bottom-full w-max max-w-[calc(100vw-2rem)]"><app-ui-toast [variant]="current === 'offline' || current === 'failed' ? 'error' : current === 'current' ? 'success' : 'info'">{{ text(current) }}</app-ui-toast></div>
+}
+<app-ui-dialog #confirmDialog
+               [title]="text('confirmTitle')"
+               [closeLabel]="text('close')"
+               (closed)="answer(false)">
+  <p class="text-sm">{{ text('confirmText') }}</p>
+  <div class="mt-4 flex justify-end gap-2">
+    <app-ui-button variant="secondary"
+                   type="button"
+                   (click)="confirmDialog.close()">{{ text('keep') }}</app-ui-button>
+    <app-ui-button type="button"
+                   (click)="answer(true)">{{ text('confirm') }}</app-ui-button>
+  </div>
+</app-ui-dialog>
