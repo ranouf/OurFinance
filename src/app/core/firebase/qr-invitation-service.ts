@@ -22,10 +22,12 @@ export class QrInvitationService {
 
   private async request<T>(user: User, path: string, method: 'GET' | 'POST', body?: unknown): Promise<T> {
     if (!user.emailVerified) throw new QrInviteRequestError(403, 'email_unverified');
-    const response = await this.transport(this.url(path), {
-      method, headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
+    const url = this.url(path);
+    const authorization = `Bearer ${await user.getIdToken()}`;
+    const response = await this.transport(url, {
+      method, headers: { Authorization: authorization, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
+    }).catch(() => { throw new QrInviteRequestError(0, 'network_unavailable'); });
     if (!response.ok) {
       const error = await response.json().catch(() => ({})) as { error?: string };
       throw new QrInviteRequestError(response.status, error.error ?? 'invitation_unavailable');

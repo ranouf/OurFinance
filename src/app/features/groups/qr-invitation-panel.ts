@@ -11,6 +11,7 @@ import { QrInvitationService, type QrInviteCreated, type QrInviteEntry } from '.
 import { InviteQrCode } from '../../shared/components/invite-qr-code/invite-qr-code';
 import { codeInviteUrl } from '../../core/firebase/pending-invite';
 import { language, locale } from '../../shared/utils/i18n';
+import { canRetryInvitation, invitationCreateErrorKey, isInvitationCreateError } from './qr-invitation-error';
 import { qrInvitationText } from './qr-invitation-text';
 
 @Component({
@@ -25,7 +26,10 @@ import { qrInvitationText } from './qr-invitation-text';
           <app-field controlId="qrGroup" [label]="text().group"><app-dropdown controlId="qrGroup" [options]="groupDropdownOptions(ownedGroups(), text().choose, true)" name="qrGroup" [(ngModel)]="selectedGroupId" required (ngModelChange)="onGroupChanged()" /></app-field>
           @if (!dialogContent) { <p class="self-end text-sm text-pop-muted">{{ text().openWarning }}</p> }
           @if (!dialogContent && !autoCreate) { <app-ui-button variant="primary" class="sm:w-fit" type="submit" [disabled]="busy() || !selectedGroupId">{{ text().create }}</app-ui-button> }
-          @if (messageKey() === 'createFailed') { <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert> }
+          @if (createFailed()) {
+            <app-ui-alert variant="error" class="sm:col-span-2">{{ message() }}</app-ui-alert>
+            @if ((dialogContent || autoCreate) && canRetry()) { <app-ui-button variant="outline" class="w-fit" type="button" [disabled]="busy()" (click)="create()">{{ text().retry }}</app-ui-button> }
+          }
         </form>
         @if (created(); as invite) {
           <div class="mt-5 rounded-2xl bg-pop-lavender p-4 text-pop-text" role="status">
@@ -63,7 +67,7 @@ import { qrInvitationText } from './qr-invitation-text';
           </div>
         }
       }
-      @if (message() && messageKey() !== 'createFailed') { <app-ui-alert [variant]="messageKey() === 'revokedDone' ? 'success' : 'error'" class="mt-3">{{ message() }}</app-ui-alert> }
+      @if (message() && !createFailed()) { <app-ui-alert [variant]="messageKey() === 'revokedDone' ? 'success' : 'error'" class="mt-3">{{ message() }}</app-ui-alert> }
     </section>
   `,
 })
@@ -84,6 +88,8 @@ export class QrInvitationPanel implements OnChanges {
   readonly nextPageToken = signal<string | null>(null);
   protected readonly messageKey = signal<keyof typeof qrInvitationText.fr | null>(null);
   readonly message = computed(() => this.messageKey() ? this.text()[this.messageKey()!] : '');
+  readonly createFailed = computed(() => isInvitationCreateError(this.messageKey()));
+  readonly canRetry = computed(() => canRetryInvitation(this.messageKey()));
   selectedGroupId = '';
   private pendingGroupCreate = false;
   readonly shareMessage = signal('');
@@ -112,7 +118,7 @@ export class QrInvitationPanel implements OnChanges {
         this.created.set(invite);
         if (!this.dialogContent && !this.autoCreate) await this.loadMore(true);
       }
-    } catch { if (this.selectedGroupId === groupId) this.messageKey.set('createFailed'); }
+    } catch (error) { if (this.selectedGroupId === groupId) this.messageKey.set(invitationCreateErrorKey(error)); }
     finally {
       this.busy.set(false);
       if (this.pendingGroupCreate || ((this.dialogContent || this.autoCreate) && this.selectedGroupId !== groupId)) {

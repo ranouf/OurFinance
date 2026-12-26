@@ -157,3 +157,60 @@ test('le + ouvre le remboursement et l’invitation du groupe actif', async ({ p
   await expect(page).toHaveURL(/\/groups\?action=invite&group=famille/);
   await expect(page.getByRole('dialog', { name: 'Inviter des membres' })).toBeVisible();
 });
+
+test('une invitation qui échoue dit ce qui bloque et quoi faire', async ({ page }, testInfo) => {
+  test.skip(!['petit-mobile', 'mobile', 'desktop'].includes(testInfo.project.name), 'Largeurs principales');
+  const link = `http://127.0.0.1:4207/join#invite=${'x'.repeat(43)}`;
+  const expiresAt = '2099-12-06T12:00:00.000Z';
+  let voyageAttempts = 0;
+  await page.route('https://worker.invalid/groups/*/qr-invitations', route => {
+    // Famille : ancien Worker, invitation créée sans code court.
+    if (!route.request().url().includes('/voyage/')) return route.fulfill({ status: 201, json: { invitationId: 'fixture-old', link, expiresAt } });
+    voyageAttempts++;
+    if (voyageAttempts === 1) return route.fulfill({ status: 503, json: { error: 'firestore_unavailable' } });
+    return route.fulfill({ status: 201, json: { invitationId: 'fixture-invite', link, code: 'A3F91B', expiresAt } });
+  });
+  await login(page);
+  await page.goto('/groups?action=invite&group=famille');
+  const popup = page.getByRole('dialog', { name: 'Inviter des membres' });
+  const retry = popup.getByRole('button', { name: 'Réessayer' });
+  await expect(popup.getByRole('alert')).toContainText('L’app est plus récente que son serveur');
+  await expect(retry).toHaveCount(0);
+  await capture(page, 'invite-server-outdated', testInfo);
+
+  await popup.getByRole('combobox', { name: 'Groupe' }).click();
+  await popup.getByRole('option', { name: /Voyage recette/ }).click();
+  await expect(popup.getByRole('alert')).toContainText('Impossible de créer cette invitation. Réessayez dans quelques minutes.');
+  await retry.click();
+  await expect(page.getByTestId('invitation-short-code')).toHaveText('A3F91B');
+  await expect(popup.getByRole('alert')).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+});
+
+test('les panneaux mobiles touchent la barre du bas', async ({ page }, testInfo) => {
+  test.skip(!['petit-mobile', 'mobile'].includes(testInfo.project.name), 'Panneaux collés au bas sur téléphone');
+  await page.route('https://worker.invalid/**', route => route.fulfill({ json: { invitations: [], nextPageToken: null } }));
+  await login(page);
+  for (const [url, name, modal] of [
+    ['/groups?action=invite&group=famille', 'Inviter des membres', true],
+    ['/groups?action=create', 'Créer un groupe', true],
+    ['/groups?action=join', 'Rejoindre un groupe', true],
+    ['/balances?view=form', 'Déclarer un remboursement', true],
+    ['/expenses?group=famille&action=add', 'Ajouter une dépense', false],
+  ]) {
+    await page.goto(url);
+    const panel = page.getByRole('dialog', { name });
+    await expect(panel, name).toBeVisible();
+    const gap = await panel.evaluate(element => element.getBoundingClientRect().bottom - document.querySelector('[data-bottom-bar]').getBoundingClientRect().top);
+    expect.soft(gap, `${name} : jour au-dessus de la barre`).toBeGreaterThanOrEqual(0);
+    expect.soft(gap, `${name} : barre recouverte`).toBeLessThanOrEqual(2);
+    if (!modal) continue;
+    // Le voile s'arrête au même endroit : ni bande claire, ni barre assombrie.
+    const shade = await panel.evaluate(element => {
+      const inset = getComputedStyle(element, '::backdrop').clipPath.match(/[\d.]+px/g).map(Number.parseFloat);
+      return document.querySelector('[data-bottom-bar]').getBoundingClientRect().height - inset[2];
+    });
+    expect.soft(shade, `${name} : voile`).toBeGreaterThanOrEqual(0);
+    expect.soft(shade, `${name} : voile`).toBeLessThanOrEqual(2);
+  }
+});
