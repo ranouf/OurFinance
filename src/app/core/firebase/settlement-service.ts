@@ -59,11 +59,10 @@ export class SettlementService {
     if (!user.emailVerified) throw new Error('Adresse courriel non confirmée');
     const url = new URL(`/groups/${encodeURIComponent(groupId)}/settlements`, this.workerUrl);
     if (url.protocol !== 'https:') throw new Error('URL du service non sécurisée');
-    const response = await this.transport(url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
-    });
+    const headers = { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' };
+    const send = () => this.transport(url, { method: 'POST', headers, body: JSON.stringify(request) });
+    // La même clé confirme un remboursement dont la réponse s'est perdue, sans le créer deux fois.
+    const response = await send().catch(send);
     if (!response.ok) throw new Error(response.status === 503 ? 'Remboursements désactivés sur cet environnement' : `Enregistrement refusé (HTTP ${response.status})`);
     const result = await response.json() as { settlementId?: string };
     if (!result.settlementId) throw new Error('Réponse du service invalide');

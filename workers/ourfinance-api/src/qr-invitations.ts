@@ -165,7 +165,7 @@ export async function previewQrInvitation(token: unknown, uid: string, email: st
   const target = value(invitation, 'targetEmail');
   if (target && target !== email.toLowerCase()) throw new QrInvitationError(403, 'email_mismatch');
   const member = await db.read(`groups/${groupId}/members/${uid}`);
-  if (member) throw new QrInvitationError(value(member, 'status') === 'revoked' ? 403 : 409, 'already_member');
+  if (member) throw value(member, 'status') === 'revoked' ? new QrInvitationError(403, 'member_revoked') : new QrInvitationError(409, 'already_member');
   return { groupName: value(group, 'name') ?? '', currency: value(group, 'currency') ?? value(group, 'currencyCode') ?? '', expiresAt };
 }
 
@@ -178,7 +178,7 @@ export async function acceptQrInvitation(token: unknown, uid: string, email: str
     const target = value(invitation, 'targetEmail');
     if (target && target !== email.toLowerCase()) throw new QrInvitationError(403, 'email_mismatch');
     const member = await db.read(`groups/${groupId}/members/${uid}`, transaction);
-    if (member) throw new QrInvitationError(value(member, 'status') === 'revoked' ? 403 : 409, 'already_member');
+    if (member) throw value(member, 'status') === 'revoked' ? new QrInvitationError(403, 'member_revoked') : new QrInvitationError(409, 'already_member');
     const now = new Date().toISOString();
     await db.commit(transaction, [
       { update: { name: `${db.root}/groups/${groupId}/invitations/${invitationId}`, fields: { status: string('accepted'), acceptedBy: string(uid), acceptedAt: { timestampValue: now } } }, updateMask: { fieldPaths: ['status', 'acceptedBy', 'acceptedAt'] } },

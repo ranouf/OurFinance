@@ -1,8 +1,10 @@
 import { LucideDynamicIcon } from '@lucide/angular';
-import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, ViewChild, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import type { ExpenseHistoryEntry, ExpenseService } from '../core/firebase/expense-service';
 import { App } from '../app';
+import type { User } from 'firebase/auth';
+import { type SharedMemberProfile, loadSharedMemberProfiles } from '../core/firebase/member-profile-service';
 import { DropdownComponent, type DropdownOption } from '../shared/components/dropdown/dropdown.component';
 import { groupDropdownOptions } from '../shared/components/dropdown/dropdown-options';
 import { categoryDropdownIcon } from '../shared/utils/category-dropdown-options';
@@ -75,7 +77,25 @@ export class ApplicationLayout implements OnDestroy {
   searchQuery = '';
   private searchTimer?: ReturnType<typeof setTimeout>;
   private searchRequest = 0;
-  private memberCache?: readonly { userId: string; displayName?: string; groupId: string; groupName: string }[];
+  @ViewChild(UiAutocomplete) private autocomplete?: UiAutocomplete;
+  private searchedGroupId = '';
+  /** Une recherche appartient à son groupe : elle repart de zéro quand il change. */
+  private readonly groupSearchEffect = effect(() => {
+    const groupId = this.app.selectedGroupId();
+    if (this.searchedGroupId && groupId !== this.searchedGroupId) untracked(() => { this.autocomplete?.clear(); this.suggestExpenses(''); });
+    this.searchedGroupId = groupId;
+  });
+  private memberCacheUser = '';
+  private readonly memberCache = new Map<string, { profiles: readonly SharedMemberProfile[]; retryAt: number }>();
+  /** Une lecture en échec est retentée après une minute, sans relire les autres groupes à chaque frappe. */
+  private async groupProfiles(groupId: string, user: User): Promise<readonly SharedMemberProfile[]> {
+    if (this.memberCacheUser !== user.uid) { this.memberCache.clear(); this.memberCacheUser = user.uid; }
+    const cached = this.memberCache.get(groupId);
+    if (cached && Date.now() < cached.retryAt) return cached.profiles;
+    const profiles = await loadSharedMemberProfiles(this.workerUrl, groupId, user).catch(() => []);
+    if (this.memberCacheUser === user.uid) this.memberCache.set(groupId, { profiles, retryAt: profiles.length ? Infinity : Date.now() + 60_000 });
+    return profiles;
+  }
   searchSections(): readonly UiAutocompleteSection[] {
     const query = this.searchQuery.toLocaleLowerCase();
     return [
@@ -97,7 +117,6 @@ export class ApplicationLayout implements OnDestroy {
   private async loadSuggestions(query: string, request: number, groupId: string): Promise<void> {
     try {
       const { ExpenseService } = await import('../core/firebase/expense-service');
-      const { loadSearchableMemberProfiles } = await import('../core/firebase/member-search-service');
       const { searchExpenseOption } = await import('../shared/components/app-shell/search-expense-option');
       const service = new ExpenseService(this.firebaseApp!, this.workerUrl);
       const matches: ExpenseHistoryEntry[] = [];
@@ -111,12 +130,12 @@ export class ApplicationLayout implements OnDestroy {
       }
       if (request === this.searchRequest && groupId === this.selectedGroupId) this.searchOptions.set(matches.map(entry => searchExpenseOption(entry, this.memberNames, this.userId)));
       if (request === this.searchRequest) this.searchBusy.set(false);
-      if (!this.memberCache) {
-        const lists = await Promise.all(this.groups.map(async group => (await loadSearchableMemberProfiles(this.firebaseApp!, group.id).catch(() => [])).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))));
-        this.memberCache = lists.flat();
-      }
+      const user = this.app.auth?.user();
+      const members = user && this.workerUrl
+        ? (await Promise.all(this.groups.map(async group => (await this.groupProfiles(group.id, user)).map(profile => ({ ...profile, groupId: group.id, groupName: group.name }))))).flat()
+        : [];
       if (request === this.searchRequest) {
-        const profiles = [...(this.memberCache ?? [])];
+        const profiles = [...members];
         const currentGroup = this.groups.find(group => group.id === groupId);
         for (const [userId, displayName] of Object.entries(this.memberNames)) {
           if (currentGroup && !profiles.some(profile => profile.groupId === groupId && profile.userId === userId)) profiles.push({ userId, displayName, groupId, groupName: currentGroup.name });

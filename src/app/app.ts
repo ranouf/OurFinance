@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, ViewChild, computed, effect, inject, isDevMode, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ViewChild, computed, effect, inject, isDevMode, signal, untracked } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { NavigationEnd } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -86,7 +86,10 @@ export class App implements OnInit, OnDestroy {
     return authDestination(this.auth?.ready() ?? false, this.router.url.split(/[?#]/)[0], this.auth?.user() ?? null, !!this.pendingInvite() || this.invalidInvite() || this.inviteStorageUnavailable() || !!this.inviteTerminalError());
   });
   readonly online = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
-  @HostListener('window:online') onOnline(): void { this.online.set(true); }
+  @HostListener('window:online') onOnline(): void {
+    this.online.set(true);
+    if (this.auth?.user()?.emailVerified && (this.groupsError() || !this.groups().length)) void this.loadGroups();
+  }
   @HostListener('window:offline') onOffline(): void { this.online.set(false); }
   @HostListener('window:ourfinance:invite-changed') onInviteChanged(): void {
     if (typeof window === 'undefined') return;
@@ -158,13 +161,18 @@ export class App implements OnInit, OnDestroy {
   openExpense(expenseId: string): void { this.expenseHistoryRequest.set({ expenseId }); void this.router.navigate(['/expenses'], { queryParams: { group: this.selectedGroupId(), expense: expenseId }, fragment: `expense-${expenseId}` }); }
   private selectGroup(groupId: string): void {
     if (!this.groups().some(group => group.id === groupId && group.status === 'active')) return;
+    // La dépense modifiée appartient à son groupe : elle ne reste pas ouverte dans un autre.
+    if (this.editingExpense()?.groupId !== groupId) this.editingExpense.set(undefined);
     this.selectedGroupId.set(groupId);
     const userId = this.auth?.user()?.uid;
     if (userId && typeof window !== 'undefined') window.sessionStorage.setItem(groupSelectionStorageKey(userId), groupId);
     if (this.router.url.split('?')[0] === '/expenses') void this.router.navigate([], { queryParams: { group: groupId }, queryParamsHandling: 'merge', replaceUrl: true });
   }
-  readonly firstName = computed(() => { this.state(); return this.auth?.user()?.displayName?.trim().split(/\s+/)[0] ?? ''; });
-  readonly userInitial = computed(() => { this.state(); return (this.auth?.user()?.displayName?.trim() || this.auth?.user()?.email || '?').charAt(0).toLocaleUpperCase(locale()); });
+  readonly firstName = computed(() => { this.state(); this.profileRevision(); return this.auth?.user()?.displayName?.trim().split(/\s+/)[0] ?? ''; });
+  /** Firebase modifie l'utilisateur sur place : le nom enregistré est signalé ici. */
+  private readonly profileRevision = signal(0);
+  onProfileSaved(timeZone: string): void { this.profileTimeZone.set(timeZone); this.profileRevision.update(value => value + 1); }
+  readonly userInitial = computed(() => { this.state(); this.profileRevision(); return (this.auth?.user()?.displayName?.trim() || this.auth?.user()?.email || '?').charAt(0).toLocaleUpperCase(locale()); });
   readonly balanceBusy = signal(false);
   readonly balanceError = signal(false);
   readonly selectedBalanceMinor = signal<bigint>(0n);
@@ -260,7 +268,8 @@ export class App implements OnInit, OnDestroy {
               .catch(() => { /* La langue du navigateur reste disponible hors ligne. */ });
           }
         }
-        if (user?.emailVerified) void this.loadGroups();
+        // Sans untracked, chaque échec de lecture relancerait aussitôt une nouvelle lecture.
+        if (user?.emailVerified) untracked(() => void this.loadGroups());
       }
     });
     effect(() => {
@@ -353,7 +362,8 @@ export class App implements OnInit, OnDestroy {
       return [group.id, result.totals.find(item => item.userId === userId && item.currency === group.currency)?.balanceMinor ?? 0n] as const;
     }));
     if (requestId !== this.groupLoadVersion || this.auth?.user()?.uid !== userId) return;
-    this.dashboardGroupBalances.set(Object.fromEntries(balances.filter(result => result.status === 'fulfilled').map(result => result.value)));
+    // Un solde relu entre-temps après une dépense est plus récent que cette lecture d'ensemble.
+    this.dashboardGroupBalances.update(current => ({ ...Object.fromEntries(balances.filter(result => result.status === 'fulfilled').map(result => result.value)), ...current }));
   }
   private async loadSelectedBalance(group: Group): Promise<void> {
     const requestId = ++this.balanceRequestId;
@@ -371,6 +381,7 @@ export class App implements OnInit, OnDestroy {
       const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
       const metrics = dashboardMetrics(entries.expenses, entries.settlements, group.id, group.currency, this.auth?.user()?.uid ?? '', month, entries.importedImpacts);
       this.selectedBalanceMinor.set(metrics.balanceMinor);
+      this.dashboardGroupBalances.update(current => ({ ...current, [group.id]: metrics.balanceMinor }));
       this.groupSpentMinor.set(metrics.groupSpentMinor);
       this.monthlySpentMinor.set(metrics.monthlySpentMinor);
       this.monthlyPaidMinor.set(metrics.monthlyPaidMinor);
@@ -469,8 +480,11 @@ export class App implements OnInit, OnDestroy {
   }
   async logout(): Promise<void> { this.clearSessionData(); this.mode.set('login'); await this.auth?.logout(); await this.router.navigateByUrl('/login'); }
   async refreshVerification(): Promise<void> {
-    this.busy.set(true);
-    try { await this.auth?.refreshVerification(); }
+    this.busy.set(true); this.message.set('');
+    try {
+      await this.auth?.refreshVerification();
+      if (this.auth?.user() && !this.auth.user()!.emailVerified) this.message.set(t('stillUnverified'));
+    }
     catch { this.message.set(t('actionFailed')); }
     finally { this.busy.set(false); }
   }
@@ -501,9 +515,12 @@ export class App implements OnInit, OnDestroy {
       return;
     }
     this.inviteJoinedNotice.set(null);
-    this.declineInvite(false);
+    // La carte reste affichée pendant la lecture des groupes ; seul le jeton consommé est effacé.
+    this.clearStoredInvite();
     await this.loadGroups();
     if (this.groups().some(group => group.id === result.groupId)) this.selectGroup(result.groupId);
+    if (this.pendingInvite() !== result.token) return;
+    this.declineInvite(false);
     await this.router.navigateByUrl('/groups');
   }
   onExpenseSaved(): void { this.expenseRevision.update(value => value + 1); }

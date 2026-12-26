@@ -26,15 +26,34 @@ const firebaseOperations: AuthOperations = {
   logout: auth => signOut(auth),
 };
 
+/**
+ * Après une confirmation d'adresse suivie d'un simple rechargement, le compte est vérifié mais son jeton
+ * dit encore le contraire pendant une heure, et le Worker refuse tout. Hors ligne, l'app s'ouvre quand même.
+ */
+async function renewOutdatedVerification(user: User): Promise<void> {
+  const renew = async () => {
+    if ((await user.getIdTokenResult()).claims['email_verified'] !== true) await user.getIdToken(true);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    renew().catch(() => { /* Le réseau peut manquer : les requêtes suivantes donneront leur propre message. */ }),
+    new Promise<void>(resolve => { timer = setTimeout(resolve, 4000); }),
+  ]);
+  clearTimeout(timer);
+}
+
 export class AuthService {
   readonly user = signal<User | null>(null);
   readonly ready = signal(false);
   private readonly unsubscribe: () => void;
+  private observedVersion = 0;
 
   constructor(private readonly auth: Auth, private readonly operations: AuthOperations = firebaseOperations) {
     this.unsubscribe = operations.observe(auth, user => {
-      this.user.set(user);
-      this.ready.set(true);
+      const version = ++this.observedVersion;
+      const publish = () => { if (version === this.observedVersion) { this.user.set(user); this.ready.set(true); } };
+      if (user?.emailVerified) void renewOutdatedVerification(user).finally(publish);
+      else publish();
     });
   }
 

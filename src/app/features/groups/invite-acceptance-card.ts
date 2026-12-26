@@ -7,6 +7,8 @@ import { QrInvitationService, type QrInvitePreview, QrInviteRequestError } from 
 import { language, locale } from '../../shared/utils/i18n';
 import { qrInvitationText } from './qr-invitation-text';
 
+type InviteErrorKey = 'inviteFailed' | 'alreadyMember' | 'memberRevoked' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited' | 'joinOffline' | 'joinSignedOut' | 'joinUnavailable';
+
 @Component({
   selector: 'app-invite-acceptance-card', imports: [LucideDynamicIcon, UiButton, UiAlert],
   template: `
@@ -26,7 +28,7 @@ import { qrInvitationText } from './qr-invitation-text';
         <app-ui-alert variant="error" class="mt-4 block">{{ text()[errorKey()] }}</app-ui-alert>
       }
       <div class="mt-5 grid gap-3">
-        @if (preview()) { <app-ui-button variant="primary" [block]="true" type="button" [disabled]="busy() || accepting()" (click)="accept()">{{ text().join }}</app-ui-button> }
+        @if (preview()) { <app-ui-button variant="primary" [block]="true" type="button" [disabled]="busy() || accepting() || done()" (click)="accept()">{{ text().join }}</app-ui-button> }
         @else if (!busy() && !unusable()) { <app-ui-button variant="outline" [block]="true" type="button" (click)="load()">{{ text().retry }}</app-ui-button> }
         <app-ui-button variant="secondary" [block]="true" type="button" [disabled]="accepting()" (click)="changeAccount.emit()">{{ text().changeAccount }}</app-ui-button>
         <app-ui-button variant="soft" [block]="true" type="button" [disabled]="accepting()" (click)="declined.emit()">{{ text().decline }}</app-ui-button>
@@ -45,12 +47,14 @@ export class InviteAcceptanceCard implements OnChanges {
   @Output() readonly invalidated = new EventEmitter<'inviteExpired' | 'inviteFailed'>();
   readonly text = computed(() => qrInvitationText[language()]);
   readonly preview = signal<QrInvitePreview | null>(null);
-  readonly errorKey = signal<'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited'>('inviteFailed');
+  readonly errorKey = signal<InviteErrorKey>('inviteFailed');
   readonly unusable = signal(false);
   readonly busy = signal(false);
   readonly accepting = signal(false);
   private requestVersion = 0;
   private readonly messageKey = signal<'inviteFailed' | 'joining' | 'done' | null>(null);
+  /** L'invitation est consommée : un second appui échouerait malgré l'adhésion. */
+  readonly done = computed(() => this.messageKey() === 'done');
   readonly message = computed(() => this.messageKey() ? this.text()[this.messageKey()!] : '');
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -72,7 +76,7 @@ export class InviteAcceptanceCard implements OnChanges {
     finally { if (version === this.requestVersion) this.busy.set(false); }
   }
   async accept(): Promise<void> {
-    if (this.busy() || this.accepting() || !this.preview()) return;
+    if (this.busy() || this.accepting() || this.done() || !this.preview()) return;
     const version = ++this.requestVersion;
     const token = this.token;
     const user = this.user;
@@ -85,16 +89,22 @@ export class InviteAcceptanceCard implements OnChanges {
     finally { this.accepting.set(false); if (version === this.requestVersion) this.busy.set(false); }
   }
 
-  private keyFor(error: unknown): 'inviteFailed' | 'alreadyMember' | 'wrongAccount' | 'inviteExpired' | 'codeRateLimited' {
+  private keyFor(error: unknown): InviteErrorKey {
+    if ((error as { code?: unknown } | null)?.code === 'auth/network-request-failed') return 'joinOffline';
     if (!(error instanceof QrInviteRequestError)) return 'inviteFailed';
+    if (error.code === 'network_unavailable') return 'joinOffline';
+    if (error.code === 'member_revoked') return 'memberRevoked';
     if (error.code === 'already_member') return 'alreadyMember';
     if (error.code === 'email_mismatch') return 'wrongAccount';
     if (error.code === 'invitation_expired') return 'inviteExpired';
     if (error.code === 'code_rate_limited') return 'codeRateLimited';
+    if (error.status === 401) return 'joinSignedOut';
+    if (error.status === 429 || error.status >= 500) return 'joinUnavailable';
     return 'inviteFailed';
   }
 
   private clearUnusableToken(error: unknown): void {
+    if (error instanceof QrInviteRequestError && error.code === 'member_revoked') this.unusable.set(true);
     if (error instanceof QrInviteRequestError &&
         (error.code === 'invitation_expired' || (error.status === 403 && error.code === 'invitation_unavailable'))) {
       this.unusable.set(true);

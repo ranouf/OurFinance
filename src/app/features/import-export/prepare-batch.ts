@@ -1,4 +1,4 @@
-import type { ImportPreviewV1 } from './import-v1';
+import type { ImportPreviewV1, ImportRecordV1 } from './import-v1';
 import { type NativeSplitwiseCsv, reconcileNativeSplitwiseCsv } from './splitwise-native-csv';
 
 interface ImportRecordBase {
@@ -43,6 +43,29 @@ export function pendingNativeImportBatches(batches: readonly PreparedImportBatch
   return { pending, alreadyImported, alreadyUndone };
 }
 
+/** Un participant ajouté au fichier avec une part nulle ne change pas la ligne. */
+function sameImpacts(expected: Readonly<Record<string, unknown>>, stored: unknown): boolean {
+  if (!stored || typeof stored !== 'object') return false;
+  const key = (impacts: object): string => JSON.stringify(Object.entries(impacts)
+    .map(([userId, amount]) => [userId, canonicalDecimal(String(amount))]).filter(([, amount]) => amount !== '0').sort(([a], [b]) => a < b ? -1 : 1));
+  return key(expected) === key(stored);
+}
+
+/** Une ligne déjà enregistrée n'est ignorée que si elle est identique, impacts compris. */
+export function sameImportedRecord(record: ImportRecordV1, memberMapping: Readonly<Record<string, string>>, stored: Readonly<Record<string, unknown>> | undefined): boolean {
+  return !!stored && stored['date'] === record.date && stored['description'] === record.description && stored['currency'] === record.currency &&
+    Number(stored['amountMinor']) === record.amountMinor &&
+    sameImpacts(Object.fromEntries(Object.entries(record.netImpactsMinor ?? {}).map(([source, amount]) => [memberMapping[source], amount])), stored['netImpactsMinor']);
+}
+
+/** L'identifiant natif ignore les parts : une répartition modifiée depuis l'import doit être signalée. */
+export function nativeImportConflicts(batches: readonly PreparedImportBatch[], stored: ReadonlyMap<string, Readonly<Record<string, unknown>>>): string[] {
+  return batches.flatMap(batch => batch.body.records).filter(record => {
+    const saved = stored.get(record.sourceId);
+    return 'netImpactsExact' in record && saved?.['status'] === 'active' && saved['netImpactsExact'] !== undefined && !sameImpacts(record.netImpactsExact, saved['netImpactsExact']);
+  }).map(record => record.description);
+}
+
 const documentId = /^[A-Za-z0-9_-]{1,128}$/;
 
 function canonicalDecimal(value: string): string {
@@ -64,7 +87,7 @@ export function prepareImportBatch(
   batchId: string,
 ): PreparedImportBatch {
   if (preview.version !== 1 || preview.errors.length || preview.duplicateIds.length ||
-      !documentId.test(sourceGroupId) || !documentId.test(targetGroupId) || !batchIdPattern.test(batchId) ||
+      !sourceGroupId.trim() || !documentId.test(targetGroupId) || !batchIdPattern.test(batchId) ||
       preview.records.length < 1 || preview.records.length > 10 ||
       preview.records.some(record => record.groupId !== sourceGroupId)) throw new Error('Aperçu incomplet ou groupe ambigu');
   if (!Intl.supportedValuesOf('currency').includes(targetCurrency)) throw new Error('Devise du groupe cible invalide');

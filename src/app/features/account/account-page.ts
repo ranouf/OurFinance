@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { App } from '../../app';
+import { t } from '../../shared/utils/i18n';
 import { UiAlert } from '../../shared/components/ui-alert/ui-alert';
 import { UiTabs } from '../../shared/components/ui-tabs/ui-tabs';
 import { AuthPageTemplate } from '../../templates/auth-page-template';
@@ -39,6 +40,7 @@ export class AccountPage {
   readonly view = computed<DataView>(() => dataViews.includes(this.query().get('view') as DataView) ? this.query().get('view') as DataView : 'import');
   readonly exportGroupId = computed(() => this.query().get('exportGroup') ?? this.app.selectedGroupId());
   readonly text = accountText;
+  readonly t = t;
   readonly sectionKeys = sections;
   readonly sectionNavigationItems = computed(() => sections.map(key => ({ id: key, label: this.text(key), href: ['/account', key] })));
   readonly dataTabs = computed(() => visibleDataViews.map(key => ({ value: key, label: this.text(key) })));

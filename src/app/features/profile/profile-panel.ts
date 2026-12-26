@@ -26,6 +26,8 @@ import { accountText } from '../account/account-text';
             @if (mode === 'profile') {
             <p class="text-sm text-pop-muted">{{ t('email') }} : <span class="inline-block max-w-full [overflow-wrap:anywhere]">{{ user?.email }}</span></p>
             @if (!user?.emailVerified) { <p class="text-sm font-semibold text-red-700" role="alert">{{ t('verifyEmail') }}</p> }
+            }
+            @if (mode === 'profile' || nameMissing()) {
             <app-field controlId="profile-name" [label]="t('displayName')">
               <app-text-input controlId="profile-name" name="profileName" [(ngModel)]="displayName" [maxLength]="80" [required]="true" />
             </app-field>
@@ -70,6 +72,8 @@ export class ProfilePanel implements OnChanges {
   readonly loading = signal(true);
   readonly t = t;
   readonly busy = signal(false);
+  /** Un nom est obligatoire pour enregistrer : sans nom, les préférences le demandent aussi. */
+  readonly nameMissing = signal(false);
   readonly message = signal<MessageKey | null>(null);
   displayName = ''; preferredLanguage: ProfilePreferences['preferredLanguage'] = 'en'; timeZone = 'America/Toronto';
   private service?: ProfileService;
@@ -89,7 +93,7 @@ export class ProfilePanel implements OnChanges {
     try {
       const value = await this.service!.load(user);
       if (requestId !== this.requestId || this.user?.uid !== user.uid) return;
-      this.displayName = value.displayName; this.preferredLanguage = value.preferredLanguage; this.timeZone = value.timeZone;
+      this.displayName = value.displayName; this.nameMissing.set(!value.displayName.trim()); this.preferredLanguage = value.preferredLanguage; this.timeZone = value.timeZone;
       if (!this.zoneOptions.some(option => option.value === value.timeZone)) {
         this.zoneOptions = [{ value: value.timeZone, label: value.timeZone }, ...this.zoneOptions];
       }
@@ -105,7 +109,7 @@ export class ProfilePanel implements OnChanges {
     try {
       await this.service.save(user, { displayName: this.displayName, preferredLanguage: this.preferredLanguage, timeZone: this.timeZone });
       this.preferencesSaved.emit({ displayName: this.displayName, preferredLanguage: this.preferredLanguage, timeZone: this.timeZone });
-      this.message.set('profileSaved');
+      this.nameMissing.set(false); this.message.set('profileSaved');
     } catch (error) { this.message.set(error instanceof Error && error.message === 'Préférences de profil invalides' ? 'profileInvalid' : 'profileSaveFailed'); }
     finally { this.busy.set(false); this.changeDetector.markForCheck(); }
   }

@@ -78,6 +78,8 @@ export class ExpenseHistory implements OnChanges {
   private readonly route = inject(ActivatedRoute);
   search = this.route.snapshot.queryParamMap.get('search') ?? '';
   private targetExpenseId = this.route.snapshot.queryParamMap.get('expense') ?? '';
+  /** Groupe du lien ; vide lorsque le lien n'en précise pas. */
+  private targetGroupId = this.route.snapshot.queryParamMap.get('group') ?? '';
   searchTerm = '';
   selectedCategoryId = '';
   selectedParticipantId = '';
@@ -164,7 +166,7 @@ export class ExpenseHistory implements OnChanges {
       this.deleted.emit();
       await this.refresh();
       this.message.set('deleted');
-    } catch (error) { this.message.set(error instanceof Error ? error.message : 'deleteFailed'); }
+    } catch (error) { this.message.set(error instanceof Error && !(error instanceof TypeError) ? error.message : 'deleteFailed'); }
     finally { this.deleteBusy.set(false); }
   }
   private amountMinor(value: string): number | null {
@@ -180,6 +182,7 @@ export class ExpenseHistory implements OnChanges {
   }
   private applyRequest(request: ExpenseHistoryRequest): void {
     this.targetExpenseId = request.expenseId ?? '';
+    this.targetGroupId = this.selectedGroupId;
     this.search = request.search ?? '';
     if (this.targetExpenseId) { this.resetFilters(); return; }
     if (this.selectedGroupId) void this.refresh();
@@ -275,7 +278,10 @@ export class ExpenseHistory implements OnChanges {
       let hasMore = false;
       const matches: ExpenseHistoryEntry[] = [];
       let scanned = 0;
-      for (let pageNumber = 0; pageNumber < (this.hasFilter() ? 5 : 1); pageNumber++) {
+      const target = !this.targetGroupId || this.targetGroupId === groupId ? this.targetExpenseId : '';
+      const targetFound = () => matches.some(entry => entry.id === target);
+      // Une dépense ouverte par un lien peut être ancienne : on lit l'historique jusqu'à elle.
+      for (let pageNumber = 0; pageNumber < (this.hasFilter() ? 5 : 1) || (target && !targetFound()); pageNumber++) {
         const page = await this.service.history(groupId, cursor, this.from, this.to);
         if (requestId !== this.requestId) return;
         matches.push(...page.entries.filter(entry => matchesExpenseHistoryFilters(entry, {
@@ -299,7 +305,12 @@ export class ExpenseHistory implements OnChanges {
         });
         return [...entries, ...additions];
       });
-      if (matches.some(entry => entry.id === this.targetExpenseId)) { this.opened.set(new Set([this.targetExpenseId])); this.detailChange.emit(true); }
+      if (target) {
+        // Le lien ne s'applique qu'une fois : filtrer ensuite ne doit pas rouvrir la dépense.
+        this.targetExpenseId = '';
+        if (targetFound()) { this.opened.set(new Set([target])); this.detailChange.emit(true); }
+        else this.message.set('expenseNotFound');
+      }
       this.scannedCount.update(count => count + scanned);
       this.last = cursor;
       this.hasMore.set(hasMore);

@@ -9,7 +9,8 @@ import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { FirebaseApp } from 'firebase/app';
 import type { User } from 'firebase/auth';
-import { collection, getDocs, getFirestore, limit, query, where } from 'firebase/firestore';
+import { collection, getDocs, getFirestore, query, where } from 'firebase/firestore';
+import { loadSharedMemberProfiles } from '../../core/firebase/member-profile-service';
 import { ExpenseService } from '../../core/firebase/expense-service';
 import type { Group, GroupMember } from '../../core/firebase/group-model';
 import { formatMinorExact } from '../../shared/utils/currency';
@@ -20,7 +21,7 @@ import { FirebaseExportReader } from './export-collector';
 import { type ImportPreviewV1, type ImportRecordV1, previewMappedCsv } from './import-v1';
 import { ImportNotConfiguredError, ImportService } from './import-service';
 import { type ImportTextKey, importErrorText, importText } from './import-text';
-import { type PreparedImportBatch, pendingNativeImportBatches, prepareImportBatch, prepareNativeImportBatches } from './prepare-batch';
+import { type PreparedImportBatch, nativeImportConflicts, pendingNativeImportBatches, prepareImportBatch, prepareNativeImportBatches, sameImportedRecord } from './prepare-batch';
 import { type Reconciliation, reconcileImpacts } from './reconcile';
 import { type NativeSplitwiseCsv, parseNativeSplitwiseCsv, reconcileNativeSplitwiseCsv } from './splitwise-native-csv';
 
@@ -55,6 +56,7 @@ export class ImportPanel {
   readonly nativeAlreadyImported = signal(0);
   readonly nativeAlreadyUndone = signal(0);
   readonly members = signal<GroupMember[]>([]);
+  private readonly memberNames = signal<Readonly<Record<string, string>>>({});
   readonly preview = signal<ImportPreviewV1 | null>(null);
   readonly reconciliation = signal<Reconciliation | null>(null);
   readonly batches = signal<ActiveBatch[]>([]);
@@ -71,14 +73,27 @@ export class ImportPanel {
   private csv = '';
   private existingSourceIds = new Set<string>();
   private undoneSourceIds = new Set<string>();
+  private storedRecords = new Map<string, Record<string, unknown>>();
   private nativePreviewRequest = 0;
 
-  ownedGroups(): Group[] { return this.groups.filter(group => group.ownerId === this.user?.uid); }
+  ownedGroups(): Group[] { return this.groups.filter(group => group.status === 'active' && group.ownerId === this.user?.uid); }
   selectedGroup(): Group | undefined { return this.groups.find(group => group.id === this.groupId); }
-  memberLabel(userId: string): string { return userId === this.user?.uid ? t('me') : `${t('otherMember')} ${userId.slice(0, 8)}`; }
+  memberLabel(userId: string): string { return userId === this.user?.uid ? t('me') : this.memberNames()[userId] ?? `${t('otherMember')} ${userId.slice(0, 8)}`; }
   impactCandidates(): string[] { return this.headers().filter(header => !Object.values(this.mapping).includes(header)); }
   sourceGroups(): string[] { return [...new Set(this.preview()?.records.map(record => record.groupId) ?? [])].sort(); }
   compatibleRecords(): ImportRecordV1[] { return this.preview()?.records.filter(record => record.groupId === this.sourceGroupId && record.currency === this.selectedGroup()?.currency) ?? []; }
+  /** Les lignes déjà actives comptent dans le rapprochement sans être envoyées une seconde fois. */
+  pendingRecords(): ImportRecordV1[] { return this.compatibleRecords().filter(record => !this.existingSourceIds.has(record.sourceId)); }
+  /** Même identifiant, contenu différent : l'ignorer afficherait un rapprochement que le groupe n'a pas. */
+  conflictingIds(): string[] {
+    if (!this.membersMapped()) return [];
+    return this.compatibleRecords().filter(record => this.existingSourceIds.has(record.sourceId) &&
+      !sameImportedRecord(record, this.memberMapping, this.storedRecords.get(record.sourceId))).map(record => record.sourceId);
+  }
+  private membersMapped(): boolean {
+    const ids = this.impactHeaders().map(header => this.memberMapping[header]);
+    return ids.length >= 2 && ids.every(id => this.members().some(member => member.userId === id)) && new Set(ids).size === ids.length;
+  }
   foreignCount(): number { return this.preview()?.records.filter(record => record.groupId === this.sourceGroupId && record.currency !== this.selectedGroup()?.currency).length ?? 0; }
   otherGroupCount(): number { return this.preview()?.records.filter(record => record.groupId !== this.sourceGroupId).length ?? 0; }
   amount(value: number): string { return formatMinorExact(BigInt(value), this.selectedGroup()?.currency ?? 'CAD', locale()); }
@@ -89,6 +104,9 @@ export class ImportPanel {
     return row ? `${this.text('row')} ${row[1]} : ${importErrorText(error.includes('impacts') ? 'impacts' : 'row')}` : importErrorText('file');
   }
   clearPreview(): void { this.nativePreviewRequest++; this.preview.set(null); this.reconciliation.set(null); this.nativeBatches.set([]); this.nativeAlreadyImported.set(0); this.nativeAlreadyUndone.set(0); this.impactHeaders.set(this.impactHeaders().filter(header => this.impactCandidates().includes(header))); }
+
+  /** Rechoisir le même fichier après l'avoir corrigé doit le relire. */
+  allowSameFile(event: Event): void { (event.target as HTMLInputElement).value = ''; }
 
   async loadFile(event: Event): Promise<void> {
     this.clearPreview(); this.headers.set([]); this.nativeSource.set(null); this.csv = ''; this.message.set(''); this.sourceGroupId = '';
@@ -112,22 +130,30 @@ export class ImportPanel {
   }
 
   async loadGroup(): Promise<void> {
-    this.clearPreview(); this.members.set([]); this.batches.set([]); this.existingSourceIds.clear(); this.undoneSourceIds.clear(); this.message.set('');
+    this.clearPreview(); this.members.set([]); this.memberNames.set({}); this.batches.set([]); this.existingSourceIds.clear(); this.undoneSourceIds.clear(); this.storedRecords.clear(); this.message.set('');
     const groupId = this.groupId;
     if (!this.selectedGroup() || !this.firebaseApp || !this.user || !this.workerUrl) return;
     this.busy.set(true);
     try {
-      const [members, imported] = await Promise.all([
+      const [members, profiles] = await Promise.all([
         new ExpenseService(this.firebaseApp, this.workerUrl).members(groupId),
-        new FirebaseExportReader(this.firebaseApp).list(`groups/${groupId}/importedRecords`),
+        loadSharedMemberProfiles(this.workerUrl, groupId, this.user).catch(() => []),
+        this.loadImportedRecords(groupId),
       ]);
       if (this.groupId !== groupId) return;
+      this.memberNames.set(Object.fromEntries(profiles.filter(item => item.displayName).map(item => [item.userId, item.displayName!])));
       this.members.set(members.filter(member => member.status === 'active'));
-      this.existingSourceIds = new Set(imported.map(record => String(record.data['sourceId'])));
-      this.undoneSourceIds = new Set(imported.filter(record => record.data['status'] === 'undone').map(record => String(record.data['sourceId'])));
       await this.refreshBatches();
     } catch { this.message.set('unavailable'); }
     finally { this.busy.set(false); }
+  }
+
+  private async loadImportedRecords(groupId: string): Promise<void> {
+    const imported = await new FirebaseExportReader(this.firebaseApp!).list(`groups/${groupId}/importedRecords`);
+    if (this.groupId !== groupId) return;
+    this.storedRecords = new Map(imported.map(record => [String(record.data['sourceId']), record.data]));
+    this.existingSourceIds = new Set(imported.map(record => String(record.data['sourceId'])));
+    this.undoneSourceIds = new Set(imported.filter(record => record.data['status'] === 'undone').map(record => String(record.data['sourceId'])));
   }
 
   toggleImpact(header: string, event: Event): void {
@@ -144,7 +170,7 @@ export class ImportPanel {
       const rows = parseCsv(this.csv);
       const groupColumn = rows[0].indexOf(this.mapping.groupId);
       const groups = new Set(rows.slice(1).map(row => row[groupColumn]).filter(Boolean));
-      const existing = new Set([...groups].flatMap(group => [...this.existingSourceIds].map(id => JSON.stringify([group, id]))));
+      const existing = new Set([...groups].flatMap(group => [...this.undoneSourceIds].map(id => JSON.stringify([group, id]))));
       const impacts = Object.fromEntries(this.impactHeaders().map(header => [header, header]));
       const result = previewMappedCsv(this.csv, this.mapping, existing, impacts);
       this.preview.set(result);
@@ -156,6 +182,7 @@ export class ImportPanel {
 
   recompute(): void {
     this.reconciliation.set(null);
+    if (this.message() === 'missingExpected') this.message.set('');
     if (!this.preview() || !this.sourceGroupId || this.impactHeaders().some(header => !this.expected[header]?.trim())) return;
     try {
       const expected = this.impactHeaders().map(header => ({ groupId: this.sourceGroupId, currency: this.selectedGroup()!.currency, userId: header, balanceMinor: String(parseMinor(this.expected[header], this.selectedGroup()!.currency, true)) }));
@@ -165,11 +192,10 @@ export class ImportPanel {
 
   canImport(): boolean {
     if (this.nativeSource()) return !this.busy() && !!this.user?.emailVerified && this.selectedGroup()?.ownerId === this.user?.uid && this.nativeBatches().length > 0;
-    const ids = this.impactHeaders().map(header => this.memberMapping[header]);
     return !this.busy() && !!this.user?.emailVerified && this.selectedGroup()?.ownerId === this.user?.uid &&
       !!this.preview() && !this.preview()!.errors.length && !this.preview()!.duplicateIds.length &&
-      this.compatibleRecords().length > 0 && (!this.foreignCount() || this.excludeForeign) && !!this.reconciliation()?.matched &&
-      ids.length >= 2 && ids.every(id => this.members().some(member => member.userId === id)) && new Set(ids).size === ids.length;
+      this.pendingRecords().length > 0 && (!this.foreignCount() || this.excludeForeign) && !!this.reconciliation()?.matched &&
+      this.membersMapped() && !this.conflictingIds().length;
   }
 
   async save(): Promise<void> {
@@ -182,14 +208,13 @@ export class ImportPanel {
         for (const batch of this.nativeBatches()) {
           await service.create(this.user, batch);
           created = true;
-          for (const record of batch.body.records) this.existingSourceIds.add(record.sourceId);
         }
         await this.refreshAfterImport();
       } catch (error) { if (created) this.changed.emit(); await this.loadGroup(); if (this.message() !== 'unavailable') this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); }
       finally { this.busy.set(false); }
       return;
     }
-    const records = this.compatibleRecords();
+    const records = this.pendingRecords();
     const group = this.selectedGroup()!;
     const mapping = Object.fromEntries(this.impactHeaders().map(header => [header, this.memberMapping[header]]));
     this.busy.set(true); this.message.set('');
@@ -200,10 +225,9 @@ export class ImportPanel {
         const batch = prepareImportBatch(preview, this.sourceGroupId, group.id, group.currency, mapping, crypto.randomUUID());
         await service.create(this.user, batch);
         created = true;
-        for (const record of preview.records) this.existingSourceIds.add(record.sourceId);
       }
       await this.refreshAfterImport();
-    } catch (error) { if (created) this.changed.emit(); this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); await this.refreshBatches().catch(() => {}); }
+    } catch (error) { if (created) this.changed.emit(); this.message.set(error instanceof ImportNotConfiguredError ? 'importNotConfigured' : 'importFailed'); await Promise.all([this.loadImportedRecords(group.id), this.refreshBatches()]).catch(() => {}); }
     finally { this.busy.set(false); }
   }
 
@@ -223,6 +247,7 @@ export class ImportPanel {
       const mapping = Object.fromEntries(source.participants.map(person => [person, this.memberMapping[person]]));
       const batches = await prepareNativeImportBatches(source, this.sourceGroupId.trim(), group.id, group.currency, mapping);
       if (request !== this.nativePreviewRequest) return;
+      if (nativeImportConflicts(batches, this.storedRecords).length) { this.message.set('nativeConflict'); return; }
       const { pending, alreadyImported, alreadyUndone } = pendingNativeImportBatches(batches, this.existingSourceIds, this.undoneSourceIds);
       this.nativeAlreadyImported.set(alreadyImported);
       this.nativeAlreadyUndone.set(alreadyUndone);
@@ -243,7 +268,7 @@ export class ImportPanel {
   private async refreshAfterImport(): Promise<void> {
     this.clearPreview();
     this.changed.emit();
-    try { await this.refreshBatches(); this.message.set('importedOk'); }
+    try { await Promise.all([this.loadImportedRecords(this.groupId), this.refreshBatches()]); this.message.set('importedOk'); }
     catch { this.message.set('importedRefreshFailed'); }
   }
 
@@ -251,7 +276,7 @@ export class ImportPanel {
     if (!this.firebaseApp || !this.user || !this.groupId) return;
     const groupId = this.groupId;
     const source = collection(getFirestore(this.firebaseApp), 'users', this.user.uid, 'importBatches');
-    const snapshot = await getDocs(query(source, where('groupId', '==', groupId), limit(100)));
+    const snapshot = await getDocs(query(source, where('groupId', '==', groupId)));
     if (this.groupId !== groupId) return;
     this.batches.set(snapshot.docs.filter(doc => doc.data()['status'] === 'active').map(doc => ({ id: doc.id, recordCount: Array.isArray(doc.data()['recordIds']) ? doc.data()['recordIds'].length : 0 })));
   }

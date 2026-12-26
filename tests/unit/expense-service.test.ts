@@ -233,3 +233,29 @@ test('mutations reject unverified identity, insecure endpoint and disabled Worke
   f.reply(Response.json({ error: 'forbidden' }, { status: 403 }));
   await rejects(f.service.create(user, 'g', {}), /HTTP 403/);
 });
+
+test('une modification ou une suppression enregistrée malgré la réponse perdue est confirmée', async () => {
+  const f = fixture();
+  const splitMode = { kind: 'equal' as const, users: ['alice', 'bob'] };
+  const change = { idempotencyKey: 'repas', description: 'Repas corrigé', categoryId: 'other', currency: 'CAD', date: '2026-11-27', amountMinor: 101,
+    payments: [{ userId: 'alice', amountMinor: 101 }], splitMode, expectedRevision: 2 };
+  const stored = { createdBy: 'alice', deleted: false, revision: 3, description: 'Repas corrigé', date: '2026-11-27', categoryId: 'other', amountMinor: 101,
+    splitSnapshotJson: JSON.stringify(splitMode), payments: [{ amountMinor: 101, userId: 'alice' }] };
+  f.repository.expenseById = async () => preference(stored);
+  f.lose(1);
+  await f.service.mutate(user, 'group-a', 'repas', 'PATCH', change);
+  f.reply(Response.json({ error: 'revision_conflict' }, { status: 409 }));
+  await f.service.mutate(user, 'group-a', 'repas', 'PATCH', change);
+  for (const other of [{ ...stored, revision: 4 }, { ...stored, amountMinor: 102 }, { ...stored, deleted: true }, { ...stored, createdBy: 'bob' }]) {
+    f.repository.expenseById = async () => preference(other);
+    await rejects(f.service.mutate(user, 'group-a', 'repas', 'PATCH', change), /409/);
+  }
+  f.repository.expenseById = async () => preference({ ...stored, deleted: true });
+  f.reply(Response.json({ error: 'receipt_cleanup' }, { status: 503 }));
+  const sentBefore = f.requests.length;
+  await f.service.mutate(user, 'group-a', 'repas', 'DELETE', { expectedRevision: 3 });
+  strictEqual(f.requests.length, sentBefore + 2);
+  f.repository.expenseById = async () => { throw new Error('offline'); };
+  f.lose(1);
+  await rejects(f.service.mutate(user, 'group-a', 'repas', 'DELETE', { expectedRevision: 3 }), TypeError);
+});

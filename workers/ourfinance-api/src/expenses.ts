@@ -58,6 +58,13 @@ function validDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+/** Payeurs et participants déjà inscrits sur la dépense enregistrée. */
+function storedUserIds(fields: Record<string, unknown>): ReadonlySet<string> {
+  type Entries = { arrayValue?: { values?: { mapValue?: { fields?: { userId?: { stringValue?: string } } } }[] } };
+  return new Set(['payments', 'allocations'].flatMap(name => ((fields[name] as Entries | undefined)?.arrayValue?.values ?? [])
+    .flatMap(item => item.mapValue?.fields?.userId?.stringValue ?? [])));
+}
+
 function modeUsers(mode: SplitMode): string[] {
   if (mode.kind === 'equal') return Array.isArray(mode.users) ? [...mode.users] : [];
   if (mode.kind === 'exact') return Array.isArray(mode.amounts) ? mode.amounts.map(item => item.userId) : [];
@@ -175,10 +182,13 @@ export async function mutateExpense(value: unknown, uid: string, groupId: string
     const groupFields = group?.['fields'] as Record<string, { stringValue?: string }> | undefined;
     if (groupFields?.['status']?.stringValue !== 'active') throw new ExpenseError(403, 'group_inactive');
     if (expense && (groupFields['currencyCode']?.stringValue ?? groupFields['currency']?.stringValue) !== expense.currency) throw new ExpenseError(400, 'currency_mismatch');
+    const inactive: string[] = [];
     for (const memberId of members) {
       const record = await read(`groups/${groupId}/members/${memberId}`);
       const fields = record?.['fields'] as Record<string, { stringValue?: string }> | undefined;
-      if (fields?.['status']?.stringValue !== 'active') throw new ExpenseError(403, 'member_inactive');
+      if (fields?.['status']?.stringValue === 'active') continue;
+      if (memberId === uid) throw new ExpenseError(403, 'member_inactive');
+      inactive.push(memberId);
     }
     const stored = await read(`groups/${groupId}/expenses/${expenseId}`);
     const fields = stored?.['fields'] as Record<string, { stringValue?: string; integerValue?: string; booleanValue?: boolean }> | undefined;
@@ -186,6 +196,8 @@ export async function mutateExpense(value: unknown, uid: string, groupId: string
     if (fields['deleted']?.booleanValue === true && method !== 'DELETE') throw new ExpenseError(409, 'expense_deleted');
     const revision = Number(fields['revision']?.integerValue ?? 0);
     if (revision !== expectedRevision && fields['deleted']?.booleanValue !== true) throw new ExpenseError(409, 'revision_conflict');
+    // Un membre retiré reste modifiable sur les dépenses où il figure déjà, mais ne peut pas être ajouté à une autre.
+    if (inactive.some(id => !storedUserIds(fields).has(id))) throw new ExpenseError(403, 'member_inactive');
     const nextRevision = revision + 1;
     const now = new Date().toISOString();
     let changes: Record<string, unknown>;

@@ -41,17 +41,18 @@
                                                                  (commented)="app.onCommentAdded()"
                                                                  (editRequested)="app.onExpenseEdit($event); openEditor()"
                                                                  (deleted)="app.onExpenseSaved()" /></div>
-            @if (isDesktop() && (!detailOpen() || showEditor())) { <div class="min-w-0 xl:order-1"><app-expense-form id="expense-editor"
-                                                                                                                     [groups]="app.groups()"
-                                                                                                                     [preferredGroupId]="app.selectedGroupId()"
-                                                                                                                     [user]="user"
-                                                                                                                     [firebaseApp]="app.firebaseApp"
-                                                                                                                     [workerUrl]="app.workerUrl"
-                                                                                                                     [categoryRevision]="app.categoryRevision()"
-                                                                                                                     [editing]="app.editingExpense()"
-                                                                                                                     (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                                                     (saved)="onSaved()"
-                                                                                                                     (editCancelled)="app.expenseDraftActive.set(false); closeEditor()" /></div> }
+            @if (isDesktop() && (!detailOpen() || showEditor() || app.expenseDraftActive())) { <div class="min-w-0 xl:order-1"><app-expense-form id="expense-editor"
+                                                                                                                                                 [groups]="app.groups()"
+                                                                                                                                                 [preferredGroupId]="app.selectedGroupId()"
+                                                                                                                                                 [user]="user"
+                                                                                                                                                 [firebaseApp]="app.firebaseApp"
+                                                                                                                                                 [workerUrl]="app.workerUrl"
+                                                                                                                                                 [categoryRevision]="app.categoryRevision()"
+                                                                                                                                                 [editing]="app.editingExpense()"
+                                                                                                                                                 (draftChanged)="app.expenseDraftActive.set($event)"
+                                                                                                                                                 (stored)="app.onExpenseSaved()"
+                                                                                                                                                 (saved)="onSaved()"
+                                                                                                                                                 (editCancelled)="app.expenseDraftActive.set(false); closeEditor()" /></div> }
           </div>
 
         } @else { <p class="rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card">{{ t('noGroups') }}</p> }
@@ -71,6 +72,7 @@
                                                                                               [categoryRevision]="app.categoryRevision()"
                                                                                               [editing]="app.editingExpense()"
                                                                                               (draftChanged)="app.expenseDraftActive.set($event)"
+                                                                                              (stored)="app.onExpenseSaved()"
                                                                                               (saved)="onSaved()"
                                                                                               (editCancelled)="requestCloseEditor()" /> }
     }
