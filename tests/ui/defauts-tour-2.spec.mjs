@@ -1,45 +1,9 @@
 import { test, expect, login } from './fixtures.mjs';
 import { selectHeaderGroup } from './header-picker.mjs';
-import { password, projectId } from './seed.mjs';
+import { account, document, expense, firestoreHost, ownedGroup, signIn } from './fiction.mjs';
 
 const width = page => page.viewportSize()?.width ?? 0;
 const fictionalToken = 'b'.repeat(43);
-const firestoreHost = () => process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
-const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
-
-async function document(path, values) {
-  const encode = value => typeof value === 'number' ? { integerValue: String(value) }
-    : typeof value === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([name, item]) => [name, encode(item)])) } } : { stringValue: value };
-  const fields = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, encode(value)]));
-  const response = await fetch(`http://${firestoreHost()}/v1/projects/${projectId}/databases/(default)/documents/${path}`,
-    { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
-  expect(response.ok).toBe(true);
-}
-
-async function account(prefix, emailVerified = true) {
-  const address = `${prefix}-${crypto.randomUUID()}@example.invalid`;
-  const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-  const created = await fetch(`${auth}/accounts:signUp?key=demo`, { method: 'POST', headers, body: JSON.stringify({ email: address, password }) });
-  const { localId } = await created.json();
-  if (emailVerified) await fetch(`${auth}/accounts:update?key=demo`, { method: 'POST', headers, body: JSON.stringify({ localId, emailVerified: true }) });
-  return { address, localId };
-}
-
-async function ownedGroup(localId, name, status = 'active', otherId = '') {
-  const id = `tour2-${crypto.randomUUID()}`;
-  await document(`groups/${id}`, { name, currencyCode: 'CAD', ownerId: localId, status });
-  await document(`groups/${id}/members/${localId}`, { status: 'active', role: 'owner' });
-  if (otherId) await document(`groups/${id}/members/${otherId}`, { status: 'active', role: 'member' });
-  await document(`users/${localId}/groupMemberships/${id}`, { status: 'active', groupId: id });
-  return id;
-}
-
-async function signIn(page, address) {
-  await page.goto('/login');
-  await page.locator('#login-email').fill(address);
-  await page.locator('#login-password').fill(password);
-  await page.locator('form button[type=submit]').click();
-}
 
 test('D1 · le lien d’une dépense absente l’explique', async ({ page }) => {
   await login(page);
@@ -81,11 +45,16 @@ test('D3 · le payeur se corrige aussi sur téléphone', async ({ page }) => {
 });
 
 test('D3 · un reçu refusé ne fait pas croire que la dépense est perdue', async ({ page }) => {
-  await login(page);
+  // Dépense à part : d'autres tests ajoutent des reçus à celle de Famille recette.
+  const { address, localId } = await account('recu-refuse');
+  const groupId = await ownedGroup(localId, 'Groupe reçu refusé');
+  await expense(groupId, 'achat', localId, 'Achat fictif');
+  await signIn(page, address);
+  await expect(page.locator('#header-group')).toContainText('Groupe reçu refusé');
   let changes = 0;
-  await page.route('https://worker.invalid/groups/famille/expenses/repas', route => { changes++; return route.fulfill({ status: 204 }); });
+  await page.route(`https://worker.invalid/groups/${groupId}/expenses/achat`, route => { changes++; return route.fulfill({ status: 204 }); });
   await page.goto('/expenses');
-  await page.locator('#expense-repas summary').click();
+  await page.locator('#expense-achat summary').click();
   const form = page.locator('app-expense-form');
   await form.getByRole('button', { name: 'Ajouter un reçu' }).click();
   await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = 40; window.ticket = canvas.toDataURL('image/png').split(',')[1]; });

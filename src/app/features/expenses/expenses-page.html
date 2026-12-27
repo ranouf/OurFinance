@@ -9,6 +9,7 @@
       <div class="pb-44 xl:pb-0">
       @if (app.workerUrl && app.firebaseApp && app.auth?.user(); as user) {
         @if (app.groups().length) {
+          @if (app.balanceError()) { <div class="mb-5 hidden xl:block"><app-ui-alert variant="error">{{ t('balancesUnavailable') }}</app-ui-alert></div> }
           @if (!detailOpen()) {
             <div class="mb-5 hidden gap-3 xl:grid xl:grid-cols-3"
                  [attr.aria-label]="expenseText('expenseSummary')">
@@ -17,7 +18,7 @@
                                   icon="receipt-text"
                                   variant="surface" />
               <app-ui-metric-card [label]="expenseText('monthlyShare')"
-                                  [value]="monthlyShare()"
+                                  [value]="app.monthlyOwed()"
                                   icon="users-round"
                                   variant="mint" />
               <app-ui-metric-card [label]="expenseText('groupBalance')"
@@ -40,7 +41,7 @@
                                                                  (detailChange)="detailOpen.set($event)"
                                                                  (commented)="app.onCommentAdded()"
                                                                  (editRequested)="app.onExpenseEdit($event); openEditor()"
-                                                                 (deleted)="app.onExpenseSaved()" /></div>
+                                                                 (deleted)="onDeleted($event)" /></div>
             @if (isDesktop() && (!detailOpen() || showEditor() || app.expenseDraftActive())) { <div class="min-w-0 xl:order-1"><app-expense-form id="expense-editor"
                                                                                                                                                  [groups]="app.groups()"
                                                                                                                                                  [preferredGroupId]="app.selectedGroupId()"
@@ -50,9 +51,9 @@
                                                                                                                                                  [categoryRevision]="app.categoryRevision()"
                                                                                                                                                  [editing]="app.editingExpense()"
                                                                                                                                                  (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                                                                                 (stored)="app.onExpenseSaved()"
+                                                                                                                                                 (stored)="onStored()"
                                                                                                                                                  (saved)="onSaved()"
-                                                                                                                                                 (editCancelled)="app.expenseDraftActive.set(false); closeEditor()" /></div> }
+                                                                                                                                                 (editCancelled)="cancelInline()" /></div> }
           </div>
 
         } @else { <p class="rounded-3xl border border-pop-border bg-white p-5 text-sm text-pop-muted shadow-pop-card">{{ t('noGroups') }}</p> }
@@ -72,7 +73,7 @@
                                                                                               [categoryRevision]="app.categoryRevision()"
                                                                                               [editing]="app.editingExpense()"
                                                                                               (draftChanged)="app.expenseDraftActive.set($event)"
-                                                                                              (stored)="app.onExpenseSaved()"
+                                                                                              (stored)="onStored()"
                                                                                               (saved)="onSaved()"
                                                                                               (editCancelled)="requestCloseEditor()" /> }
     }

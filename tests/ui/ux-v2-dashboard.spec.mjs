@@ -182,7 +182,7 @@ test('D2d · éditer une dépense ne remplace pas un brouillon sans confirmation
   await description.fill('Brouillon fictif à conserver');
   const history = page.locator('app-expense-history');
   await history.getByText('Repas de recette', { exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Changer de groupe ?' });
+  const dialog = page.getByRole('dialog', { name: 'Ouvrir une autre dépense ?' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Garder le brouillon' }).click();
   await expect(description).toHaveValue('Brouillon fictif à conserver');

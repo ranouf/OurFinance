@@ -8,6 +8,7 @@
                         [bannerTitle]="t('myGroups')"
                         [bannerIntro]="ux().heroHelp">
   <div class="space-y-5 pb-20 lg:pb-0">
+  @if (app.balanceError()) { <app-ui-alert variant="error">{{ t('balancesUnavailable') }}</app-ui-alert> }
   @if (detailGroup(); as summaryGroup) {
     @if (summaryGroup.id === app.selectedGroupId()) {
       <div class="hidden grid-cols-3 gap-3 xl:grid">
@@ -181,7 +182,8 @@
               </div>
             }
           </div>
-          <div class="mt-5 lg:hidden">
+          <div class="mt-5"
+               [class.lg:hidden]="!groupSearch()">
             <app-ui-tabs [tabs]="mobileTabs()"
                          [active]="tab()"
                          [ariaLabel]="ux().sections"
@@ -192,7 +194,9 @@
           <div id="group-panel"
                role="tabpanel"
                [attr.aria-labelledby]="'group-tab-' + tab()"
-               class="min-w-0 pt-5 lg:mt-5 lg:border-t lg:border-pop-border">
+               class="min-w-0 pt-5 lg:border-pop-border"
+               [class.lg:mt-5]="!groupSearch()"
+               [class.lg:border-t]="!groupSearch()">
             @if (tab() === 'overview') {
               <div class="space-y-5">
               @if (group.status === 'archived') { <div><app-ui-alert variant="info">{{ ux().readOnly }}</app-ui-alert></div> }

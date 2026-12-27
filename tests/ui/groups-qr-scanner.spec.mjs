@@ -49,7 +49,7 @@ async function fakeCamera(page, qrText) {
 test('scanner desktop : sans appareil photo, le code reste accessible au retour', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: undefined }));
   const dialog = await openScanner(page);
-  await expect(dialog.getByText('Appareil photo indisponible. Saisis le code ou le lien d’invitation ci-dessous.')).toBeVisible();
+  await expect(dialog.getByText('Appareil photo indisponible. Touche « Retour aux choix » pour saisir le code ou le lien.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Retour aux choix' }).click();
   await expect(dialog.locator('#groups-invite-link')).toBeVisible();
 });
@@ -65,7 +65,7 @@ test('scanner desktop : caméra refusée, nouvel essai et retour aux choix', asy
     });
   });
   const dialog = await openScanner(page);
-  await expect(dialog.getByText('Appareil photo indisponible. Saisis le code ou le lien d’invitation ci-dessous.')).toBeVisible();
+  await expect(dialog.getByText('Appareil photo indisponible. Touche « Retour aux choix » pour saisir le code ou le lien.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Réessayer le scan' })).toBeVisible();
   expect(await page.evaluate(() => window.__cameraRequests)).toBe(1);
   await dialog.getByRole('button', { name: 'Réessayer le scan' }).click();
@@ -96,6 +96,7 @@ test('scanner desktop : arrêter puis relancer libère la caméra à la fermetur
   await expect(dialog.getByText('Place le QR dans le cadre.')).toBeVisible();
   await expect(dialog.locator('video')).toBeVisible();
   await dialog.getByRole('button', { name: 'Arrêter la caméra' }).click();
+  await expect(dialog.getByText('Appareil photo arrêté.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Réessayer le scan' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__cameraStream.getVideoTracks()[0].readyState)).toBe('ended');
   await dialog.getByRole('button', { name: 'Réessayer le scan' }).click();

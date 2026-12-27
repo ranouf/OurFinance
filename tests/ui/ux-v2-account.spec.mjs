@@ -10,6 +10,8 @@ async function capture(page, project, name) {
 }
 
 test('A1 · Compte sépare profil, préférences, sécurité et données', async ({ page }, testInfo) => {
+  // Une douzaine de pages rechargées : 30 s ne suffisent pas toujours sur une machine occupée.
+  test.slow();
   await page.route('https://worker.invalid/groups/*/receipt-upload-jobs/cleanup', route =>
     route.fulfill({ status: 200, json: { pending: 0, receiptUploadJobs: { uploading: 0, cleanupPending: 0, more: false } } }));
   await login(page);

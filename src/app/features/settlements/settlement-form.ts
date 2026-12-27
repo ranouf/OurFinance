@@ -67,6 +67,7 @@ export class SettlementForm implements OnChanges {
   private pendingKey?: string;
   private pendingBody?: string;
   private loadedContext = '';
+  private recipientsLoaded = false;
 
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
 
@@ -86,6 +87,12 @@ export class SettlementForm implements OnChanges {
   }
 
   private applyPrefill(): void {
+    if (this.prefillRecipientId && this.recipientsLoaded && !this.recipients().some(member => member.userId === this.prefillRecipientId)) {
+      this.recipientId = ''; this.amount = ''; this.amountError.set(false);
+      this.messageVariant.set('error'); this.message.set('Ce membre a quitté le groupe.');
+      this.changeDetector.markForCheck();
+      return;
+    }
     if (!this.prefillRecipientId || this.prefillAmountMinor === undefined || !this.recipients().some(member => member.userId === this.prefillRecipientId)) return;
     this.recipientId = this.prefillRecipientId;
     this.amount = repaymentInputAmount(this.prefillAmountMinor, this.currency);
@@ -120,7 +127,7 @@ export class SettlementForm implements OnChanges {
     const context = `${groupId}:${this.user?.uid ?? ''}`;
     if (context !== this.loadedContext) {
       this.loadedContext = context;
-      this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false); this.dateError.set(false);
+      this.recipientsLoaded = false; this.recipients.set([]); this.suggested.set([]); this.recipientId = ''; this.amount = ''; this.message.set(''); this.amountError.set(false); this.dateError.set(false);
       this.pendingKey = undefined; this.pendingBody = undefined;
     }
     const group = this.groups.find(item => item.id === groupId);
@@ -130,6 +137,7 @@ export class SettlementForm implements OnChanges {
       const members = await this.expenseService.members(groupId);
       if (this.loadedContext !== context) return;
       this.recipients.set(members.filter(member => member.status === 'active' && member.userId !== this.user?.uid));
+      this.recipientsLoaded = true;
       this.applyPrefill();
       if (this.balanceService) {
         const balances = await this.balanceService.load(groupId);

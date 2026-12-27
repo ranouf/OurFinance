@@ -78,15 +78,19 @@ export class ApplicationLayout implements OnDestroy {
   private searchTimer?: ReturnType<typeof setTimeout>;
   private searchRequest = 0;
   @ViewChild(UiAutocomplete) private autocomplete?: UiAutocomplete;
+  /** Groupe affiché quand le texte a été tapé ; vide sans recherche. */
   private searchedGroupId = '';
   /** Une recherche appartient à son groupe : elle repart de zéro quand il change. */
   private readonly groupSearchEffect = effect(() => {
     const groupId = this.app.selectedGroupId();
     if (this.searchedGroupId && groupId !== this.searchedGroupId) untracked(() => { this.autocomplete?.clear(); this.suggestExpenses(''); });
-    this.searchedGroupId = groupId;
+    // Texte tapé avant l'arrivée des groupes : il vaut pour le premier affiché.
+    else if (groupId && !this.searchedGroupId && this.searchQuery) untracked(() => this.suggestExpenses(this.searchQuery));
   });
   private memberCacheUser = '';
   private readonly memberCache = new Map<string, { profiles: readonly SharedMemberProfile[]; retryAt: number }>();
+  /** Un ajout ou un retrait de membre recharge les groupes : les participants connus sont relus. */
+  private readonly memberCacheEffect = effect(() => { this.app.groups(); this.memberCache.clear(); });
   /** Une lecture en échec est retentée après une minute, sans relire les autres groupes à chaque frappe. */
   private async groupProfiles(groupId: string, user: User): Promise<readonly SharedMemberProfile[]> {
     if (this.memberCacheUser !== user.uid) { this.memberCache.clear(); this.memberCacheUser = user.uid; }
@@ -108,6 +112,7 @@ export class ApplicationLayout implements OnDestroy {
     clearTimeout(this.searchTimer);
     const request = ++this.searchRequest;
     this.searchQuery = query;
+    this.searchedGroupId = query ? this.selectedGroupId : '';
     this.searchOptions.set([]);
     this.participantOptions.set([]);
     this.searchBusy.set(!!query);
@@ -156,8 +161,10 @@ export class ApplicationLayout implements OnDestroy {
   }
   ngOnDestroy(): void { clearTimeout(this.searchTimer); this.searchRequest++; }
   groupOptions(): readonly DropdownOption[] {
-    return groupDropdownOptions(this.groups, undefined, true).map((option, index) => {
-      const group = this.groups[index];
+    // Un groupe archivé se consulte depuis Groupes : il ne peut pas devenir le groupe courant.
+    const groups = this.groups.filter(group => group.status === 'active');
+    return groupDropdownOptions(groups, undefined, true).map((option, index) => {
+      const group = groups[index];
       const currency = compactCurrencyIdentity(group.currency);
       return {
         ...option,

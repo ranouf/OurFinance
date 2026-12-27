@@ -117,6 +117,9 @@ export class ExpenseForm implements OnChanges, OnDestroy {
   private service?: ExpenseService;
   private receiptService?: ReceiptService;
   private createdExpenseId = '';
+  private receiptsLoaded = false;
+  /** Reçus connus avant un envoi sans réponse : le Worker a pu l'enregistrer. */
+  private uncertainReceiptBaseline?: ReadonlySet<string>;
   private editedExpenseSaved = false;
   private storedContent = '';
   private categoryService?: CategoryService;
@@ -212,10 +215,10 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     if (!file) return;
     if (!['image/png', 'image/jpeg'].includes(file.type)) { this.receiptError.set('receiptInvalidType'); return; }
     if (file.size > 2_000_000) { this.receiptError.set('receiptTooLarge'); return; }
-    this.revokeReceiptUrls(); this.receiptFile.set(file); this.receiptPreviewUrl.set(URL.createObjectURL(file));
+    this.uncertainReceiptBaseline = undefined; this.revokeReceiptUrls(); this.receiptFile.set(file); this.receiptPreviewUrl.set(URL.createObjectURL(file));
     this.receiptError.set(''); this.markDraft();
   }
-  discardPendingReceipt(): void { this.revokeReceiptUrls(); this.receiptFile.set(null); this.markDraft(); }
+  discardPendingReceipt(): void { this.uncertainReceiptBaseline = undefined; this.revokeReceiptUrls(); this.receiptFile.set(null); this.markDraft(); }
   async viewReceipt(receipt: Receipt): Promise<void> {
     if (!this.receiptService || !this.user || !this.editing || this.receiptBusy()) return;
     const requestId = this.groupRequestId;
@@ -247,7 +250,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     try {
       const items = await this.receiptService.list(groupId, expenseId);
       if (requestId !== this.groupRequestId) return;
-      this.receipts.set(items);
+      this.receipts.set(items); this.receiptsLoaded = true;
       if (items[0] && this.user && this.mobileViewport()) await this.viewReceipt(items[0]);
     }
     catch { if (requestId === this.groupRequestId) this.receiptError.set('receiptsUnavailable'); }
@@ -267,7 +270,7 @@ export class ExpenseForm implements OnChanges, OnDestroy {
     this.draftChanged.emit(false);
     const requestId = ++this.groupRequestId;
     this.members.set([]); this.memberNames.set({}); this.customCategories.set([]); this.previewRows.set([]); this.mobileStep.set('form'); this.desktopStep.set('form'); this.desktopSplitBefore = undefined; this.previousSplitUsed.set(false); this.message.set(''); this.amountError.set(''); this.descriptionError.set(false); this.dateError.set(false); this.draft = this.emptyDraft();
-    this.revokeReceiptUrls(); this.receiptFile.set(null); this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
+    this.revokeReceiptUrls(); this.receiptFile.set(null); this.uncertainReceiptBaseline = undefined; this.receiptsLoaded = false; this.receipts.set([]); this.receiptError.set(''); this.receiptDeleteId.set(''); this.createdExpenseId = ''; this.editedExpenseSaved = false; this.storedContent = '';
     this.pendingKey = undefined; this.pendingBody = undefined; this.pendingUncertain = false;
     const groupId = this.selectedGroupId;
     const group = this.groups.find(item => item.id === groupId);
@@ -451,7 +454,16 @@ export class ExpenseForm implements OnChanges, OnDestroy {
         this.rememberSplit(result.splitMode);
       }
       if (this.receiptFile() && this.receiptService) {
-        await this.receiptService.upload(this.user, this.selectedGroupId, expenseId, this.receiptFile()!);
+        const baseline = this.uncertainReceiptBaseline;
+        if (!baseline || !(await this.receiptService.list(this.selectedGroupId, expenseId)).some(receipt => receipt.ownerId === requestUser && !baseline.has(receipt.id))) {
+          // Sans liste lue avant l'envoi, un ancien reçu passerait pour le nouveau.
+          const knownReceipts = !wasEditing || this.receiptsLoaded ? new Set(this.receipts().map(receipt => receipt.id)) : undefined;
+          try { await this.receiptService.upload(this.user, this.selectedGroupId, expenseId, this.receiptFile()!); }
+          catch (error) {
+            if (error instanceof TypeError && knownReceipts) this.uncertainReceiptBaseline = knownReceipts;
+            throw error;
+          }
+        }
         this.discardPendingReceipt();
         // « Remplacer » vise l'unique reçu ; avec plusieurs reçus, le nouveau s'ajoute.
         const oldReceipts = this.receipts().length === 1 ? this.receipts() : [];

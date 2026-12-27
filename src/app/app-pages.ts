@@ -14,7 +14,8 @@ import { UiAlert } from './shared/components/ui-alert/ui-alert';
 import { UiSectionNavigation } from './shared/components/ui-section-navigation/ui-section-navigation';
 import { Component, ElementRef, OnDestroy, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationSkipped, NavigationSkippedCode, Router, RouterLink } from '@angular/router';
+import { filter, scan } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { App } from './app';
 import { LoginPage } from './login-page';
@@ -260,8 +261,12 @@ export class GroupsPage implements OnDestroy {
   readonly targetCategoryId = computed(() => this.actionParams().get('category') ?? '');
   /** Lien direct déjà appliqué : une relecture des groupes ne doit pas y ramener. */
   private appliedDetailLink = '';
+  /** Rouvrir le même lien n'est pas une navigation pour Angular : la demande est comptée ici. */
+  private readonly repeatedLink = toSignal(this.router.events.pipe(
+    filter(event => event instanceof NavigationSkipped && event.code === NavigationSkippedCode.IgnoredSameUrlNavigation), scan(count => count + 1, 0)), { initialValue: 0 });
   private readonly actionEffect = effect(() => {
     const params = this.actionParams();
+    const repeated = this.repeatedLink();
     this.groupSearch.set(params.get('search') ?? '');
     this.detailOpen.set(!params.get('search') && params.get('view') !== 'members');
     const action = params.get('action');
@@ -279,7 +284,7 @@ export class GroupsPage implements OnDestroy {
     }
     if (params.get('view') === 'detail') {
       const groupId = params.get('group');
-      const link = `${groupId}|${params.get('tab') ?? ''}`;
+      const link = `${groupId}|${params.get('tab') ?? ''}|${params.get('category') ?? ''}|${repeated}`;
       if (link === this.appliedDetailLink) return;
       const group = this.app.groups().find(item => item.id === groupId);
       if (group) {

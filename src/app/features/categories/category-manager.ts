@@ -73,6 +73,7 @@ export class CategoryManager implements OnChanges {
   selectedId = '';
   draft: CategoryDraft = this.emptyDraft();
   private service?: CategoryService;
+  private appliedCategoryId = '';
 
   ngOnChanges(): void {
     if (this.firebaseApp && this.workerUrl) this.service = new CategoryService(this.firebaseApp, this.workerUrl);
@@ -80,10 +81,15 @@ export class CategoryManager implements OnChanges {
       this.selectedGroupId = this.preferredGroupId;
       void this.loadGroup();
     }
-    if (this.preferredCategoryId && this.items().some(item => item.id === this.preferredCategoryId)) {
-      this.selectedId = this.preferredCategoryId;
-      this.selectCategory();
-    }
+    if (!this.preferredCategoryId) this.appliedCategoryId = '';
+    this.applyPreferredCategory();
+  }
+  /** Le lien choisit la catégorie une fois : ensuite, le choix de la personne prime. */
+  private applyPreferredCategory(): void {
+    if (this.appliedCategoryId === this.preferredCategoryId || !this.items().some(item => item.id === this.preferredCategoryId)) return;
+    this.appliedCategoryId = this.preferredCategoryId;
+    this.selectedId = this.preferredCategoryId;
+    this.selectCategory();
   }
   private emptyDraft(): CategoryDraft { return { name: '', iconId: 'pin', color: 'teal', status: 'active' }; }
   selected(): CustomCategory | undefined { return this.items().find(item => item.id === this.selectedId); }
@@ -108,10 +114,7 @@ export class CategoryManager implements OnChanges {
       const items = await this.service.list(groupId);
       if (groupId === this.selectedGroupId) {
         this.items.set(items);
-        if (this.preferredCategoryId && items.some(item => item.id === this.preferredCategoryId)) {
-          this.selectedId = this.preferredCategoryId;
-          this.selectCategory();
-        }
+        this.applyPreferredCategory();
       }
     } catch { if (groupId === this.selectedGroupId) this.message.set('categoriesUnavailable'); }
   }
