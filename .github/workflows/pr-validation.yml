@@ -5,6 +5,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+# Un nouveau commit sur une PR rend la validation précédente inutile ; sur main, chaque commit garde la sienne.
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -28,9 +32,13 @@ jobs:
       - run: npm run test:rules
       - run: npm run test:expense-integration
 
-  ui:
+  ui-viewport:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [petit-mobile, mobile, tablette, desktop]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -43,7 +51,23 @@ jobs:
           java-version: '21'
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui
+      - run: npx firebase emulators:exec --only auth,firestore --project ourfinance-test "playwright test --project=${{ matrix.project }}"
+
+  ui-pwa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run test:pwa
       - name: Capture Groupes desktop and mobile for UI PR
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[Groupes]')
@@ -135,3 +159,15 @@ jobs:
             ${{ runner.temp }}/groups-width-media
             test-results
           if-no-files-found: error
+
+  # Résultat unique des contrôles d'interface, sous le nom attendu avant une fusion.
+  ui:
+    if: always()
+    needs: [ui-viewport, ui-pwa]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$VIEWPORTS" = success && test "$PWA" = success
+        env:
+          VIEWPORTS: ${{ needs.ui-viewport.result }}
+          PWA: ${{ needs.ui-pwa.result }}
