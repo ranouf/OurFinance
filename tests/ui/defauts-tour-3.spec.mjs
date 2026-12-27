@@ -252,3 +252,36 @@ test('A3 · le message hors ligne n’est pas caché par le menu', async ({ page
   expect(box.x).toBeGreaterThanOrEqual(sidebar ? sidebar.x + sidebar.width : 0);
   expect(box.x + box.width).toBeLessThanOrEqual(width(page));
 });
+
+test('R1 · ouvrir une dépense garde le reçu à renvoyer', async ({ page }) => {
+  test.skip(width(page) < 1280, 'Formulaire à côté de l’historique');
+  const { address, localId } = await account('recu-garde');
+  const groupId = await ownedGroup(localId, 'Groupe reçu gardé');
+  await expense(groupId, 'achat', localId, 'Achat fictif');
+  await page.route(`https://worker.invalid/groups/${groupId}/expenses`, async route => {
+    const { idempotencyKey } = route.request().postDataJSON();
+    await expense(groupId, idempotencyKey, localId, 'Achat avec reçu');
+    await route.fulfill({ status: 201, json: { expenseId: idempotencyKey } });
+  });
+  await page.route(`https://worker.invalid/groups/${groupId}/expenses/*/attachments`, route => route.fulfill({ status: 503, json: { error: 'indisponible' } }));
+  await signIn(page, address);
+  await expect(page.locator('#header-group')).toContainText('Groupe reçu gardé');
+  await page.goto('/expenses');
+  const form = page.locator('app-expense-form');
+  await form.locator('[name=description]').fill('Achat avec reçu');
+  await form.locator('[name=amount]').fill('10,00');
+  await form.getByRole('button', { name: 'Ajouter un reçu' }).click();
+  const png = Buffer.from(await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = 40; return canvas.toDataURL('image/png').split(',')[1]; }), 'base64');
+  await form.locator('input[type=file]:not([capture])').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
+  await form.getByRole('button', { name: 'Retour' }).click();
+  await form.getByRole('button', { name: 'Enregistrer la dépense' }).click();
+  const failure = form.getByText('La dépense est enregistrée, mais pas son reçu.').first();
+  await expect(failure).toBeVisible();
+  await page.locator('#expense-achat summary').click();
+  const dialog = page.getByRole('dialog', { name: 'Ouvrir une autre dépense ?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Garder le brouillon' }).click();
+  await expect(failure).toBeVisible();
+  await page.setViewportSize({ width: 1000, height: 1300 });
+  await expect(failure).toBeVisible();
+});

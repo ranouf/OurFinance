@@ -29,7 +29,7 @@ import { unnamedMemberLabel } from './shared/utils/unnamed-member';
   template: `
     @if (isComponentsGallery()) { <router-outlet /> }
     @else { <div class="min-h-screen bg-pop-background text-pop-text">
-      @if (!online()) { <p class="mx-auto max-w-6xl rounded-xl bg-amber-50 p-3 text-sm text-amber-900" [class.lg:ml-56]="!!auth?.user()" role="status">{{ t('offline') }}</p> }
+      @if (!online()) { <p class="mx-auto max-w-6xl rounded-xl bg-amber-50 p-3 text-sm text-amber-900" [class.lg:ml-56]="!!auth?.user() && !isPublicRoute()" role="status">{{ t('offline') }}</p> }
       @if (state() === 'loading') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('loadingConfig') }}</p> }
       @else if (state() === 'unconfigured') { <p class="mx-auto max-w-6xl p-6" role="status">{{ t('missingConfig') }}</p> }
       @else if (!auth?.ready() || authRedirect()) {
@@ -40,7 +40,7 @@ import { unnamedMemberLabel } from './shared/utils/unnamed-member';
         </div>
       }
       @else { <router-outlet />@defer (on immediate) { <app-receipt-cleanup-gate [groups]="groups()" [groupsBusy]="groupsBusy()" [user]="auth?.user() ?? undefined" [workerUrl]="workerUrl" /> } }
-    </div><app-ui-dialog #switchGroupDialog [title]="t('discardDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="pendingGroupId.set(''); pendingExpenseEdit = undefined"><p class="text-sm">{{ t('discardDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-pop-control border border-pop-border px-4 text-sm font-extrabold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="switchGroupDialog.close()">{{ t('keepDraft') }}</button><button class="ui-button-coral min-h-11 rounded-pop-control px-4 text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="confirmGroupSelection()">{{ t('discardDraft') }}</button></div></app-ui-dialog><app-ui-dialog #leaveExpenseDialog [title]="t('leaveDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="onLeaveExpenseDialogClosed()"><p class="text-sm">{{ t('leaveDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-pop-control border border-pop-border px-4 text-sm font-extrabold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="leaveExpenseDialog.close()">{{ t('keepDraft') }}</button><button class="ui-button-coral min-h-11 rounded-pop-control px-4 text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="acceptLeaveExpensePage()">{{ t('leaveDraft') }}</button></div></app-ui-dialog> }
+    </div><app-ui-dialog #switchGroupDialog [title]="t(pendingExpenseEdit ? 'openOtherExpenseTitle' : 'discardDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="pendingGroupId.set(''); pendingExpenseEdit = undefined"><p class="text-sm">{{ t('discardDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-pop-control border border-pop-border px-4 text-sm font-extrabold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="switchGroupDialog.close()">{{ t('keepDraft') }}</button><button class="ui-button-coral min-h-11 rounded-pop-control px-4 text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="confirmGroupSelection()">{{ t('discardDraft') }}</button></div></app-ui-dialog><app-ui-dialog #leaveExpenseDialog [title]="t('leaveDraftTitle')" [closeLabel]="t('closeDialog')" (closed)="onLeaveExpenseDialogClosed()"><p class="text-sm">{{ t('leaveDraftText') }}</p><div class="mt-4 flex justify-end gap-2"><button class="min-h-11 rounded-pop-control border border-pop-border px-4 text-sm font-extrabold text-pop-primary-dark focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="leaveExpenseDialog.close()">{{ t('keepDraft') }}</button><button class="ui-button-coral min-h-11 rounded-pop-control px-4 text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-pop-primary" type="button" (click)="acceptLeaveExpensePage()">{{ t('leaveDraft') }}</button></div></app-ui-dialog> }
   `
 })
 export class App implements OnInit, OnDestroy {
@@ -68,6 +68,8 @@ export class App implements OnInit, OnDestroy {
     return path === '/groups' ? t('navGroups') : path === '/expenses' ? t('navExpenses') : path === '/statistics' ? t('navStatistics') : path === '/balances' ? t('settleAction') : path === '/account' || path.startsWith('/account/') ? t('navAccount') : t('navHome');
   });
   readonly isExpensesRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/expenses'; });
+  /** Connexion et invitation n'ont pas le menu latéral. */
+  readonly isPublicRoute = computed(() => { this.routeEvent(); return ['/login', '/join'].includes(this.router.url.split(/[?#]/)[0]); });
   readonly isDashboardRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/dashboard'; });
   readonly isGroupsRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/groups'; });
   readonly isBalancesRoute = computed(() => { this.routeEvent(); return this.router.url.split('?')[0] === '/balances'; });

@@ -84,6 +84,8 @@ export class ApplicationLayout implements OnDestroy {
   private readonly groupSearchEffect = effect(() => {
     const groupId = this.app.selectedGroupId();
     if (this.searchedGroupId && groupId !== this.searchedGroupId) untracked(() => { this.autocomplete?.clear(); this.suggestExpenses(''); });
+    // Texte tapé avant l'arrivée des groupes : il vaut pour le premier affiché.
+    else if (groupId && !this.searchedGroupId && this.searchQuery) untracked(() => this.suggestExpenses(this.searchQuery));
   });
   private memberCacheUser = '';
   private readonly memberCache = new Map<string, { profiles: readonly SharedMemberProfile[]; retryAt: number }>();

@@ -456,10 +456,11 @@ export class ExpenseForm implements OnChanges, OnDestroy {
       if (this.receiptFile() && this.receiptService) {
         const baseline = this.uncertainReceiptBaseline;
         if (!baseline || !(await this.receiptService.list(this.selectedGroupId, expenseId)).some(receipt => receipt.ownerId === requestUser && !baseline.has(receipt.id))) {
+          // Sans liste lue avant l'envoi, un ancien reçu passerait pour le nouveau.
+          const knownReceipts = !wasEditing || this.receiptsLoaded ? new Set(this.receipts().map(receipt => receipt.id)) : undefined;
           try { await this.receiptService.upload(this.user, this.selectedGroupId, expenseId, this.receiptFile()!); }
           catch (error) {
-            // Sans liste lue avant l'envoi, un ancien reçu passerait pour le nouveau.
-            if (error instanceof TypeError && (!wasEditing || this.receiptsLoaded)) this.uncertainReceiptBaseline = new Set(this.receipts().map(receipt => receipt.id));
+            if (error instanceof TypeError && knownReceipts) this.uncertainReceiptBaseline = knownReceipts;
             throw error;
           }
         }

@@ -107,7 +107,7 @@ test('D1 · fermer le popup protège une dépense commencée', async ({ page }) 
   await expect(popup.locator('li').first()).toBeVisible();
   await popup.locator('[name=mobileDescription]').fill('Essai non enregistré');
   await popup.getByRole('button', { name: 'Annuler' }).click();
-  await expect(page.getByText('La dépense en cours n’est pas enregistrée. La quitter abandonnera ce brouillon.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Quitter la dépense ?' }).getByText('Ce qui n’est pas encore enregistré dans la dépense en cours sera perdu.')).toBeVisible();
   await page.getByRole('button', { name: 'Garder le brouillon' }).click();
   await expect(popup).toBeVisible();
   await expect(popup.locator('[name=mobileDescription]')).toHaveValue('Essai non enregistré');
